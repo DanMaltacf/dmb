@@ -189,3 +189,8 @@ footer{padding-bottom:calc(2.5rem + 60px)}
 .pm-vis{display:grid;gap:.2rem;margin-top:.9rem;padding-top:.9rem;border-top:1px solid var(--line)}
 .pm-vis .field{margin-bottom:.6rem}
 .pm-vis .pm-path{margin-top:.3rem}
+
+.pm-stage{position:relative}
+.pm-h3{position:absolute;left:0;top:0;right:0}
+.pm-h3 canvas{display:block;touch-action:none}
+.pm-h3-ov{position:absolute;left:0;top:0;pointer-events:none}

@@ -258,9 +258,9 @@ T.padrao={html:`<div class="pm-grid">
    <ol class="pm-cues" id="pm-cues"></ol>
    <label class="pm-path"><input type="checkbox" id="pm-path" checked> Mostrar trajetória da barra</label>
    <div class="pm-vis" id="pm-vis-w" hidden>
-    <div class="field"><label>Visual</label><div class="chips"><button class="chip" type="button" data-vis="1" aria-pressed="true">Novo 3D (prévia)</button><button class="chip" type="button" data-vis="0" aria-pressed="false">Clássico</button></div></div>
+    <div class="field"><label>Visual</label><div class="chips"><button class="chip" type="button" data-vis="2" aria-pressed="true">Humano 3D (prévia)</button><button class="chip" type="button" data-vis="1" aria-pressed="false">3D simples</button><button class="chip" type="button" data-vis="0" aria-pressed="false">Clássico</button></div></div>
     <div class="field" id="pm-cam-w"><label for="pm-yaw">Câmera</label><div class="chips"><button class="chip" type="button" data-cam="0">Lateral</button><button class="chip" type="button" data-cam="30" aria-pressed="true">3/4</button><button class="chip" type="button" data-cam="85">Frente</button></div>
-     <input type="range" id="pm-yaw" min="-90" max="90" value="30" aria-label="Girar a câmera" style="margin-top:.5rem"><span class="hint">Arraste para girar em volta do atleta.</span></div>
+     <input type="range" id="pm-yaw" min="-90" max="90" value="30" aria-label="Girar a câmera" style="margin-top:.5rem"><span class="hint">Arraste para girar. No Humano 3D, dá para girar e aproximar direto na animação.</span></div>
     <label class="pm-path" id="pm-pts-w"><input type="checkbox" id="pm-pts" checked> Pontos e ângulos das articulações</label>
     <label class="pm-path" id="pm-mus-w"><input type="checkbox" id="pm-mus" checked> Músculos em destaque</label>
    </div>
@@ -268,7 +268,7 @@ T.padrao={html:`<div class="pm-grid">
   <p class="note">Animação ilustrativa, em vista lateral, para mostrar o padrão do movimento. Ajustes de técnica individuais dependem da avaliação de um profissional.</p>`,
  init(el){
   const cv=byId('pm-c'),ctx=cv.getContext('2d');
-  let hq=1,box=null,showPts=true,showMus=true,mv=MOVES[0],err=-1,ks=[],ghost=null,dur=1,t=0,speed=1,playing=true,last=0,path=[],raf=0;
+  let hq=2,box=null,showPts=true,showMus=true,human=null,humanState='',mv=MOVES[0],err=-1,ks=[],ghost=null,dur=1,t=0,speed=1,playing=true,last=0,path=[],raf=0;
   try{const s=localStorage.getItem('dm-pm');const f=MOVES.find(x=>x.id===s);if(f)mv=f}catch(e){}
   byId('pm-mv').value=mv.id;
   const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -433,6 +433,7 @@ T.padrao={html:`<div class="pm-grid">
     if(showMus&&mus.length){c.font='600 13px Barlow, sans-serif';c.fillStyle='rgba(242,179,35,.95)';c.fillText('Trabalhando agora: '+mus.map(x=>MUSN[x]).join(', '),14,22)}
     return K.J;
   }
+  function ensureHuman(){if(humanState)return;humanState='loading';loadThree().then(()=>{try{human=makeHuman(cv.parentNode);humanState='ready'}catch(e){humanState='fail'}}).catch(()=>{humanState='fail'})}
   function draw(){
     const v=view(),c=ctx,fg=css('--fg')||'#F4F3EE',mut=css('--muted')||'#A09F97',line=css('--line')||'#2A2A31',acc=css('--accent')||'#F2B323',bad=css('--bad')||'#E5534B';
     c.clearRect(0,0,W,Hh);
@@ -444,7 +445,13 @@ T.padrao={html:`<div class="pm-grid">
     // trajetória da barra
     if(path.length&&byId('pm-path').checked){c.strokeStyle=acc;c.globalAlpha=.45;c.lineWidth=2;c.setLineDash([3,5]);c.beginPath();path.forEach((q,i)=>{const s=[v.X(q[0]),v.Y(q[1])];i?c.lineTo(...s):c.moveTo(...s)});c.stroke();c.setLineDash([]);c.globalAlpha=1}
     const cur=pmAt(ks,t);let G=null,J;
-    if(mv.hq&&hq&&box){J=drawHQ(cur,ghost?pmAt(ghost,t):null)}else{
+    const useH=mv.hq&&hq===2&&human&&humanState==='ready';
+    if(human){human.wrap.hidden=!useH}cv.style.visibility=useH?'hidden':'visible';
+    if(useH){const k=ks[cur.i],mus=k.mus&&k.mus.length?k.mus:(ks.slice(0,cur.i+1).reverse().find(x=>x.mus&&x.mus.length)||{}).mus||[];
+      human.resize(W,Hh);human.render(skel(cur.p),{err:err>=0,mus:showMus?mus:[],musTxt:showMus&&mus.length?'Trabalhando agora: '+mus.map(x=>MUSN[x]).join(', '):'',hl:k.hl,col:err>=0?bad:acc,showPts,ghostK:ghost?skel(pmAt(ghost,t).p):null,path:byId('pm-path').checked?path:null});
+      J=pmFK(cur.p)}
+    else if(mv.hq&&hq&&box){if(hq===2)ensureHuman();J=drawHQ(cur,ghost?pmAt(ghost,t):null);
+      if(hq===2&&humanState!=='ready'){c.font='600 13px Barlow, sans-serif';c.fillStyle='#F4F3EE';c.fillText(humanState==='fail'?'Não foi possível carregar o humano 3D neste aparelho. Mostrando a versão 3D simples.':'Carregando o humano 3D…',14,Hh-14)}}else{
     if(ghost){G=pmAt(ghost,t);c.globalAlpha=.22;drawFig(G.p,v,{color:fg,far:fg,ghost:1});c.globalAlpha=1}
     J=drawFig(cur.p,v,{color:err>=0?'#F2A49C':fg,far:err>=0?'#8E5550':'#6E6D68'});
     if(mv.grip==='ball'){const b=[cur.p.bx,cur.p.by];c.fillStyle=acc;c.beginPath();c.arc(v.X(b[0]),v.Y(b[1]),v.sc*.07,0,7);c.fill()}
@@ -472,7 +479,7 @@ T.padrao={html:`<div class="pm-grid">
   byId('pm-t').oninput=()=>{t=dur*byId('pm-t').value/1000;playing=false;byId('pm-play').textContent='Continuar'};
   byId('pm-cues').onclick=e=>{const li=e.target.closest('li');if(!li)return;t=mv.k[+li.dataset.k].t;playing=false;byId('pm-play').textContent='Continuar'};
   const camUI=()=>{['pm-cam-w','pm-pts-w','pm-mus-w'].forEach(id=>byId(id).hidden=!hq);el.querySelectorAll('[data-cam]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.cam===cam.yaw))};
-  const setYaw=y=>{cam.yaw=y;byId('pm-yaw').value=y;if(mv.hq)fit=frameBox();camUI()};
+  const setYaw=y=>{cam.yaw=y;byId('pm-yaw').value=y;if(mv.hq)fit=frameBox();if(human)human.setYaw(y);camUI()};
   el.querySelectorAll('[data-vis]').forEach(b=>b.onclick=()=>{hq=+b.dataset.vis;el.querySelectorAll('[data-vis]').forEach(x=>x.setAttribute('aria-pressed',x===b));camUI()});
   el.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>setYaw(+b.dataset.cam));
   byId('pm-yaw').oninput=()=>setYaw(+byId('pm-yaw').value);
