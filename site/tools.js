@@ -35,7 +35,7 @@ Me.load();
 document.addEventListener('dm-db',()=>Me.connect());
 
 /* ================= catálogo ================= */
-const CATS=[['forca','Força'],['crossfit','Crossfit'],['hyrox','Hyrox'],['cond','Condicionamento'],['retorno','Retorno ao treino'],['comunidade','Comunidade']];
+const CATS=[['forca','Força'],['tecnica','Técnica'],['crossfit','Crossfit'],['hyrox','Hyrox'],['cond','Condicionamento'],['retorno','Retorno ao treino'],['comunidade','Comunidade']];
 const TOOLS=[
  {id:'1rm',c:'forca',n:'1RM e % de carga',d:'Estime o seu máximo e monte a tabela de cargas.',p:'p-rm'},
  {id:'anilhas',c:'forca',n:'Calculadora de anilhas',d:'Quais anilhas colocar de cada lado da barra.'},
@@ -43,6 +43,7 @@ const TOOLS=[
  {id:'aquecimento',c:'forca',n:'Aquecimento',d:'Séries de aproximação até a carga do dia.'},
  {id:'dots',c:'forca',n:'Força relativa (DOTS)',d:'Compare força entre pesos corporais diferentes.'},
  {id:'volume',c:'forca',n:'Volume semanal',d:'Séries por grupo muscular na semana.'},
+ {id:'padrao',c:'tecnica',n:'Padrão de movimento',d:'Animação de 19 movimentos, com os erros mais comuns.'},
  {id:'timer',c:'crossfit',n:'Timer de WOD',d:'EMOM, AMRAP, Tabata e For Time.',p:'p-timer'},
  {id:'wod',c:'crossfit',n:'Girls & Heroes',d:'Benchmarks com timer e ranking.',p:'p-wod'},
  {id:'gerador',c:'crossfit',n:'Gerador de WOD',d:'Um treino pronto com o equipamento que você tem.'},
@@ -685,6 +686,8 @@ T.recordes={html:`<div class="panel-grid"><div>
   byId('rc-hxs').onclick=()=>{const s=parseT(val('rc-hx'));if(isNaN(s)||s<1800){byId('rc-msg').textContent='Informe o tempo como h:mm:ss, ex.: 1:28:40.';return}Me.set('hyroxPR',{s,at:today()});byId('rc-msg').textContent='Tempo salvo. '+Me.where();r()};
   r();this.refresh=r;
  }};
+
+/*PADRAO_JS*/
 
 /* ================= ligações com as ferramentas existentes ================= */
 byId('rm-save')?.addEventListener('click',()=>{const ex=byId('rm-ex').value,kg=parseFloat(byId('rm-out').textContent.replace(/\./g,'').replace(',','.'));if(!kg)return;const p={...Me.get('prs',{})};p[ex]={kg,at:today()};Me.set('prs',p);byId('rm-saved').textContent=`${ex}: ${k1(kg)} kg salvo. `+Me.where()});
