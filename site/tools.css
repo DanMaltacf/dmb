@@ -185,3 +185,7 @@ footer{padding-bottom:calc(2.5rem + 60px)}
 .pm-path{display:flex;gap:.5rem;align-items:center;margin-top:.9rem;font-size:.9rem;color:var(--muted)}
 .pm-path input{width:auto;accent-color:var(--accent)}
 @media (max-width:820px){.pm-grid{grid-template-columns:minmax(0,1fr)}}
+
+.pm-vis{display:grid;gap:.2rem;margin-top:.9rem;padding-top:.9rem;border-top:1px solid var(--line)}
+.pm-vis .field{margin-bottom:.6rem}
+.pm-vis .pm-path{margin-top:.3rem}
