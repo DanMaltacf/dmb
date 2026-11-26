@@ -2043,7 +2043,7 @@ function pmSolve(k){
   }else if(k.m==='hang'){ // pendurado: ombro em (sx,sy), pernas livres
     H=[k.sx-PM_L.r*sd(p.r),k.sy-PM_L.r*cd(p.r)];p.th=p.th2=k.th??0;p.sh=p.sh2=k.sh??0;p.fit=0;p.fr=1;
   }else{ // em pé: tornozelo da frente em (ax, .045); quadril dado ou calculado pela barra
-    if(k.barY!=null){const S=[k.barX??.05,k.barY+PM_L.u+PM_L.f+PM_L.g];H=[S[0]-PM_L.r*sd(p.r),S[1]-PM_L.r*cd(p.r)]}
+    if(k.barY!=null){const LA=PM_L.u+PM_L.f+PM_L.g,aa=k.armA||0,S=[(k.barX??.05)-LA*sd(aa),k.barY+LA*cd(aa)];if(aa){p.u=p.f=aa}H=[S[0]-PM_L.r*sd(p.r),S[1]-PM_L.r*cd(p.r)]}
     else H=[k.hx??-.005,k.hy??.535];
     const A=[k.ax??0,.045],K=ik(H,A,PM_L.t,PM_L.s,'f');p.th=angDown(H,K);p.sh=angDown(K,A);
     const B=k.b2?[k.b2[0],k.b2[1]]:A,K2=ik(H,B,PM_L.t,PM_L.s,k.b2?'d':'f');p.th2=angDown(H,K2);p.sh2=angDown(K2,B);
@@ -2081,6 +2081,24 @@ function pmBuild(mv,errIdx){
   return ks;
 }
 const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
+
+/* A barra não entra no corpo: perfil frontal medido no corpo 3D (distância do eixo até a pele, em metros da cena).
+   Se a barra ficar dentro da coxa, do quadril ou da canela, ela é empurrada para fora, deslizando pela superfície,
+   respeitando o comprimento do braço (como a barra "raspando" a coxa e encostando no quadril). */
+const PROF_TH=[.077,.068,.069,.069,.068,.066,.056,.049,.045,.038],BAR_R=.019;
+function barClear(p,G,S){
+  const J=pmFK(p),caps=[[J.H,J.K,u=>PROF_TH[Math.min(9,Math.max(0,Math.floor(u*10)))]],[J.H,J.K2,u=>PROF_TH[Math.min(9,Math.max(0,Math.floor(u*10)))]],
+    [J.K,J.A,()=>.025],[J.K2,J.A2,()=>.025],[J.H,J.S,u=>u<.7?.078:u<.86?.078*(.86-u)/.16:0]];
+  const L=PM_L.u+PM_L.f+PM_L.g;let g=[G[0],G[1]];
+  for(let it=0;it<4;it++){let moved=false;
+    for(const [P,Q,rf] of caps){const dx=Q[0]-P[0],dy=Q[1]-P[1],l2=dx*dx+dy*dy;let u=((g[0]-P[0])*dx+(g[1]-P[1])*dy)/l2;u=Math.max(0,Math.min(1,u));
+      const cx=P[0]+u*dx,cy=P[1]+u*dy;let nx=g[0]-cx,ny=g[1]-cy;const d=Math.hypot(nx,ny),rr=rf(u),R=rr+BAR_R;
+      if(rr>0&&d<R){if(d<1e-6||nx<0){/* atrás do eixo: sai pela frente */const ln=Math.hypot(dx,dy);nx=dy/ln;ny=-dx/ln;if(nx<0){nx=-nx;ny=-ny}}else{nx/=d;ny/=d}
+        g=[cx+nx*R,cy+ny*R];moved=true}}
+    if(!moved)break;
+    const ex=g[0]-S[0],ey=g[1]-S[1],dd=Math.hypot(ex,ey);if(dd>L){if(ey<0&&ex<L)g=[g[0],S[1]-Math.sqrt(L*L-ex*ex)];else g=[S[0]+ex*L/dd,S[1]+ey*L/dd]}}
+  return g;
+}
 function pmAt(ks,t){
   let i=0;while(i<ks.length-1&&t>=ks[i+1].t)i++;
   if(i>=ks.length-1)return {p:ks[ks.length-1].p,i:ks.length-1};
@@ -2097,7 +2115,7 @@ function pmAt(ks,t){
     if(dl===0){m1=m2=0}else{const al=m1/dl,be=m2/dl,r=al*al+be*be;if(r>9){const tau=3/Math.sqrt(r);m1=tau*al*dl;m2=tau*be*dl}}
     p[k]=h00*x+h10*dt*m1+h01*y+h11*dt*m2});
   if(ks.handLerp||ks.handFix){ // barra em linha reta em relação ao ombro (ou mão presa); o cotovelo segue o lado mais próximo do esperado
-    const LT=PM_L.r+(p.sg||0),S=[p.hx+LT*sd(p.r),p.hy+LT*cd(p.r)],Wt=ks.handFix?[a.p.hwx,a.p.hwy-p.dy]:[S[0]+p.owx,S[1]+p.owy],Eg=[S[0]+p.oex,S[1]+p.oey];
+    const LT=PM_L.r+(p.sg||0),S=[p.hx+LT*sd(p.r),p.hy+LT*cd(p.r)];let Wt=ks.handFix?[a.p.hwx,a.p.hwy-p.dy]:[S[0]+p.owx,S[1]+p.owy];if(ks.handLerp){const W0=Wt;Wt=barClear(p,Wt,S);p.push=Math.hypot(Wt[0]-W0[0],Wt[1]-W0[1])}const Eg=[S[0]+p.oex,S[1]+p.oey];
     const LF=ks.handFix?PM_L.f:PM_L.f+PM_L.g; /* barra = ponta do antebraço + mão: a barra segue contínua mesmo quando o cotovelo troca de lado */
     const c1=ik(S,Wt,PM_L.u,LF,'f'),c2=ik(S,Wt,PM_L.u,LF,'b'),E=Math.hypot(c1[0]-Eg[0],c1[1]-Eg[1])<Math.hypot(c2[0]-Eg[0],c2[1]-Eg[1])?c1:c2;
     p.u=angDown(S,E);p.f=angDown(E,Wt);
@@ -2114,11 +2132,11 @@ function pmAngles(J){
 const STAND={hx:-.005,hy:.535,r:3,u:4,f:4};
 const RACK={u:80,f:243};
 const OH={u:180,f:180};
-const FLOOR={barY:.125,barX:.05,r:50,u:0,f:0,hp:22};
-const KNEE={barY:.32,barX:.05,r:48,u:0,f:0,hp:20};
-const EXT={barY:.47,barX:.03,r:-10,fa:25,u:0,f:0,sg:.035,hp:12};
-const SFLOOR={barY:.125,barX:.05,r:40,u:0,f:0,hp:22};
-const SKNEE={barY:.32,barX:.05,r:42,u:0,f:0,hp:20};
+const FLOOR={barY:.125,barX:.065,r:50,u:0,f:0,hp:22};
+const KNEE={barY:.32,barX:.05,r:50,u:0,f:0,hp:20};
+const EXT={barY:.505,barX:.11,armA:18,r:-4,fa:25,u:0,f:0,sg:.035,hp:12};
+const SFLOOR={barY:.125,barX:.065,r:48,u:0,f:0,hp:22};
+const SKNEE={barY:.32,barX:.05,r:50,u:0,f:0,hp:20};
 const m=(...o)=>Object.assign({},...o);
 const ARMS_EARLY={n:'Braços puxam cedo',at:[1,2],p:{u:18,f:115},hl:['elbow']};
 const BAR_AWAY={n:'Barra longe do corpo',at:[1,2],p:{barX:.17},hl:['bar']};
@@ -2137,12 +2155,12 @@ const MOVES=[
   {t:2.8,p:m(STAND,RACK,{r:2}),n:'Subida',c:'Suba liderando com o peito e os cotovelos.'},{t:3.3,p:m(STAND,RACK,{r:2})}],
   err:[{n:'Cotovelos caem',at:[2,3],p:{u:40,f:172,r:40,hx:-.12},hl:['elbow']}]},
  {id:'terra',g:'Básicos',grip:'bar',n:'Levantamento terra',d:'Dobradiça de quadril com carga saindo do chão.',k:[
-  {t:0,p:{barY:.125,barX:.05,r:58},n:'Início',c:'Barra sobre o meio do pé, canelas perto da barra, costas neutras, ombros um pouco à frente da barra.',hl:['back']},
-  {t:1,p:{barY:.32,barX:.05,r:42},n:'Saída do chão',c:'Empurre o chão: quadril e ombros sobem juntos, barra raspando a canela.'},
-  {t:2,p:{barY:.485,barX:.02,r:-2},n:'Trava',c:'Quadril e joelhos estendem juntos. Não jogue o tronco para trás.',hl:['hip']},
-  {t:2.6,p:{barY:.485,barX:.02,r:-2}},
-  {t:3.5,p:{barY:.32,barX:.05,r:42},n:'Descida',c:'Desça levando o quadril para trás até passar dos joelhos.'},
-  {t:4.3,p:{barY:.125,barX:.05,r:58}}],
+  {t:0,p:{barY:.125,barX:.065,r:58},n:'Início',c:'Barra sobre o meio do pé, canelas perto da barra, costas neutras, ombros um pouco à frente da barra.',hl:['back']},
+  {t:1,p:{barY:.32,barX:.05,r:50},n:'Saída do chão',c:'Empurre o chão: quadril e ombros sobem juntos, barra raspando a canela.'},
+  {t:2,p:{barY:.497,barX:.1,armA:16,r:0},n:'Trava',c:'Quadril e joelhos estendem juntos. Não jogue o tronco para trás.',hl:['hip']},
+  {t:2.6,p:{barY:.497,barX:.1,armA:16,r:0}},
+  {t:3.5,p:{barY:.32,barX:.05,r:50},n:'Descida',c:'Desça levando o quadril para trás até passar dos joelhos.'},
+  {t:4.3,p:{barY:.125,barX:.065,r:58}}],
   err:[{n:'Lombar arredondada',at:[0,1,4,5],p:{curve:.07},hl:['back']},{n:'Quadril sobe primeiro',at:[1,4],p:{barY:.28,r:64},hl:['hip']}]},
  {id:'pushup',g:'Básicos',n:'Push-up',d:'Flexão de braço com o corpo alinhado.',k:[
   {t:0,p:{m:'pl',e:20,sx:.3,sy:.38,hand:[.3,.025],handGround:1},n:'Prancha',c:'Mãos abaixo dos ombros, corpo alinhado da cabeça aos calcanhares.'},
@@ -2199,7 +2217,7 @@ const MOVES=[
   {t:0,p:FLOOR,n:'Início',c:'Barra sobre o meio do pé, ombros um pouco à frente da barra, braços estendidos.',hl:['shoulder'],mus:['quad','glute','back']},
   {t:.95,p:KNEE,n:'1ª puxada',c:'A barra sobe raspando a canela, com o mesmo ângulo de costas. Sem pressa.',mus:['quad','glute','ham','back']},
   {t:1.25,p:EXT,n:'Extensão',c:'Tornozelos, joelhos e quadril estendem juntos e rápido. A barra encosta no quadril.',hl:['hip'],mus:['glute','ham','calf','trap']},
-  {t:1.31,p:{hx:-.01,hy:.52,r:0,hand:[.05,.56],el:'u',fa:15},mus:['trap','calf']},{t:1.37,p:{hx:-.02,hy:.5,r:1,hand:[.06,.66],el:'u',fa:8},mus:['trap','delt']},{t:1.43,p:{hx:-.03,hy:.48,r:2,hand:[.07,.74],el:'u'},mus:['delt']},
+  {t:1.31,p:{hx:-.01,hy:.52,r:0,hand:[.1,.56],el:'u',fa:15},mus:['trap','calf']},{t:1.37,p:{hx:-.02,hy:.5,r:1,hand:[.1,.66],el:'u',fa:8},mus:['trap','delt']},{t:1.43,p:{hx:-.03,hy:.48,r:2,hand:[.1,.74],el:'u'},mus:['delt']},
   {t:1.6,p:m(RACK,{hx:-.07,hy:.42,r:15}),n:'Recepção',c:'Barra nos ombros, cotovelos altos, quadril acima do joelho.',hl:['elbow'],mus:['quad','glute']},
   {t:2.05,p:m(RACK,{hx:-.07,hy:.42,r:15}),mus:['quad','glute']},
   {t:3,p:m(STAND,RACK,{r:2}),n:'De pé',c:'Fique em pé com a barra nos ombros.',mus:['quad','glute']},{t:3.6,p:m(STAND,RACK,{r:2})},{t:3.62,p:FLOOR,cut:1},{t:4.3,p:FLOOR}],
@@ -2208,7 +2226,7 @@ const MOVES=[
   {t:0,p:FLOOR,n:'Início',c:'Barra sobre o meio do pé, ombros um pouco à frente da barra, braços estendidos.',hl:['shoulder']},
   {t:.8,p:KNEE,n:'1ª puxada',c:'A barra sobe raspando a canela, com o mesmo ângulo de costas.'},
   {t:1.25,p:EXT,n:'Extensão',c:'Extensão completa: a barra encosta no quadril.',hl:['hip']},
-  {t:1.33,p:{hx:-.01,hy:.52,r:0,hand:[.05,.56],el:'u',fa:15}},{t:1.4,p:{hx:-.02,hy:.5,r:1,hand:[.06,.66],el:'u',fa:8}},{t:1.47,p:{hx:-.03,hy:.46,r:2,hand:[.07,.72],el:'u'}},
+  {t:1.33,p:{hx:-.01,hy:.52,r:0,hand:[.1,.56],el:'u',fa:15}},{t:1.4,p:{hx:-.02,hy:.5,r:1,hand:[.1,.66],el:'u',fa:8}},{t:1.47,p:{hx:-.03,hy:.46,r:2,hand:[.1,.72],el:'u'}},
   {t:1.62,p:m(RACK,{hx:-.06,hy:.27,r:14})},
   {t:1.85,p:m(RACK,{hx:-.07,hy:.185,r:16}),n:'Recepção',c:'Receba e afunde no front squat completo, cotovelos altos e tronco firme.',hl:['elbow','hip']},
   {t:2.9,p:m(STAND,RACK,{r:2}),n:'De pé',c:'Suba como num front squat.'},{t:3.4,p:m(STAND,RACK,{r:2})},{t:3.42,p:FLOOR,cut:1},{t:3.9,p:FLOOR}],
@@ -2217,7 +2235,7 @@ const MOVES=[
   {t:0,p:FLOOR,n:'Início',c:'Barra sobre o meio do pé, ombros um pouco à frente da barra, braços estendidos, olhar à frente.',hl:['shoulder'],mus:['quad','glute','back']},
   {t:1,p:KNEE,n:'1ª puxada',c:'A barra sobe raspando a canela, com o mesmo ângulo de costas. Sem pressa.',mus:['quad','glute','ham','back']},
   {t:1.3,p:EXT,n:'Extensão',c:'Tornozelos, joelhos e quadril estendem juntos e rápido. Ombros encolhem e o tronco passa um pouco atrás da barra.',hl:['hip'],mus:['glute','ham','calf','trap']},
-  {t:1.36,p:{hx:-.01,hy:.52,r:-4,hand:[.05,.58],el:'u',fa:15,sg:.03,hp:8},mus:['trap']},{t:1.42,p:{hx:-.02,hy:.48,r:2,hand:[.06,.68],el:'u',fa:6,sg:.015},mus:['trap','delt']},{t:1.48,p:{hx:-.03,hy:.42,r:6,hand:[.07,.74],el:'u'},mus:['delt']},
+  {t:1.36,p:{hx:-.01,hy:.52,r:-4,hand:[.1,.58],el:'u',fa:15,sg:.03,hp:8},mus:['trap']},{t:1.42,p:{hx:-.02,hy:.48,r:2,hand:[.1,.68],el:'u',fa:6,sg:.015},mus:['trap','delt']},{t:1.48,p:{hx:-.03,hy:.42,r:6,hand:[.1,.74],el:'u'},mus:['delt']},
   {t:1.62,p:m(RACK,{hx:-.06,hy:.27,r:12}),n:'Recepção do clean',c:'Cotovelos giram rápido para a frente e a barra assenta nos ombros.',hl:['elbow'],mus:['quad','glute']},
   {t:1.85,p:m(RACK,{hx:-.07,hy:.185,r:14}),n:'Fundo',c:'Afunde no front squat completo, tronco vertical e cotovelos altos. Use o rebote para subir.',hl:['hip'],mus:['quad','glute']},
   {t:2,p:m(RACK,{hx:-.07,hy:.2,r:14}),mus:['quad','glute']},
@@ -2236,7 +2254,7 @@ const MOVES=[
   {t:0,p:SFLOOR,n:'Início',c:'Pegada larga, quadril mais baixo que no clean, ombros à frente da barra.',hl:['hip']},
   {t:.8,p:SKNEE,n:'1ª puxada',c:'A barra sobe raspando a canela.'},
   {t:1.25,p:EXT,n:'Extensão',c:'Extensão completa com a barra encostando no quadril.',hl:['hip']},
-  {t:1.33,p:{hx:-.01,hy:.52,r:0,hand:[.04,.62],el:'u',fa:15}},{t:1.41,p:{hx:-.02,hy:.5,r:1,hand:[.04,.78],el:'u',fa:8}},{t:1.5,p:{hx:-.03,hy:.47,r:2,hand:[.03,.95],el:'u'}},{t:1.6,p:{hx:-.04,hy:.44,r:4,hand:[.0,1.08],el:'u'}},
+  {t:1.33,p:{hx:-.01,hy:.52,r:0,hand:[.1,.62],el:'u',fa:15}},{t:1.41,p:{hx:-.02,hy:.5,r:1,hand:[.09,.78],el:'u',fa:8}},{t:1.5,p:{hx:-.03,hy:.47,r:2,hand:[.03,.95],el:'u'}},{t:1.6,p:{hx:-.04,hy:.44,r:4,hand:[.0,1.08],el:'u'}},
   {t:1.75,p:m(OH,{hx:-.07,hy:.4,r:12,u:183,f:183}),n:'Recepção',c:'Braços travados acima da cabeça, barra sobre o meio do pé.',hl:['elbow','bar']},
   {t:2.6,p:m(STAND,OH,{r:2}),n:'De pé',c:'Fique em pé mantendo a barra travada.'},{t:3.1,p:m(STAND,OH,{r:2})},{t:3.12,p:SFLOOR,cut:1},{t:3.6,p:SFLOOR}],
   err:[ARMS_EARLY,{n:'Barra à frente na recepção',at:[7,8],p:{u:158,f:158},hl:['bar']}]},
@@ -2244,7 +2262,7 @@ const MOVES=[
   {t:0,p:SFLOOR,n:'Início',c:'Pegada larga, quadril mais baixo que no clean, ombros à frente da barra.',hl:['hip']},
   {t:.8,p:SKNEE,n:'1ª puxada',c:'A barra sobe raspando a canela.'},
   {t:1.25,p:EXT,n:'Extensão',c:'Extensão completa com a barra encostando no quadril.',hl:['hip']},
-  {t:1.33,p:{hx:-.01,hy:.52,r:0,hand:[.04,.62],el:'u',fa:15}},{t:1.41,p:{hx:-.02,hy:.5,r:1,hand:[.04,.78],el:'u',fa:8}},{t:1.5,p:{hx:-.03,hy:.47,r:2,hand:[.03,.95],el:'u'}},{t:1.6,p:{hx:-.04,hy:.38,r:8,hand:[.0,1.02],el:'u'}},
+  {t:1.33,p:{hx:-.01,hy:.52,r:0,hand:[.1,.62],el:'u',fa:15}},{t:1.41,p:{hx:-.02,hy:.5,r:1,hand:[.09,.78],el:'u',fa:8}},{t:1.5,p:{hx:-.03,hy:.47,r:2,hand:[.03,.95],el:'u'}},{t:1.6,p:{hx:-.04,hy:.38,r:8,hand:[.0,1.02],el:'u'}},
   {t:1.72,p:{hx:-.05,hy:.27,r:14,u:186,f:186}},
   {t:1.95,p:{hx:-.06,hy:.185,r:18,u:187,f:187},n:'Recepção',c:'Receba e afunde no overhead squat, braços travados e tronco vertical.',hl:['elbow','hip']},
   {t:3,p:m(STAND,OH,{r:2}),n:'De pé',c:'Suba mantendo a barra sobre o meio do pé.'},{t:3.5,p:m(STAND,OH,{r:2})},{t:3.52,p:SFLOOR,cut:1},{t:4,p:SFLOOR}],
@@ -2289,13 +2307,13 @@ const MOVES=[
 /* Variações de hang: começam em pé com a barra no quadril, descem até a posição de hang e saem explosivas
    para a extensão; daí em diante seguem o mesmo padrão do levantamento do chão. */
 const HANG_POS=[
- {id:'hi',n:'quadril (high hang)',c:'Barra no alto da coxa, joelhos levemente flexionados, tronco quase vertical.',p:{barY:.45,barX:.03,r:12,u:0,f:0,hp:6}},
- {id:'mid',n:'meio da coxa',c:'Barra no meio da coxa, quadril para trás, ombros à frente da barra.',p:{barY:.39,barX:.04,r:26,u:0,f:0,hp:12}},
+ {id:'hi',n:'quadril (high hang)',c:'Barra no alto da coxa, joelhos levemente flexionados, tronco quase vertical.',p:{barY:.43,barX:.105,armA:9,r:12,u:0,f:0,hp:6}},
+ {id:'mid',n:'meio da coxa',c:'Barra no meio da coxa, quadril para trás, ombros à frente da barra.',p:{barY:.38,barX:.095,armA:3,r:26,u:0,f:0,hp:12}},
  {id:'kn',n:'joelho (low hang)',c:'Barra logo acima do joelho, canelas verticais, ombros à frente da barra.',p:{barY:.31,barX:.05,r:40,u:0,f:0,hp:18}},
- {id:'bk',n:'abaixo do joelho',c:'Barra logo abaixo do joelho, quadril alto e costas firmes.',p:{barY:.245,barX:.05,r:46,u:0,f:0,hp:20}}];
+ {id:'bk',n:'abaixo do joelho',c:'Barra logo abaixo do joelho, quadril alto e costas firmes.',p:{barY:.245,barX:.065,r:50,u:0,f:0,hp:20}}];
 const HANG_BASE=[['pclean','Hang power clean'],['clean','Hang squat clean'],['psnatch','Hang power snatch'],['snatch','Hang squat snatch']];
 HANG_BASE.forEach(([bid,bn])=>{const B=MOVES.find(x=>x.id===bid),ex=2,cut=B.k.findIndex(k=>k.cut);
-  HANG_POS.forEach(h=>{const deep=h.id==='kn'||h.id==='bk',up=m(STAND,{u:0,f:0,r:1,hp:4});
+  HANG_POS.forEach(h=>{const deep=h.id==='kn'||h.id==='bk',up={barY:.497,barX:.1,armA:16,r:1,hp:4};
     const pre=[{t:0,p:up,n:'Início',c:'Em pé, barra encostada no quadril, braços estendidos.',mus:['back']},{t:.45,p:up},
       {t:1.35,p:h.p,n:'Hang: '+h.n,c:h.c+' Desça controlando, com a barra raspando a coxa.',hl:['hip','shoulder'],mus:['glute','ham','back']},{t:1.6,p:h.p,mus:['glute','ham','back']}];
     const t0=B.k[ex].t,tE=1.6+(deep?.32:h.id==='mid'?.24:.18);
@@ -2565,7 +2583,7 @@ T.padrao={html:`<div class="pm-grid">
   this.refresh=()=>{resize();start()};
   load();resize();start();
  }};
-window.DMpm={MOVES,pmBuild,pmAt,pmFK,pmAngles};
+window.DMpm={MOVES,pmBuild,pmAt,pmFK,pmAngles};window.DMpmSolve=pmSolve;
 
 
 /* ================= ligações com as ferramentas existentes ================= */
