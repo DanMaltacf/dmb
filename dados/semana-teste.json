@@ -1,0 +1,41 @@
+{
+  "semana": "23 a 28 de novembro de 2026",
+  "aviso": "Semana de teste: programação genérica só para visualização",
+  "dias": [
+    {
+      "dia": "Segunda", "data": "2026-11-23", "foco": "Força de membros inferiores",
+      "warmup": {"titulo": "2 rounds", "itens": ["200 m corrida leve", "10 agachamentos livres", "10 good mornings com PVC", "5 inchworms"]},
+      "skill": {"titulo": "Back squat", "itens": ["5 × 3 @ 75–80% do 1RM", "Descanso de 2 min entre as séries"], "obs": "Use a calculadora de 1RM para achar as cargas."},
+      "wod": {"titulo": "AMRAP 12 min", "itens": ["10 Wall ball (9/6 kg)", "10 Box jump (60/50 cm)", "Corrida 200 m"], "timer": {"modo": "amrap", "min": 12}}
+    },
+    {
+      "dia": "Terça", "data": "2026-11-24", "foco": "Ginástica",
+      "warmup": {"titulo": "2 rounds", "itens": ["Remo 250 m", "10 scap pull-ups", "10 push-ups", "Hollow hold 20 s"]},
+      "skill": {"titulo": "Kipping pull-up", "itens": ["4 × 5 kips controlados", "3 × 3 pull-ups estritos"]},
+      "wod": {"titulo": "For Time · limite 15 min", "itens": ["21-15-9 repetições:", "Pull-up", "Burpee"], "timer": {"modo": "fortime", "min": 15}}
+    },
+    {
+      "dia": "Quarta", "data": "2026-11-25", "foco": "Condicionamento e Hyrox",
+      "warmup": {"titulo": "10 min", "itens": ["5 min de bike leve", "Mobilidade de quadril: 90/90 e flexor do quadril"]},
+      "skill": {"titulo": "Técnica de estações", "itens": ["Sled push: 4 × 12,5 m leve, foco na postura", "Wall ball: 3 × 10, foco no ritmo de respiração"]},
+      "wod": {"titulo": "EMOM 20 min", "itens": ["Minuto 1: 15/12 cal remo", "Minuto 2: 12 Wall ball (9/6 kg)", "Minuto 3: 10 Burpee broad jump", "Minuto 4: descanso"], "timer": {"modo": "emom", "min": 20}}
+    },
+    {
+      "dia": "Quinta", "data": "2026-11-26", "foco": "LPO",
+      "warmup": {"titulo": "Com a barra", "itens": ["Aquecimento de Burgener, 2 rounds", "5 front squats leves", "5 push press leves"]},
+      "skill": {"titulo": "Power clean", "itens": ["6 × 2 @ 70% do Clean", "Descanso de 90 s"]},
+      "wod": {"titulo": "5 rounds For Time · limite 12 min", "itens": ["5 Power clean (61/43 kg)", "10 Toes-to-bar", "15 Double-under"], "timer": {"modo": "fortime", "min": 12}}
+    },
+    {
+      "dia": "Sexta", "data": "2026-11-27", "foco": "Misto",
+      "warmup": {"titulo": "2 rounds", "itens": ["Corrida 400 m", "10 lunges alternados", "10 kettlebell deadlift"]},
+      "skill": {"titulo": "Parada de mão", "itens": ["5 × 20 s de parada de mão na parede", "3 × 5 wall walks"]},
+      "wod": {"titulo": "AMRAP 15 min", "itens": ["8 Thruster (43/29 kg)", "10 Kettlebell swing (24/16 kg)", "12 Lunge alternado"], "timer": {"modo": "amrap", "min": 15}}
+    },
+    {
+      "dia": "Sábado", "data": "2026-11-28", "foco": "Em dupla",
+      "warmup": {"titulo": "10 min em dupla", "itens": ["Corrida leve juntos", "Passagem de wall ball entre a dupla"]},
+      "wod": {"titulo": "Em dupla, For Time · limite 30 min", "itens": ["Remo 1.000 m", "80 Wall ball (9/6 kg)", "60 Kettlebell swing (24/16 kg)", "40 Burpee", "Remo 1.000 m"], "obs": "Dividam as repetições como quiserem. Um atleta trabalha por vez.", "timer": {"modo": "fortime", "min": 30}}
+    }
+  ]
+}

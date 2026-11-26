@@ -1,0 +1,937 @@
+<title>Dan Malta Performance</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:ital,wght@0,500;0,700;0,800;1,700;1,800;1,900&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Layout: faixa escura contínua como a logo; raio amarelo só nos pontos de ação; ferramentas em painel com abas */
+:root{
+  --bg:#08080A; --surface:#131316; --surface-2:#1B1B20; --line:#2A2A31;
+  --fg:#F4F3EE; --muted:#A09F97; --accent:#F2B323; --accent-ink:#0A0A0A;
+  --work:#F2B323; --rest:#4FA3E0; --ok:#5CC98A;
+  --display:"Saira","Arial Narrow",system-ui,sans-serif;
+  --body:"Barlow","Segoe UI",system-ui,sans-serif;
+  --r:10px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.big small.lb{display:block;margin:.5rem 0 0;font-size:.42em;color:var(--muted)}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+body{background:var(--bg);color:var(--fg);font:400 17px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);line-height:1.05;text-wrap:balance;margin:0}
+h2{font-size:clamp(1.9rem,4.5vw,2.8rem);font-style:italic;font-weight:800;text-transform:uppercase;letter-spacing:-.01em}
+h3{font-size:1.25rem;font-weight:700}
+p{margin:0}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.eyebrow{font:700 .78rem/1 var(--display);letter-spacing:.18em;text-transform:uppercase;color:var(--accent);display:flex;align-items:center;gap:.6rem}
+.eyebrow::before{content:"";width:28px;height:2px;background:var(--accent)}
+.muted{color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+
+/* header */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-block:.7rem}
+.brand{display:flex;align-items:center;gap:.6rem;text-decoration:none;font:800 italic 1.05rem var(--display);letter-spacing:.04em;text-transform:uppercase}
+.brand b{color:var(--accent)}
+.bolt{width:18px;height:26px;flex:none}
+nav.menu{display:flex;gap:1.4rem;font:600 .9rem var(--display);text-transform:uppercase;letter-spacing:.08em}
+nav.menu a{text-decoration:none;color:var(--muted)}
+nav.menu a:hover{color:var(--fg)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;font:800 italic .95rem var(--display);text-transform:uppercase;letter-spacing:.06em;padding:.8rem 1.3rem;border-radius:6px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);text-decoration:none;cursor:pointer;transition:transform .15s,background .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn.ghost{background:transparent;color:var(--fg);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--fg)}
+.btn.sm{padding:.5rem .9rem;font-size:.8rem}
+@media (max-width:760px){nav.menu{display:none}}
+
+/* hero */
+.hero{padding-block:3.5rem 3rem;border-bottom:1px solid var(--line);position:relative;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:2.5rem;align-items:center}
+.hero h1{font-size:clamp(2.5rem,7vw,4.6rem);font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:-.02em}
+.hero h1 em{color:var(--accent);font-style:inherit}
+.hero p.lead{margin-top:1.2rem;font-size:1.15rem;color:var(--muted);max-width:34em}
+.hero .ctas{display:flex;flex-wrap:wrap;gap:.8rem;margin-top:1.8rem}
+.hero .logo{width:100%;max-width:460px;justify-self:center;mix-blend-mode:lighten}
+.tags{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.6rem}
+.tag{font:600 .78rem var(--display);text-transform:uppercase;letter-spacing:.1em;padding:.35rem .7rem;border:1px solid var(--line);border-radius:99px;color:var(--muted)}
+@media (max-width:860px){.hero .wrap{grid-template-columns:1fr}.hero .logo{grid-row:1;max-width:300px;justify-self:start}}
+
+section{padding-block:4.5rem}
+.sec-head{display:grid;gap:.9rem;margin-bottom:2.2rem;max-width:44rem}
+
+/* tools */
+.tabs{display:flex;gap:.4rem;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tab{appearance:none;background:none;border:0;color:var(--muted);font:700 italic 1rem var(--display);text-transform:uppercase;letter-spacing:.05em;padding:.9rem 1.1rem;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.panel{background:var(--surface);border:1px solid var(--line);border-top:0;border-radius:0 0 var(--r) var(--r);padding:1.6rem}
+.panel-grid{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:2rem}
+@media (max-width:820px){.panel-grid{grid-template-columns:minmax(0,1fr)}.panel{padding:1.1rem}}
+.field{display:grid;gap:.35rem;margin-bottom:1rem}
+.field label{font:600 .8rem var(--display);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+input,select{width:100%;font:500 1.05rem var(--body);color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:.65rem .75rem;font-variant-numeric:tabular-nums}
+input:focus,select:focus{outline:none;border-color:var(--accent)}
+input[type=range]{padding:0;accent-color:var(--accent);background:none;border:0}
+.hint{font-size:.85rem;color:var(--muted)}
+.big{font:900 italic clamp(2.4rem,6vw,3.6rem)/1 var(--display);font-variant-numeric:tabular-nums}
+.big small{font-size:.4em;font-weight:700;color:var(--muted);font-style:normal;margin-left:.3rem}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem;margin-bottom:1.4rem}
+.kpi{background:var(--surface-2);border-radius:8px;padding:.8rem .9rem}
+.kpi span{display:block;font:600 .72rem var(--display);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.kpi b{font:800 1.5rem var(--display);font-variant-numeric:tabular-nums}
+@media (max-width:480px){.kpis{grid-template-columns:1fr 1fr}.kpis .kpi:first-child{grid-column:1/-1}}
+.splits{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.splits td,.splits th{padding:.5rem .4rem;border-bottom:1px solid var(--line);text-align:left}
+.splits th{font:600 .72rem var(--display);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.splits td:last-child,.splits th:last-child{text-align:right}
+.splits .run td{color:var(--muted)}
+.splits .run td:first-child::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--rest);margin-right:.5rem}
+.splits .st td:first-child::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--accent);margin-right:.5rem}
+.splits .spec{display:block;font-size:.8rem;color:var(--muted)}
+.splits .rox td{color:var(--muted);font-style:italic}
+.bar{display:flex;height:12px;border-radius:99px;overflow:hidden;margin:.3rem 0 1.4rem;background:var(--surface-2)}
+.bar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:1rem;font-size:.85rem;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:.35rem;vertical-align:-1px}
+.table-wrap{overflow-x:auto}
+.note{margin-top:1rem;font-size:.85rem;color:var(--muted);border-left:2px solid var(--line);padding-left:.8rem}
+
+.pct{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.pct td,.pct th{padding:.45rem .5rem;border-bottom:1px solid var(--line);text-align:right}
+.pct th{font:600 .72rem var(--display);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.pct td:first-child,.pct th:first-child{text-align:left}
+.pct tr.zone-forca td:first-child{color:var(--accent)}
+.pct .z{font-size:.8rem;color:var(--muted);text-align:left}
+.formulas{display:flex;flex-wrap:wrap;gap:.5rem 1.2rem;font-size:.9rem;color:var(--muted);margin:.4rem 0 1.4rem}
+.formulas b{color:var(--fg);font-variant-numeric:tabular-nums}
+
+/* timer */
+.modes{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:1.2rem}
+.mode{appearance:none;font:700 italic .9rem var(--display);text-transform:uppercase;letter-spacing:.05em;padding:.5rem .9rem;border-radius:6px;border:1px solid var(--line);background:var(--surface-2);color:var(--muted);cursor:pointer}
+.mode[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.clock{background:#000;border:1px solid var(--line);border-radius:var(--r);padding:1.6rem 1rem;text-align:center;display:grid;gap:.4rem;transition:border-color .2s}
+.clock .phase{font:800 italic 1.1rem var(--display);text-transform:uppercase;letter-spacing:.2em;color:var(--muted)}
+.clock .time{font:900 italic clamp(4rem,16vw,8rem)/1 var(--display);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.clock .round{font:700 1rem var(--display);color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+.clock.work{border-color:var(--work)}.clock.work .phase{color:var(--work)}
+.clock.rest{border-color:var(--rest)}.clock.rest .phase{color:var(--rest)}
+.clock.prep .phase{color:var(--fg)}
+.clock.done{border-color:var(--ok)}.clock.done .phase{color:var(--ok)}
+.controls{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;margin-top:1rem}
+
+.warn{margin-top:1rem;font-size:.9rem;line-height:1.45;padding:.7rem .85rem;border-radius:6px;border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.warn b{color:var(--accent)}
+/* benchmarks */
+.wod-grid{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:2rem}
+.wod-list{display:grid;gap:.35rem;max-height:560px;overflow-y:auto;padding-right:.3rem}
+.wod-item{appearance:none;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:.6rem;background:var(--surface-2);border:1px solid transparent;border-radius:6px;padding:.6rem .8rem;color:var(--fg);font:700 1rem var(--display);cursor:pointer}
+.wod-item small{font:600 .68rem var(--display);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.wod-item[aria-current="true"]{border-color:var(--accent)}
+.wod-item:hover{border-color:var(--line)}
+.wod-name{font:900 italic clamp(2rem,5vw,2.8rem)/1 var(--display);text-transform:uppercase;margin-top:.5rem}
+.wod-mov{list-style:none;margin:1rem 0 .6rem;padding:0;display:grid;gap:.35rem;font-size:1.05rem}
+.wod-mov li{padding-left:1rem;position:relative}
+.wod-mov li::before{content:"";position:absolute;left:0;top:.6em;width:6px;height:6px;background:var(--accent);border-radius:1px}
+.wod-mov li.sep{padding-left:0;color:var(--accent);font:700 .8rem var(--display);text-transform:uppercase;letter-spacing:.12em}
+.wod-mov li.sep::before{display:none}
+.result{margin-top:1.4rem;background:var(--surface-2);border:1px solid var(--accent);border-radius:var(--r);padding:1.2rem;display:grid;gap:.9rem}
+.res-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:.7rem}
+.res-fields .field{margin:0}
+.rx-row{display:flex;gap:1.2rem;font-weight:600}
+.rx-row input{width:auto;accent-color:var(--accent)}
+.rank{margin-top:2rem}
+.rank-head{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;flex-wrap:wrap;margin-bottom:.4rem}
+#wd-rank tr.me td{color:var(--accent);font-weight:700}
+#wd-rank td:first-child{width:2.5rem;font-weight:800}
+.pill{font:700 .68rem var(--display);text-transform:uppercase;letter-spacing:.1em;padding:.15rem .45rem;border-radius:4px;border:1px solid var(--line);color:var(--muted)}
+.pill.rx{border-color:var(--accent);color:var(--accent)}
+.empty{color:var(--muted);text-align:center!important;padding:1.4rem .4rem!important}
+@media (max-width:820px){.wod-grid{grid-template-columns:minmax(0,1fr)}.wod-list{display:flex;overflow-x:auto;max-height:none;padding-bottom:.4rem}.wod-item{flex:none}}
+
+/* consultoria */
+.areas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.area{background:var(--bg);padding:1.5rem 1.3rem;display:grid;gap:.6rem;align-content:start}
+.area .k{font:800 italic 2rem var(--display);color:var(--accent);line-height:1}
+.area p{color:var(--muted);font-size:.95rem}
+@media (max-width:900px){.areas{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.areas{grid-template-columns:minmax(0,1fr)}}
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-top:2.5rem}
+.plan{border:1px solid var(--line);border-radius:var(--r);padding:1.5rem;display:grid;gap:1rem;align-content:start;background:var(--surface)}
+.plan.feat{border-color:var(--accent)}
+.plan .price{font:900 italic 2rem var(--display)}
+.plan .price small{font-size:.9rem;color:var(--muted);font-weight:600;font-style:normal}
+.plan ul{margin:0;padding:0;list-style:none;display:grid;gap:.45rem;color:var(--muted);font-size:.95rem}
+.plan li::before{content:"›";color:var(--accent);font-weight:800;margin-right:.5rem}
+.badge{justify-self:start;font:700 .7rem var(--display);text-transform:uppercase;letter-spacing:.12em;padding:.25rem .55rem;border-radius:4px;background:var(--accent);color:var(--accent-ink)}
+@media (max-width:860px){.plans{grid-template-columns:minmax(0,1fr)}}
+.draft{display:inline-block;margin-top:1rem;font:700 .72rem var(--display);text-transform:uppercase;letter-spacing:.12em;color:var(--accent);border:1px dashed var(--accent);padding:.3rem .6rem;border-radius:4px}
+
+/* sobre */
+.about{display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:start}
+.about p+p{margin-top:1rem}
+.facts{display:grid;gap:0;border-top:1px solid var(--line)}
+.facts div{display:flex;justify-content:space-between;gap:1rem;padding:.9rem 0;border-bottom:1px solid var(--line)}
+.facts dt{color:var(--muted)}
+.facts dd{margin:0;font-weight:600;text-align:right}
+@media (max-width:820px){.about{grid-template-columns:1fr;gap:2rem}}
+
+footer{border-top:1px solid var(--line);padding-block:2.5rem;color:var(--muted);font-size:.85rem}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
+.alt{background:var(--surface)}
+/*TOOLS_CSS*/
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#inicio">
+      <svg class="bolt" viewBox="0 0 18 26" aria-hidden="true"><path d="M12 0 2 14h6l-3 12L16 10h-6z" fill="#F2B323"/></svg>
+      Dan <b>Malta</b>
+    </a>
+    <nav class="menu" aria-label="Seções">
+      <a href="#semana">Treino da semana</a>
+      <a href="#ferramentas">Ferramentas</a>
+      <a href="#consultoria">Consultoria</a>
+      <a href="#retorno">Retorno ao treino</a>
+      <a href="#sobre">Sobre</a>
+    </nav>
+    <a class="btn sm" href="#consultoria">Quero treinar</a>
+  </div>
+</header>
+
+<div class="hero" id="inicio">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">Musculação · Crossfit · Hyrox</p>
+      <h1 style="margin-top:1rem">Treino de <em>alta performance</em> e retorno seguro</h1>
+      <p class="lead">Ferramentas gratuitas para você planejar o treino e consultoria individual para quem quer render mais ou voltar a treinar depois de uma lesão.</p>
+      <div class="ctas">
+        <a class="btn" href="#ferramentas">Usar as ferramentas</a>
+        <a class="btn ghost" href="#consultoria">Conhecer a consultoria</a>
+      </div>
+      <div class="tags"><span class="tag">Força</span><span class="tag">Condicionamento</span><span class="tag">Hyrox</span><span class="tag">Retorno ao treino</span></div>
+    </div>
+    <img class="logo" src="LOGO_SRC" alt="Logo DM Dan Malta" width="636" height="408">
+  </div>
+</div>
+
+<section id="semana" class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Programação</p>
+      <h2>Treino da semana</h2>
+      <p class="muted" id="wk-range">Atualizado todo domingo.</p>
+    </div>
+    <p class="wk-cycle" id="wk-cycle" hidden></p>
+    <p class="ex-tag" id="wk-note" hidden></p>
+    <p class="muted" id="wk-loading">Carregando o treino da semana…</p>
+    <div class="wk-empty" id="wk-empty" hidden><p id="wk-empty-msg"></p></div>
+    <div id="wk-body" hidden>
+      <div class="wk-tabs" role="tablist" aria-label="Dias da semana" id="wk-days"></div>
+      <div id="wk-day"></div>
+    </div>
+  </div>
+</section>
+
+<section id="ferramentas">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Ferramentas gratuitas</p>
+      <h2>Calcule, cronometre, treine</h2>
+      <p class="muted">25 ferramentas gratuitas de força, crossfit, Hyrox, condicionamento e retorno ao treino. Escolha uma categoria ou toque direto na ferramenta.</p>
+    </div>
+
+    <div id="hub">
+      <div class="cats" role="group" aria-label="Filtrar por categoria" id="hub-cats"></div>
+      <div id="hub-list"></div>
+    </div>
+    <div class="tool-bar" id="tool-bar" hidden>
+      <div><p class="eyebrow" id="tool-crumb"></p><h3 class="tool-name" id="tool-name"></h3></div>
+      <button class="back" id="tool-back" type="button">← Todas as ferramentas</button>
+    </div>
+
+    <!-- HYROX -->
+    <div class="panel" id="p-hyrox" hidden>
+      <div class="panel-grid">
+        <div>
+          <div class="field">
+            <label for="hx-goal">Tempo-alvo da prova</label>
+            <div class="row2">
+              <input id="hx-h" type="number" min="0" max="3" value="1" aria-label="Horas">
+              <input id="hx-m" type="number" min="0" max="59" value="25" aria-label="Minutos">
+            </div>
+            <span class="hint" id="hx-goal">Horas e minutos</span>
+          </div>
+          <div class="field">
+            <label for="hx-cat">Categoria</label>
+            <select id="hx-cat">
+              <option value="om">Open masculino</option>
+              <option value="of">Open feminino</option>
+              <option value="pm">Pro masculino</option>
+              <option value="pf">Pro feminino</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="hx-run">Peso da corrida no tempo total: <span id="hx-run-v" class="num">50%</span></label>
+            <input id="hx-run" type="range" min="40" max="60" value="50">
+            <span class="hint">Corredor forte? Aumente. Mais forte nas estações? Diminua.</span>
+          </div>
+          <div class="field">
+            <label for="hx-rox">Roxzone (transições): <span id="hx-rox-v" class="num">8%</span></label>
+            <input id="hx-rox" type="range" min="5" max="12" value="8">
+          </div>
+        </div>
+        <div style="min-width:0">
+          <div class="kpis">
+            <div class="kpi"><span>Pace por km</span><b id="hx-pace" class="num">–</b></div>
+            <div class="kpi"><span>Corrida total</span><b id="hx-runt" class="num">–</b></div>
+            <div class="kpi"><span>Estações</span><b id="hx-stt" class="num">–</b></div>
+          </div>
+          <div class="bar" id="hx-bar"></div>
+          <div class="legend" style="margin:-.8rem 0 1.2rem"><span><i style="background:var(--rest)"></i>Corrida</span><span><i style="background:var(--accent)"></i>Estações</span><span><i style="background:var(--line)"></i>Roxzone</span></div>
+          <div class="table-wrap">
+            <table class="splits">
+              <thead><tr><th>Trecho</th><th>Meta</th><th>Acumulado</th></tr></thead>
+              <tbody id="hx-body"></tbody>
+            </table>
+          </div>
+          <p class="note">A distribuição entre estações usa uma média de atletas amadores e serve como ponto de partida. Pesos conforme a categoria escolhida; confirme sempre no regulamento oficial da temporada.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1RM -->
+    <div class="panel" id="p-rm" hidden>
+      <div class="panel-grid">
+        <div>
+          <div class="field">
+            <label for="rm-ex">Exercício</label>
+            <select id="rm-ex"><optgroup label="Básicos"><option>Back squat</option><option>Front squat</option><option>Overhead squat</option><option>Levantamento terra</option><option>Supino</option><option>Shoulder press (desenvolvimento)</option><option>Push press</option></optgroup><optgroup label="LPO · Arranco (Snatch)"><option>Snatch</option></optgroup><optgroup label="LPO · Arremesso (Clean & Jerk)"><option>Clean</option><option>Jerk</option><option>Clean &amp; Jerk</option></optgroup><optgroup label="Outros"><option>Outro</option></optgroup></select>
+          </div>
+          <div class="row2">
+            <div class="field"><label for="rm-w" id="rm-wl">Carga (kg)</label><input id="rm-w" type="number" min="1" step="0.5" value="100"></div>
+            <div class="field" id="rm-rf"><label for="rm-r">Repetições</label><input id="rm-r" type="number" min="1" max="12" value="5"></div>
+          </div>
+          <span class="hint" id="rm-hint">Use uma série feita até perto da falha, com 1 a 10 repetições. Acima de 10 a estimativa perde precisão.</span>
+          <p class="warn" id="rm-warn" role="status" hidden></p>
+        </div>
+        <div style="min-width:0">
+          <p class="eyebrow" style="margin-bottom:.6rem"><span id="rm-head">1RM estimado</span> · <span id="rm-exname">Back squat</span></p>
+          <p class="big" id="rm-out">–<small>kg</small></p>
+          <div class="formulas" id="rm-forms"></div>
+          <div class="actions" style="margin:0 0 1.2rem"><button class="btn ghost sm" type="button" id="rm-save">Salvar em Meus recordes</button><span class="hint" id="rm-saved" style="align-self:center"></span></div>
+          <div class="table-wrap">
+            <table class="pct">
+              <thead><tr><th>%</th><th>Kg</th><th>Lb</th><th class="rm-x">Reps aprox.</th></tr></thead>
+              <tbody id="rm-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TIMER -->
+    <div class="panel" id="p-timer" hidden>
+      <div class="panel-grid">
+        <div>
+          <div class="modes" role="group" aria-label="Modo">
+            <button class="mode" data-mode="emom" aria-pressed="true">EMOM</button>
+            <button class="mode" data-mode="amrap" aria-pressed="false">AMRAP</button>
+            <button class="mode" data-mode="tabata" aria-pressed="false">Tabata</button>
+            <button class="mode" data-mode="fortime" aria-pressed="false">For Time</button>
+            <button class="mode" data-mode="estacoes" aria-pressed="false">Estações</button>
+          </div>
+          <div class="loaded" id="tm-wod" hidden></div>
+          <div id="tm-fields"></div>
+          <p class="hint" id="tm-desc"></p>
+        </div>
+        <div style="min-width:0">
+          <div class="clock prep" id="tm-clock">
+            <span class="phase" id="tm-phase">Pronto</span>
+            <span class="time" id="tm-time">00:00</span>
+            <span class="round" id="tm-round">&nbsp;</span>
+          </div>
+          <div class="controls">
+            <button class="btn" id="tm-start">Iniciar</button>
+            <button class="btn ghost" id="tm-reset">Zerar</button>
+          </div>
+          <p class="hint" style="text-align:center;margin-top:.8rem">Contagem de 10 s antes de começar, com aviso nos 3 últimos segundos.</p>
+          <div class="sound-row"><span class="hint" style="margin:0">Som</span><div class="chips">
+            <button class="chip" type="button" data-sound="bip">Bipes</button><button class="chip" type="button" data-sound="voz">Voz + bipes</button><button class="chip" type="button" data-sound="off">Sem som</button>
+            <button class="chip" type="button" data-sound-test>Testar som</button></div></div>
+          <p class="hint" style="text-align:center;margin:.3rem 0 0">Gire o celular para ver só o tempo, em tela grande.</p>
+          <p class="hint wake-msg" style="text-align:center"></p>
+        </div>
+      </div>
+    </div>
+    <!-- BENCHMARKS -->
+    <div class="panel" id="p-wod" hidden>
+      <div class="wod-grid">
+        <div class="wod-side">
+          <div class="modes" role="group" aria-label="Categoria">
+            <button class="mode" data-wcat="girls" aria-pressed="true">Girls</button>
+            <button class="mode" data-wcat="heroes" aria-pressed="false">Heroes</button>
+            <button class="mode" data-wcat="desafio" aria-pressed="false">Desafio do mês</button>
+          </div>
+          <div class="wod-list" id="wd-list"></div>
+        </div>
+        <div style="min-width:0">
+          <div class="wod-head">
+            <div>
+              <p class="eyebrow" id="wd-type">For Time</p>
+              <h3 class="wod-name" id="wd-name">Fran</h3>
+            </div>
+          </div>
+          <ul class="wod-mov" id="wd-mov"></ul>
+          <p class="hint" id="wd-load"></p>
+
+          <div class="clock prep" id="wd-clock" style="margin-top:1.2rem">
+            <span class="phase" id="wd-phase">Pronto</span>
+            <span class="time" id="wd-time">00:00</span>
+            <span class="round" id="wd-sub">&nbsp;</span>
+          </div>
+          <div class="controls">
+            <button class="btn" id="wd-start">Iniciar WOD</button>
+            <button class="btn ghost" id="wd-finish" hidden>Terminei</button>
+            <button class="btn ghost" id="wd-reset">Zerar</button>
+          </div>
+          <p class="hint wake-msg" style="text-align:center;margin-top:.6rem"></p>
+          <div class="sound-row"><span class="hint" style="margin:0">Som</span><div class="chips">
+            <button class="chip" type="button" data-sound="bip">Bipes</button><button class="chip" type="button" data-sound="voz">Voz + bipes</button><button class="chip" type="button" data-sound="off">Sem som</button>
+            <button class="chip" type="button" data-sound-test>Testar som</button></div></div>
+          <p class="hint" style="text-align:center;margin:.3rem 0 0">Gire o celular para ver só o tempo, em tela grande.</p>
+
+          <form class="result" id="wd-form" hidden>
+            <h3>Registrar resultado</h3>
+            <div class="res-fields" id="wd-fields"></div>
+            <div class="rx-row" role="radiogroup" aria-label="Versão">
+              <label><input type="radio" name="wd-rx" id="wd-rx1" value="1" checked> RX</label>
+              <label><input type="radio" name="wd-rx" id="wd-rx0" value="0"> Escalado</label>
+            </div>
+            <div class="row2"><div class="field"><label for="wd-box">Box (opcional)</label><input id="wd-box" maxlength="40" autocomplete="off"></div><div class="field"><label for="wd-city">Cidade (opcional)</label><input id="wd-city" maxlength="40" autocomplete="off"></div></div>
+            <button class="btn" type="submit" id="wd-save">Salvar no ranking</button>
+            <p class="hint" id="wd-msg" role="status"></p>
+            <button class="btn ghost" type="button" id="wd-share" hidden>Compartilhar resultado</button>
+          </form>
+          <button class="btn ghost sm" id="wd-manual" style="margin-top:1rem">Já fiz esse WOD: lançar resultado</button>
+
+          <div class="refs" id="wd-refs" hidden></div>
+          <div class="rank">
+            <div class="rank-head"><h3>Ranking</h3><span class="hint" id="wd-rank-info"></span></div>
+            <div class="modes rank-filter" role="group" aria-label="Filtrar ranking"><button class="mode" data-rf="all" aria-pressed="true">Geral</button><button class="mode" data-rf="box" aria-pressed="false">Meu box</button><button class="mode" data-rf="city" aria-pressed="false">Minha cidade</button></div>
+            <div class="table-wrap">
+              <table class="splits">
+                <thead><tr><th>#</th><th>Atleta</th><th>Versão</th><th>Resultado</th></tr></thead>
+                <tbody id="wd-rank"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="tool-panels"></div>
+  </div>
+</section>
+
+<section id="consultoria" class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Consultoria</p>
+      <h2>Treino feito para você</h2>
+      <p class="muted">Avaliação, planejamento por fases e acompanhamento semanal, com ajuste do treino conforme a sua evolução.</p>
+    </div>
+    <div class="areas">
+      <div class="area"><span class="k">01</span><h3>Musculação</h3><p>Hipertrofia e força com progressão de carga planejada e registro de cada série.</p></div>
+      <div class="area"><span class="k">02</span><h3>Crossfit</h3><p>Ganho de força, ginástica e motor sem perder a técnica dos levantamentos.</p></div>
+      <div class="area"><span class="k">03</span><h3>Hyrox</h3><p>Preparação por blocos para a prova: corrida, estações e simulados com tempo-alvo.</p></div>
+      <div class="area"><span class="k">04</span><h3>Retorno ao treino</h3><p>Readaptação após a alta da fisioterapia, com testes de força e simetria antes de cada avanço.</p></div>
+    </div>
+
+    <div class="plans">
+      <div class="plan">
+        <h3>Mensal</h3>
+        <p class="price">R$ —<small> /mês</small></p>
+        <ul><li>Avaliação inicial</li><li>Treino no app</li><li>Ajuste mensal</li></ul>
+        <a class="btn ghost" href="#sobre">Quero este</a>
+      </div>
+      <div class="plan feat">
+        <span class="badge">Mais escolhido</span>
+        <h3>Trimestral</h3>
+        <p class="price">R$ —<small> /mês</small></p>
+        <ul><li>Tudo do mensal</li><li>Check-in semanal</li><li>Correção de execução por vídeo</li></ul>
+        <a class="btn" href="#sobre">Quero este</a>
+      </div>
+      <div class="plan">
+        <h3>Preparação Hyrox</h3>
+        <p class="price">R$ —<small> /12 semanas</small></p>
+        <ul><li>Plano completo até a prova</li><li>Simulados com metas de tempo</li><li>Estratégia de prova</li></ul>
+        <a class="btn ghost" href="#sobre">Quero este</a>
+      </div>
+    </div>
+    <span class="draft">Rascunho: planos e valores a definir</span>
+  </div>
+</section>
+
+<section id="retorno">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Retorno ao treino</p>
+      <h2>Voltar a treinar depois da lesão, com critério</h2>
+      <p class="muted">Para quem recebeu alta da fisioterapia e quer voltar à musculação, ao crossfit ou ao Hyrox sem medo de se machucar de novo. Cada avanço depende de testes, não de calendário.</p>
+    </div>
+    <ol class="steps">
+      <li><b>Alta e conversa</b><span>O trabalho começa depois da alta da fisioterapia. Sempre que possível, converso com o seu fisioterapeuta para alinhar restrições e objetivos.</span></li>
+      <li><b>Avaliação</b><span>Testes de força, simetria entre os lados (LSI), mobilidade e prontidão para treinar.</span></li>
+      <li><b>Progressão por fases</b><span>Carga, volume e complexidade aumentam só quando os critérios da fase anterior são atingidos.</span></li>
+      <li><b>Retorno pleno</b><span>Volta ao treino completo com controle de carga semanal, para evitar picos que aumentam o risco de nova lesão.</span></li>
+    </ol>
+    <div class="ret-tools">
+      <span class="muted">Ferramentas usadas no acompanhamento:</span>
+      <a class="chip" href="#f-lsi">Índice de simetria</a><a class="chip" href="#f-prontidao">Prontidão</a><a class="chip" href="#f-carga">Controle de carga</a><a class="chip" href="#f-mobilidade">Mobilidade</a>
+    </div>
+    <p class="note">Não faço diagnóstico nem tratamento de lesões: isso é atribuição do fisioterapeuta e do médico. Meu papel é o treino depois da alta.</p>
+  </div>
+</section>
+
+<section id="sobre">
+  <div class="wrap about">
+    <div>
+      <p class="eyebrow">Sobre</p>
+      <h2 style="margin-top:.9rem">Dan Malta</h2>
+      <p style="margin-top:1.2rem" class="muted">Profissional de Educação Física com foco em alta performance e retorno ao treino. Trabalho com musculação, crossfit e Hyrox, unindo ciência do treinamento e acompanhamento próximo de cada aluno.</p>
+      <p class="muted">[Texto provisório: aqui entra a sua história, formação e o que te motiva.]</p>
+    </div>
+    <dl class="facts">
+      <div><dt>Formação</dt><dd>Educação Física</dd></div>
+      <div><dt>Registro</dt><dd>CREF em andamento</dd></div>
+      <div><dt>Cidade</dt><dd>Maceió · AL</dd></div>
+      <div><dt>Presencial</dt><dd>Avaliação física</dd></div>
+      <div><dt>Online</dt><dd>Consultoria e acompanhamento</dd></div>
+      <div><dt>Instagram</dt><dd><a href="https://www.instagram.com/danielmaltab/" target="_blank" rel="noopener">@danielmaltab</a></dd></div>
+      <div><dt>WhatsApp</dt><dd><a id="wa-facts" href="https://wa.me/5582999744016" target="_blank" rel="noopener">(82) 99974-4016</a></dd></div>
+      <div><dt>E-mail</dt><dd class="sel">maltadaniel8@icloud.com</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section id="duvidas" class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Dúvidas frequentes</p>
+      <h2>Perguntas e respostas</h2>
+    </div>
+    <div class="faq">
+      <details><summary>Como funciona a consultoria online?</summary><p>Começa com uma avaliação: objetivos, histórico de treino e lesões, rotina e equipamento disponível. A partir dela, monto o seu treino por fases e acompanho a evolução toda semana, ajustando cargas e volume conforme os seus registros.</p></details>
+      <details><summary>Preciso treinar em academia ou box?</summary><p>Não necessariamente. O treino é montado com o equipamento que você tem: academia, box, condomínio ou em casa.</p></details>
+      <details><summary>Como recebo o meu treino?</summary><p>Pelo celular, com o treino do dia, vídeos dos exercícios e espaço para registrar as cargas. Assim eu acompanho tudo o que você fez.</p></details>
+      <details><summary>Atende iniciantes?</summary><p>Sim. O treino é adaptado ao seu nível, e a progressão respeita o seu ritmo de evolução e de recuperação.</p></details>
+      <details><summary>Posso treinar com dor ou lesão?</summary><p>Com dor aguda ou lesão sem diagnóstico, procure primeiro um médico ou fisioterapeuta. Depois da alta, a parte de retorno ao treino é feita para voltar com segurança.</p></details>
+      <details><summary>As ferramentas do site são gratuitas?</summary><p>Sim, todas. Use à vontade e compartilhe com quem treina com você.</p></details>
+      <details><summary>Como funciona o ranking dos WODs?</summary><p>Ao registrar um resultado nos benchmarks ou no Desafio do mês, ele entra no ranking com o seu nome. RX fica à frente do escalado, e você pode filtrar pelo seu box ou pela sua cidade.</p></details>
+      <details><summary>Como cancelo a consultoria?</summary><div class="faq-body">
+        <p>Pelo WhatsApp ou por e-mail. O cancelamento vale a partir da data da sua mensagem.</p>
+        <ul>
+          <li><b>Até 7 dias após a contratação:</b> reembolso de 100%, como garante o Código de Defesa do Consumidor.</li>
+          <li><b>Plano mensal:</b> cancele quando quiser, sem multa. O mês já pago segue até o fim e não é renovado.</li>
+          <li><b>Planos trimestral, semestral e Preparação Hyrox:</b> depois dos 7 dias, devolvo os meses inteiros que ainda não começaram, com desconto de 10% sobre esse valor. O mês em andamento não é devolvido.</li>
+          <li><b>Pausa:</b> você pode pausar o plano por até 30 dias por ano em caso de lesão, doença ou viagem, sem perder os dias pagos.</li>
+          <li><b>Avaliação física presencial:</b> remarcação gratuita com até 24 horas de antecedência. Falta sem aviso conta como avaliação realizada, sem reembolso.</li>
+        </ul>
+      </div></details>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Dan Malta · Treinamento e performance · <button class="linkbtn" type="button" id="open-privacy">Política de privacidade</button></span>
+    <span>As ferramentas são estimativas e não substituem a avaliação de um profissional.</span>
+  </div>
+</footer>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+/* mantém a tela acesa durante os timers e avisa se não for possível */
+let awakeWanted=false,awakeLock=null;
+function wakeMsg(ok){document.querySelectorAll('.wake-msg').forEach(p=>{p.textContent=ok?'Tela mantida acesa enquanto o timer roda.':'Este navegador não deixou manter a tela acesa. Para treinar, aumente o tempo de bloqueio automático do celular.';p.style.color=ok?'var(--ok)':'var(--accent)'})}
+async function keepAwake(){awakeWanted=true;try{awakeLock=await navigator.wakeLock.request('screen');wakeMsg(true);return awakeLock}catch(e){wakeMsg(false);return null}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&awakeWanted&&(typeof timer!=='undefined'&&timer||typeof wt!=='undefined'&&wt))keepAwake()});
+const fmt=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):String(m).padStart(2,'0'))+':'+String(x).padStart(2,'0')};
+
+/* tabs */
+
+/* HYROX */
+const CAT={
+  om:{push:'152 kg',pull:'103 kg',farm:'2 × 24 kg',bag:'20 kg',wb:'6 kg · alvo 3 m'},
+  of:{push:'102 kg',pull:'78 kg',farm:'2 × 16 kg',bag:'10 kg',wb:'4 kg · alvo 2,7 m'},
+  pm:{push:'202 kg',pull:'153 kg',farm:'2 × 32 kg',bag:'30 kg',wb:'9 kg · alvo 3 m'},
+  pf:{push:'152 kg',pull:'103 kg',farm:'2 × 24 kg',bag:'20 kg',wb:'6 kg · alvo 2,7 m'}
+};
+const ST=[
+  {n:'SkiErg',d:()=>'1.000 m',w:4.75},
+  {n:'Sled Push',d:c=>'4 × 12,5 m · '+c.push,w:4.0},
+  {n:'Sled Pull',d:c=>'4 × 12,5 m · '+c.pull,w:5.0},
+  {n:'Burpee Broad Jump',d:()=>'80 m',w:5.5},
+  {n:'Remo',d:()=>'1.000 m',w:4.8},
+  {n:'Farmers Carry',d:c=>'200 m · '+c.farm,w:2.0},
+  {n:'Sandbag Lunges',d:c=>'100 m · '+c.bag,w:5.0},
+  {n:'Wall Balls',d:c=>'100 reps · '+c.wb,w:6.5}
+];
+const WSUM=ST.reduce((a,s)=>a+s.w,0);
+function hyrox(){
+  const total=((+$('#hx-h').value||0)*60+(+$('#hx-m').value||0))*60;
+  const rp=+$('#hx-run').value/100, rx=+$('#hx-rox').value/100;
+  $('#hx-run-v').textContent=Math.round(rp*100)+'%'; $('#hx-rox-v').textContent=Math.round(rx*100)+'%';
+  const c=CAT[$('#hx-cat').value];
+  const runT=total*rp, roxT=total*rx, stT=total-runT-roxT, run1=runT/8, rox1=roxT/8;
+  $('#hx-pace').textContent=fmt(run1)+'/km'; $('#hx-runt').textContent=fmt(runT); $('#hx-stt').textContent=fmt(stT);
+  $('#hx-bar').innerHTML=`<i style="width:${rp*100}%;background:var(--rest)"></i><i style="width:${(1-rp-rx)*100}%;background:var(--accent)"></i><i style="width:${rx*100}%;background:var(--line)"></i>`;
+  let acc=0,rows='';
+  ST.forEach((s,i)=>{
+    acc+=run1;rows+=`<tr class="run"><td>Corrida ${i+1} · 1 km</td><td>${fmt(run1)}</td><td>${fmt(acc)}</td></tr>`;
+    const t=stT*s.w/WSUM;acc+=t+rox1;
+    rows+=`<tr class="st"><td>${s.n}<span class="spec">${s.d(c)}</span></td><td>${fmt(t)}</td><td>${fmt(acc)}</td></tr>`;
+  });
+  rows+=`<tr class="rox"><td>Roxzone (soma das transições)</td><td>${fmt(roxT)}</td><td>${fmt(total)}</td></tr>`;
+  $('#hx-body').innerHTML=rows;
+}
+['#hx-h','#hx-m','#hx-cat','#hx-run','#hx-rox'].forEach(s=>$(s).addEventListener('input',hyrox));
+hyrox();
+
+/* 1RM */
+const PCT=[[100,1,'Força máxima'],[95,2,'Força máxima'],[90,4,'Força'],[85,6,'Força'],[80,8,'Força / hipertrofia'],[75,10,'Hipertrofia'],[70,12,'Hipertrofia'],[65,15,'Resistência / técnica'],[60,20,'Resistência / técnica'],[50,25,'Aquecimento']];
+function rm(){
+  const lpo=($('#rm-ex').selectedOptions[0]?.parentNode?.label||'').startsWith('LPO');
+  const w=+$('#rm-w').value||0, r=lpo?1:Math.min(12,Math.max(1,+$('#rm-r').value||1));
+  $('#rm-exname').textContent=$('#rm-ex').value;
+  $('#rm-wl').textContent=lpo?'Carga máxima levantada (kg)':'Carga (kg)';
+  $('#rm-rf').hidden=lpo; $('#rm-hint').hidden=lpo; $('#rm-forms').hidden=lpo;
+  $('#rm-head').textContent=lpo?'1RM':'1RM estimado';
+  $$('.rm-x').forEach(e=>e.hidden=lpo);
+  const wn=$('#rm-warn'); wn.hidden=!lpo;
+  if(lpo)wn.innerHTML='<b>LPO:</b> informe a maior carga que você já levantou no '+$('#rm-ex').value+'. A tabela de % parte dessa carga.';
+  const ep=r===1?w:w*(1+r/30), br=r===1?w:w*36/(37-r), lo=w*Math.pow(r,0.10);
+  const avg=lpo?w:(ep+br+lo)/3, k=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:1});
+  $('#rm-out').innerHTML=k(avg)+'<small>kg</small><small class="lb">'+Math.round(avg*2.20462)+' lb</small>';
+  $('#rm-forms').innerHTML=`<span>Epley <b>${k(ep)}</b></span><span>Brzycki <b>${k(br)}</b></span><span>Lombardi <b>${k(lo)}</b></span>`;
+  const rows=lpo?[100,95,90,85,80,75,70,65,60,55,50].map(p=>[p]):PCT;
+  $('#rm-body').innerHTML=rows.map(([p,reps,z])=>`<tr class="${p>=85?'zone-forca':''}"><td>${p}%</td><td>${k(Math.round(avg*p/100*2)/2)} kg</td><td>${Math.round(avg*p/100*2.20462)} lb</td>${lpo?'':`<td>${reps}</td>`}</tr>`).join('');
+}
+['#rm-w','#rm-r','#rm-ex'].forEach(s=>$(s).addEventListener('input',rm));
+rm();
+
+/* TIMER */
+const MODES={
+  emom:{desc:'A cada minuto, faça o trabalho prescrito e descanse o que sobrar.',f:[['tm-rounds','Rodadas',10],['tm-int','Intervalo (s)',60]]},
+  amrap:{desc:'O máximo de rodadas possível dentro do tempo.',f:[['tm-min','Duração (min)',12]]},
+  tabata:{desc:'Clássico: 8 rodadas de 20 s de esforço e 10 s de descanso.',f:[['tm-rounds','Rodadas',8],['tm-work','Esforço (s)',20],['tm-rest','Descanso (s)',10]]},
+  fortime:{desc:'Cronômetro progressivo até terminar o WOD ou bater o tempo limite.',f:[['tm-cap','Tempo limite (min)',20]]},
+  estacoes:{desc:'Rounds com estações de tempo fixo e descanso entre os rounds.',f:[['tm-rounds','Rounds',5],['tm-work','Tempo por estação (s)',60],['tm-rest','Descanso entre rounds (s)',120]]}
+};
+let mode='emom',timer=null,plan=[],t0=0,paused=0,pausedAt=0,lastBeep=-1,wake=null,actx=null;
+function renderFields(){
+  $('#tm-fields').innerHTML=MODES[mode].f.map(([id,l,v])=>`<div class="field"><label for="${id}">${l}</label><input id="${id}" type="number" min="1" value="${v}"></div>`).join('');
+  if(mode==='estacoes'){let st='Cal máx (remo, bike ou ski)\nBox jump over\nClean and jerk';try{st=localStorage.getItem('dm-stations')||st}catch(e){}
+    $('#tm-fields').insertAdjacentHTML('beforeend',`<div class="field"><label for="tm-st">Estações, uma por linha</label><textarea id="tm-st" style="min-height:110px">${st.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</textarea></div>`)}
+  $('#tm-desc').textContent=MODES[mode].desc; reset();
+}
+$$('[data-mode]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.mode;$$('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderFields()}));
+const v=id=>Math.max(1,+($('#'+id)?.value)||1);
+function build(){
+  const p=[{ph:'prep',d:10,label:'Prepare-se'}];
+  if(mode==='emom'){for(let i=1;i<=v('tm-rounds');i++)p.push({ph:'work',d:v('tm-int'),label:'Trabalho',r:`Minuto ${i} de ${v('tm-rounds')}`})}
+  if(mode==='amrap')p.push({ph:'work',d:v('tm-min')*60,label:'AMRAP',r:'Máximo de rodadas'});
+  if(mode==='tabata'){const n=v('tm-rounds');for(let i=1;i<=n;i++){p.push({ph:'work',d:v('tm-work'),label:'Esforço',r:`Rodada ${i} de ${n}`});if(i<n)p.push({ph:'rest',d:v('tm-rest'),label:'Descanso',r:`Próxima: ${i+1} de ${n}`})}}
+  if(mode==='estacoes'){const R=v('tm-rounds'),w=v('tm-work'),rs=v('tm-rest');let st=($('#tm-st')?.value||'').split('\n').map(x=>x.trim()).filter(Boolean);if(!st.length)st=['Estação'];
+    try{localStorage.setItem('dm-stations',st.join('\n'))}catch(e){}
+    for(let r=1;r<=R;r++){st.forEach((n,j)=>{const nx=j<st.length-1?st[j+1]:(r<R?'Descanso':'Fim');p.push({ph:'work',d:w,label:n,r:`Round ${r} de ${R} · estação ${j+1}/${st.length} · a seguir: ${nx}`})});if(r<R)p.push({ph:'rest',d:rs,label:'Descanso',r:`Próximo: round ${r+1} · ${st[0]}`})}
+    const tot=R*st.length*w+(R-1)*rs;$('#tm-desc').textContent=`${R} rounds de ${st.length} estações de ${w>=60&&w%60===0?w/60+' min':w+' s'} e ${rs>=60&&rs%60===0?rs/60+' min':rs+' s'} de descanso entre rounds. Tempo total: ${Math.floor(tot/60)} min${tot%60?' '+tot%60+' s':''}.`}
+  if(mode==='fortime')p.push({ph:'work',d:v('tm-cap')*60,label:'For Time',r:`Limite ${v('tm-cap')} min`,up:true});
+  return p;
+}
+let soundMode='bip';try{soundMode=localStorage.getItem('dm-sound')||'bip'}catch(e){}
+function audioUnlock(){
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state!=='running')actx.resume()}catch(e){}
+  try{if(soundMode==='voz'&&window.speechSynthesis&&!audioUnlock.v){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);audioUnlock.v=1}}catch(e){}
+}
+function beep(f=880,ms=150,vol=.7){if(soundMode==='off')return;try{audioUnlock();const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime,e=ms/1000;o.type='square';o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(vol*.45,t);g.gain.setValueAtTime(vol*.45,t+e*.75);g.gain.exponentialRampToValueAtTime(.001,t+e);o.start(t);o.stop(t+e+.02)}catch(e){}}
+function say(t){if(soundMode!=='voz'||!window.speechSynthesis)return;try{const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';u.rate=1.15;const v=speechSynthesis.getVoices().find(x=>/pt[-_]BR/i.test(x.lang));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function cueCount(n){beep(880,200);say(String(n))}
+function cueGo(ph,txt){beep(1320,600);say(ph==='rest'?'Descanso':(txt||'Vai!'))}
+function cueEnd(){beep(660,280);setTimeout(()=>beep(660,280),380);setTimeout(()=>beep(990,800),760);say('Fim! Bom treino')}
+function tick(){
+  const el=(performance.now()-t0)/1000;let acc=0,i=0;
+  while(i<plan.length&&el>=acc+plan[i].d){acc+=plan[i].d;i++}
+  if(i>=plan.length){draw('done','Fim',plan.at(-1).up?fmt(plan.at(-1).d):'00:00','Bom treino!');cueEnd();stop(true);return}
+  const s=plan[i],inS=el-acc,left=s.d-inS;
+  draw(s.ph,s.label,s.up?fmt(inS):fmt(Math.ceil(left)),s.r||'&nbsp;');
+  const key=i*1000+Math.ceil(left);
+  if(key!==lastBeep){lastBeep=key;const L=Math.ceil(left);if(L<=3&&L>=1)cueCount(L);else if(inS<.3&&i>0)cueGo(s.ph,mode==='estacoes'?s.label:null)}
+}
+function draw(ph,label,time,round){const c=$('#tm-clock');c.className='clock '+ph;$('#tm-phase').textContent=label;$('#tm-time').textContent=time;$('#tm-round').innerHTML=round;typeof BC!=='undefined'&&BC.update(ph,label,time,round,'tm')}
+async function start(){
+  if(timer){paused=1;pausedAt=performance.now();clearInterval(timer);timer=null;$('#tm-start').textContent='Continuar';return}
+  audioUnlock();
+  if(paused){t0+=performance.now()-pausedAt;paused=0}else{plan=build();t0=performance.now();lastBeep=-1;say('Prepare-se')}
+  timer=setInterval(tick,100);tick();$('#tm-start').textContent='Pausar';
+  wake=await keepAwake();
+}
+function stop(done){clearInterval(timer);timer=null;paused=0;$('#tm-start').textContent='Iniciar';awakeWanted=false;try{wake?.release()}catch(e){}}
+function reset(){stop();const p=build();const first=p[1];draw('prep','Pronto',first.up?'00:00':fmt(mode==='amrap'?first.d:first.d),first.r||'&nbsp;')}
+$('#tm-start').addEventListener('click',start);$('#tm-reset').addEventListener('click',reset);
+document.addEventListener('input',e=>{if(e.target.id?.startsWith('tm-')&&!timer&&!paused)reset()});
+renderFields();
+</script>
+<script>
+/* BENCHMARKS — Girls & Heroes */
+const W={
+ girls:[
+  {id:'fran',n:'Fran',t:'time',m:['21-15-9 repetições:','Thruster (43/29 kg)','Pull-up']},
+  {id:'grace',n:'Grace',t:'time',m:['30 Clean & Jerk (61/43 kg)']},
+  {id:'isabel',n:'Isabel',t:'time',m:['30 Snatch (61/43 kg)']},
+  {id:'diane',n:'Diane',t:'time',m:['21-15-9 repetições:','Levantamento terra (102/70 kg)','Handstand push-up']},
+  {id:'elizabeth',n:'Elizabeth',t:'time',m:['21-15-9 repetições:','Clean (61/43 kg)','Ring dip']},
+  {id:'helen',n:'Helen',t:'time',m:['3 rounds:','Corrida 400 m','21 Kettlebell swing (24/16 kg)','12 Pull-up']},
+  {id:'karen',n:'Karen',t:'time',m:['150 Wall ball (9/6 kg)']},
+  {id:'annie',n:'Annie',t:'time',m:['50-40-30-20-10 repetições:','Double-under','Abdominal (sit-up)']},
+  {id:'jackie',n:'Jackie',t:'time',m:['Remo 1.000 m','50 Thruster (20/15 kg)','30 Pull-up']},
+  {id:'nancy',n:'Nancy',t:'time',m:['5 rounds:','Corrida 400 m','15 Overhead squat (43/29 kg)']},
+  {id:'kelly',n:'Kelly',t:'time',m:['5 rounds:','Corrida 400 m','30 Box jump (60/50 cm)','30 Wall ball (9/6 kg)']},
+  {id:'eva',n:'Eva',t:'time',m:['5 rounds:','Corrida 800 m','30 Kettlebell swing (32/24 kg)','30 Pull-up']},
+  {id:'angie',n:'Angie',t:'time',m:['100 Pull-up','100 Push-up','100 Abdominal (sit-up)','100 Agachamento livre'],note:'Complete todas as repetições de um movimento antes de passar ao próximo.'},
+  {id:'amanda',n:'Amanda',t:'time',m:['9-7-5 repetições:','Muscle-up (argola)','Squat snatch (61/43 kg)']},
+  {id:'cindy',n:'Cindy',t:'amrap',min:20,per:30,m:['AMRAP 20 min:','5 Pull-up','10 Push-up','15 Agachamento livre']},
+  {id:'mary',n:'Mary',t:'amrap',min:20,per:30,m:['AMRAP 20 min:','5 Handstand push-up','10 Pistol (alternado)','15 Pull-up']},
+  {id:'chelsea',n:'Chelsea',t:'emom',min:30,m:['EMOM 30 min, a cada minuto:','5 Pull-up','10 Push-up','15 Agachamento livre'],note:'O resultado é o número de minutos completados. Se não fechar o round no minuto, encerre.'}
+ ],
+ heroes:[
+  {id:'murph',n:'Murph',t:'time',m:['Corrida 1,6 km','100 Pull-up','200 Push-up','300 Agachamento livre','Corrida 1,6 km'],note:'RX com colete de 9/6 kg. Pode dividir as repetições do meio como quiser.'},
+  {id:'dt',n:'DT',t:'time',m:['5 rounds:','12 Levantamento terra (70/47 kg)','9 Hang power clean','6 Push jerk']},
+  {id:'michael',n:'Michael',t:'time',m:['3 rounds:','Corrida 800 m','50 Extensão lombar','50 Abdominal (sit-up)']},
+  {id:'jt',n:'JT',t:'time',m:['21-15-9 repetições:','Handstand push-up','Ring dip','Push-up']},
+  {id:'randy',n:'Randy',t:'time',m:['75 Power snatch (34/25 kg)']},
+  {id:'badger',n:'Badger',t:'time',m:['3 rounds:','30 Squat clean (43/29 kg)','30 Pull-up','Corrida 800 m']},
+  {id:'jerry',n:'Jerry',t:'time',m:['Corrida 1,6 km','Remo 2.000 m','Corrida 1,6 km']},
+  {id:'seven',n:'The Seven',t:'time',m:['7 rounds de 7 repetições:','Handstand push-up','Thruster (61/43 kg)','Knees to elbows','Levantamento terra (111/75 kg)','Burpee','Kettlebell swing (32/24 kg)','Pull-up']},
+  {id:'nate',n:'Nate',t:'amrap',min:20,per:14,m:['AMRAP 20 min:','2 Muscle-up','4 Handstand push-up','8 Kettlebell swing (32/24 kg)']}
+ ],
+ desafio:[
+  {id:'desafio-2026-12',n:'Raio de Dezembro',t:'time',m:['3 rounds:','Corrida 400 m','21 Wall ball (9/6 kg)','15 Burpee','9 Power clean (60/40 kg)'],note:'Desafio do mês · dezembro de 2026. Ranking próprio até o fim do mês.'}
+ ]
+};
+const TL={time:'For Time',amrap:'AMRAP',emom:'EMOM'};
+let wcat='girls', wod=W.girls[0];
+const ALL=[...W.girls,...W.heroes,...W.desafio];
+
+function listWods(){
+  $('#wd-list').innerHTML=W[wcat].map(w=>`<button class="wod-item" data-id="${w.id}" aria-current="${w===wod}">${w.n}<small>${w.t==='time'?'For Time':TL[w.t]+' '+w.min}</small></button>`).join('');
+  $$('.wod-item').forEach(b=>b.addEventListener('click',()=>pick(ALL.find(w=>w.id===b.dataset.id))));
+}
+function pick(w){
+  wod=w; listWods(); wdReset();
+  $('#wd-type').textContent=({girls:'Girl',heroes:'Hero',desafio:'Desafio do mês'}[wcat])+' · '+(w.t==='time'?'For Time':TL[w.t]+' '+w.min+' min');
+  $('#wd-name').textContent=w.n;
+  $('#wd-mov').innerHTML=w.m.map(l=>`<li class="${l.endsWith(':')?'sep':''}">${l}</li>`).join('');
+  $('#wd-load').textContent=(w.note?w.note+' ':'')+'Cargas: masculino/feminino. Escale conforme o seu nível.';
+  try{localStorage.setItem('dm-wod',w.id)}catch(e){}
+  renderRank();
+}
+$$('[data-wcat]').forEach(b=>b.addEventListener('click',()=>{wcat=b.dataset.wcat;$$('[data-wcat]').forEach(x=>x.setAttribute('aria-pressed',x===b));pick(W[wcat][0])}));
+
+/* cronômetro do WOD */
+let wt=null,wT0=0,wPaused=false,wPauseAt=0,wLast=-1,wWake=null;
+const PREP=10;
+function wdDraw(ph,label,time,sub){$('#wd-clock').className='clock '+ph;$('#wd-phase').textContent=label;$('#wd-time').textContent=time;$('#wd-sub').innerHTML=sub||'&nbsp;';typeof BC!=='undefined'&&BC.update(ph,label,time,sub||'','wd')}
+function mainDur(){return wod.t==='time'?Infinity:wod.min*60}
+function wdElapsed(){return (performance.now()-wT0)/1000-PREP}
+function wdTick(){
+  const e=wdElapsed();
+  if(e<0){const L=Math.ceil(-e);wdDraw('prep','Prepare-se',fmt(L),wod.n);if(L!==wLast){wLast=L;if(L<=3)cueCount(L)}return}
+  if(wLast>0&&wLast<=3){wLast=0;cueGo('work')}
+  const d=mainDur();
+  if(e>=d){wdEnd(true);return}
+  if(wod.t==='time'){wdDraw('work','For Time',fmt(e),'Aperte "Terminei" ao concluir')}
+  else{
+    const left=d-e,L=Math.ceil(left);
+    const sub=wod.t==='emom'?`Minuto ${Math.min(wod.min,Math.floor(e/60)+1)} de ${wod.min}`:'Máximo de rounds';
+    wdDraw('work',TL[wod.t],fmt(L),sub);
+    const key=Math.floor(e);
+    if(key!==wLast){wLast=key; if(L<=3)cueCount(L); else if(wod.t==='emom'&&key>0&&key%60===0)cueGo('work')}
+  }
+}
+async function wdStart(){
+  if(wt){clearInterval(wt);wt=null;wPaused=true;wPauseAt=performance.now();$('#wd-start').textContent='Continuar';return}
+  if(wPaused){wT0+=performance.now()-wPauseAt;wPaused=false}
+  else{wT0=performance.now();wLast=-1;$('#wd-form').hidden=true}
+  audioUnlock();if(!wPaused)say('Prepare-se');wt=setInterval(wdTick,100);wdTick();
+  $('#wd-start').textContent='Pausar';$('#wd-finish').hidden=false;
+  $('#wd-finish').textContent=wod.t==='time'?'Terminei':'Encerrar';
+  wWake=await keepAwake();
+}
+function wdStop(){clearInterval(wt);wt=null;wPaused=false;$('#wd-start').textContent='Iniciar WOD';$('#wd-finish').hidden=true;awakeWanted=false;try{wWake?.release()}catch(e){}}
+function wdEnd(timeUp){
+  const e=Math.max(0,(wPaused?(wPauseAt-wT0)/1000-PREP:wdElapsed()));
+  wdStop();cueEnd();
+  if(wod.t==='time'){wdDraw('done','Concluído',fmt(e),'Registre seu tempo abaixo');openForm({s:Math.round(e)})}
+  else if(wod.t==='emom'){const done=timeUp?wod.min:Math.max(0,Math.floor(e/60));wdDraw('done','Fim',fmt(timeUp?0:mainDur()-e),`${done} minutos completos`);openForm({r:done})}
+  else{wdDraw('done','Tempo!','00:00','Registre seus rounds abaixo');openForm({})}
+}
+function wdReset(){wdStop();$('#wd-form').hidden=true;wdDraw('prep','Pronto',wod.t==='time'?'00:00':fmt(mainDur()),wod.t==='time'?'Contagem progressiva':'Contagem regressiva')}
+$('#wd-start').addEventListener('click',wdStart);
+$('#wd-finish').addEventListener('click',()=>wdEnd(false));
+$('#wd-reset').addEventListener('click',wdReset);
+$('#wd-manual').addEventListener('click',()=>{wdStop();openForm({})});
+
+/* resultado */
+function openForm(p){
+  const f=(id,l,v,max)=>`<div class="field"><label for="${id}">${l}</label><input id="${id}" type="number" min="0" ${max?`max="${max}"`:''} value="${v??''}" required></div>`;
+  let h='';
+  if(wod.t==='time')h=f('wd-mm','Minutos',p.s!=null?Math.floor(p.s/60):'')+f('wd-ss','Segundos',p.s!=null?p.s%60:'',59);
+  if(wod.t==='amrap')h=f('wd-r','Rounds completos','')+f('wd-x','Reps extras',0,wod.per-1);
+  if(wod.t==='emom')h=f('wd-r','Minutos completos',p.r??'',wod.min);
+  $('#wd-fields').innerHTML=h;$('#wd-msg').textContent='';$('#wd-share').hidden=true;{const m=myBC();$('#wd-box').value=m.box||'';$('#wd-city').value=m.cidade||''}
+  $('#wd-form').hidden=false;$('#wd-form').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+const better=(a,b)=>!b||(a.rx!==b.rx?a.rx:(wodById(a.w).t==='time'?a.v<b.v:a.v>b.v));
+const wodById=id=>ALL.find(w=>w.id===id);
+const show=(w,e)=>w.t==='time'?fmt(e.v):w.t==='amrap'?`${e.r} rds + ${e.x} reps`:`${e.v} min`;
+
+/* armazenamento: ranking compartilhado (db) + cópia local */
+let db=null,user=null,uid=null,canWrite=null,docs=[],mine={};
+try{mine=JSON.parse(localStorage.getItem('dm-wod-mine')||'{}')}catch(e){}
+function saveLocal(){try{localStorage.setItem('dm-wod-mine',JSON.stringify(mine))}catch(e){}}
+
+$('#wd-form').addEventListener('submit',async ev=>{
+  ev.preventDefault();
+  const n=id=>Math.max(0,+$('#'+id).value||0);
+  const rx=$('#wd-rx1').checked;let e;
+  if(wod.t==='time'){const s=n('wd-mm')*60+Math.min(59,n('wd-ss'));if(!s){$('#wd-msg').textContent='Informe o seu tempo.';return}e={v:s}}
+  if(wod.t==='amrap'){const r=n('wd-r'),x=Math.min(wod.per-1,n('wd-x'));e={r,x,v:r*wod.per+x}}
+  if(wod.t==='emom'){const r=Math.min(wod.min,n('wd-r'));e={v:r}}
+  e.rx=rx;e.w=wod.id;e.at=new Date().toISOString();
+  const bc={box:$('#wd-box').value.trim().slice(0,40),cidade:$('#wd-city').value.trim().slice(0,40)};
+  const bcChanged=JSON.stringify(bc)!==JSON.stringify({box:myBC().box||'',cidade:myBC().cidade||''});
+  try{localStorage.setItem('dm-boxcity',JSON.stringify(bc))}catch(err){}
+  const prev=mine[wod.id];
+  const pr=better(e,prev);
+  if(pr){mine[wod.id]=e;saveLocal()}
+  let msg=pr?(prev?'Novo recorde pessoal! ':'Resultado salvo. '):`Resultado anotado. Seu melhor continua sendo ${show(wod,prev)}${prev.rx?' (RX)':''}. `;
+  if((pr||bcChanged)&&db&&uid&&canWrite!==false){
+    $('#wd-save').disabled=true;
+    try{await db.doc('results/'+uid).set({w:mine,box:bc.box,cidade:bc.cidade});if(pr)msg+='Já está no ranking.'}
+    catch(err){canWrite=false;msg+='Ficou salvo neste aparelho, mas não foi possível enviar ao ranking agora.'}
+    $('#wd-save').disabled=false;
+  }else if(pr&&!db){msg+='Ficou salvo neste aparelho.'}
+  $('#wd-msg').textContent=msg;renderRank();
+  window.lastWod={w:wod,e};$('#wd-share').hidden=false;
+});
+
+let rf='all';
+const norm=x=>(x||'').trim().toLowerCase();
+function myBC(){try{return JSON.parse(localStorage.getItem('dm-boxcity')||'{}')||{}}catch(e){return {}}}
+function passFilter(dd){const m=myBC();if(rf==='box')return !!m.box&&norm(dd.box)===norm(m.box);if(rf==='city')return !!m.cidade&&norm(dd.cidade)===norm(m.cidade);return true}
+$$('[data-rf]').forEach(b=>b.addEventListener('click',()=>{rf=b.dataset.rf;$$('[data-rf]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderRank()}));
+async function renderRank(){
+  const w=wod;let rows=[];
+  docs.forEach(d=>{const dd=d.data()||{};const e=dd.w?.[w.id];if(e&&typeof e.v==='number'&&passFilter(dd))rows.push({id:d.id,...e,box:dd.box})});
+  if(!db&&mine[w.id])rows=[{id:'me',...mine[w.id]}];
+  rows.sort((a,b)=>a.rx!==b.rx?(a.rx?-1:1):(w.t==='time'?a.v-b.v:b.v-a.v));
+  const top=rows.slice(0,20);
+  let names={};
+  if(user&&top.length){try{names=await user.profiles(top.map(r=>r.id).filter(id=>id!=='me'))}catch(e){}}
+  if(w!==wod)return;
+  $('#wd-rank-info').textContent=db?`${rows.length} atleta${rows.length===1?'':'s'} · RX à frente do escalado`:'Ranking compartilhado indisponível aqui; mostrando só o seu resultado';
+  const m=myBC();
+  $('#wd-rank').innerHTML=top.length?'':`<tr><td colspan="4" class="empty">${rf==='box'&&!m.box?'Informe o seu box ao salvar um resultado para ver este ranking.':rf==='city'&&!m.cidade?'Informe a sua cidade ao salvar um resultado para ver este ranking.':'Ninguém registrou '+w.n+(rf==='all'?'':' por aqui')+' ainda. Seja o primeiro.'}</td></tr>`;
+  top.forEach((r,i)=>{
+    const me=r.id===uid||r.id==='me';
+    const tr=document.createElement('tr');if(me)tr.className='me';
+    tr.innerHTML=`<td>${i+1}</td><td></td><td><span class="pill ${r.rx?'rx':''}">${r.rx?'RX':'Escalado'}</span></td><td class="num"></td>`;
+    tr.children[1].textContent=me?'Você':(names[r.id]?.name||'Atleta');
+    if(r.box){const sp=document.createElement('span');sp.className='rank-box';sp.textContent=r.box;tr.children[1].appendChild(sp)}
+    tr.children[3].textContent=show(w,r);
+    $('#wd-rank').appendChild(tr);
+  });
+}
+
+(async()=>{
+  try{const s=localStorage.getItem('dm-wod');const w=s&&ALL.find(x=>x.id===s);if(w){wcat=Object.keys(W).find(k=>W[k].includes(w));$$('[data-wcat]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.wcat===wcat));wod=w}}catch(e){}
+  pick(wod);
+  if(!window.claude?.use){document.dispatchEvent(new Event('dm-db'));return}
+  [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+  if(!db){renderRank();document.dispatchEvent(new Event('dm-db'));return}
+  try{uid=user?await user.id():null}catch(e){}
+  try{canWrite=user?await user.can('data.write'):null}catch(e){}
+  if(!uid||canWrite===false)$('#wd-save').textContent='Salvar no meu aparelho';
+  document.dispatchEvent(new Event('dm-db'));
+  const timeout=setTimeout(()=>{$('#wd-rank-info').textContent='Ranking demorando para carregar…'},10000);
+  db.collection('results').onSnapshot(snap=>{
+    clearTimeout(timeout);docs=snap.docs;
+    const own=docs.find(d=>d.id===uid)?.data()?.w;
+    if(own){for(const k in own){if(better(own[k],mine[k]))mine[k]=own[k]}saveLocal()}
+    renderRank();
+  },err=>{clearTimeout(timeout);db=null;renderRank()});
+})();
+</script>
+<script>/*TOOLS_JS*/</script>
+<script>/*WEEK_JS*/</script>
+
+<div class="modal" id="privacy" role="dialog" aria-modal="true" aria-labelledby="privacy-t" hidden>
+  <div class="modal-box privacy">
+    <div class="loaded-h"><h3 id="privacy-t">Política de privacidade</h3><button class="x" type="button" id="close-privacy" aria-label="Fechar">×</button></div>
+    <p class="ex-tag">Rascunho: revisar com um advogado antes de publicar</p>
+    <p><b>Quem cuida dos dados.</b> Dan Malta, profissional de Educação Física (CREF em andamento), Maceió, AL. Contato: maltadaniel8@icloud.com ou WhatsApp (82) 99974-4016.</p>
+    <p><b>O que coletamos.</b> Seu nome de usuário e os dados que você mesmo registra: resultados de WODs, box e cidade (opcionais), recordes, registros de prontidão e de carga de treino.</p>
+    <p><b>Dados de saúde.</b> Prontidão, dor e carga de treino são dados sensíveis pela LGPD. Ficam visíveis só para você e são usados apenas para gerar as recomendações das ferramentas.</p>
+    <p><b>O que fica público.</b> No ranking aparecem seu nome, seu resultado, se foi RX ou escalado e o box informado. Nada mais.</p>
+    <p><b>Compartilhamento.</b> Não vendemos nem repassamos seus dados a terceiros.</p>
+    <p><b>Seus direitos.</b> Você pode pedir acesso, correção ou exclusão dos seus dados a qualquer momento pelo contato acima.</p>
+  </div>
+</div>
+<a class="wa" id="wa-btn" href="#sobre" aria-label="Fale comigo"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.4.8 3.2.6a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg><span>Fale comigo</span></a>
+<script>
+/* contato: preencha o número com DDI+DDD, só dígitos (ex.: 5511999999999) */
+const WHATSAPP='5582999744016';
+(()=>{
+  const wa=document.getElementById('wa-btn');
+  const link=msg=>WHATSAPP?`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`:'#sobre';
+  wa.href=link('Olá, Dan! Vim pelo site e quero saber mais sobre a consultoria.');
+  if(WHATSAPP)wa.target='_blank';
+  document.querySelectorAll('.plan').forEach(p=>{const a=p.querySelector('a.btn');const n=p.querySelector('h3')?.textContent;if(a&&WHATSAPP){a.href=link(`Olá, Dan! Tenho interesse no plano ${n}.`);a.target='_blank'}});
+  const m=document.getElementById('privacy');
+  document.getElementById('open-privacy').onclick=()=>{m.hidden=false};
+  document.getElementById('close-privacy').onclick=()=>{m.hidden=true};
+  m.addEventListener('click',e=>{if(e.target===m)m.hidden=true});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')m.hidden=true});
+})();
+</script>
+
+<div class="bigclock" id="bigclock" hidden aria-live="off">
+  <div class="bc-act"><button type="button" id="bc-pause">Pausar</button><button type="button" id="bc-full">Tela cheia</button></div>
+  <span class="bc-phase" id="bc-phase"></span>
+  <span class="bc-time" id="bc-time"></span>
+  <span class="bc-sub" id="bc-sub"></span>
+</div>
+<script>
+const BC=(()=>{
+  const el=document.getElementById('bigclock'),mq=matchMedia('(orientation: landscape) and (max-height: 600px)');let src=null;
+  const active=()=>src==='tm'?!!(timer||paused):src==='wd'?!!(wt||wPaused):false;
+  const show=()=>{const on=mq.matches&&active();el.hidden=!on;if(on){const p=src==='tm'?paused:wPaused;document.getElementById('bc-pause').textContent=p?'Continuar':'Pausar'}};
+  mq.addEventListener?mq.addEventListener('change',show):mq.addListener(show);
+  document.getElementById('bc-pause').onclick=()=>{document.getElementById(src==='tm'?'tm-start':'wd-start').click();setTimeout(show,50)};
+  const fb=document.getElementById('bc-full');
+  if(!document.fullscreenEnabled||!el.requestFullscreen)fb.hidden=true;
+  fb.onclick=()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else el.requestFullscreen().catch(()=>{fb.hidden=true})};
+  return {update(ph,label,time,sub,s){src=s;el.className='bigclock '+ph;document.getElementById('bc-phase').textContent=label;document.getElementById('bc-time').textContent=time;document.getElementById('bc-sub').textContent=String(sub).replace(/&nbsp;/g,'').replace(/<[^>]*>/g,'');show()}};
+})();
+(()=>{
+  const mark=()=>document.querySelectorAll('[data-sound]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sound===soundMode));
+  document.querySelectorAll('[data-sound]').forEach(b=>b.addEventListener('click',()=>{soundMode=b.dataset.sound;try{localStorage.setItem('dm-sound',soundMode)}catch(e){}audioUnlock();mark()}));
+  document.querySelectorAll('[data-sound-test]').forEach(b=>b.addEventListener('click',()=>{audioUnlock();if(soundMode==='off'){soundMode='bip';mark()}cueCount(3);setTimeout(()=>cueCount(2),1000);setTimeout(()=>cueCount(1),2000);setTimeout(()=>cueGo('work'),3000)}));
+  mark();
+})();
+</script>

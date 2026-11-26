@@ -1,0 +1,41 @@
+{
+  "semana": "30 de novembro a 5 de dezembro de 2026",
+  "ciclo": "Ciclo 1 · Base · Semana 1 de 12",
+  "dias": [
+    {
+      "dia": "Segunda", "data": "2026-11-30", "foco": "Força inferior",
+      "warmup": {"titulo": "2 rounds", "itens": ["Remo 300 m leve", "10 agachamentos livres", "10 elevações de quadril (glute bridge)", "5 inchworms", "Depois: 2 séries progressivas de back squat"]},
+      "skill": {"titulo": "Back squat", "itens": ["4 × 8 @ 65% do 1RM", "Descanso de 2 min"], "obs": "Semana de base: foco em profundidade e controle na descida. Calcule a carga na calculadora de 1RM."},
+      "wod": {"titulo": "For Time · limite 10 min", "itens": ["21-15-9 repetições:", "Kettlebell swing (24/16 kg)", "Push-up"], "obs": "Estímulo curto e intenso. Meta: terminar entre 5 e 8 min.", "timer": {"modo": "fortime", "min": 10}}
+    },
+    {
+      "dia": "Terça", "data": "2026-12-01", "foco": "Ginástica",
+      "warmup": {"titulo": "2 rounds", "itens": ["Corrida 200 m", "10 scap pull-ups", "10 hollow rocks", "10 arch rocks"]},
+      "skill": {"titulo": "Pull-up · EMOM 10 min", "itens": ["Minutos ímpares: 3 a 5 kipping pull-ups", "Minutos pares: 20 s de hollow hold"], "obs": "Iniciante: 5 ring rows com 2 s de pausa no topo."},
+      "wod": {"titulo": "AMRAP 15 min", "itens": ["10 Pull-up", "15 Wall ball (9/6 kg)", "Corrida 200 m"], "obs": "Ritmo constante. Meta: 5 a 7 rounds.", "timer": {"modo": "amrap", "min": 15}}
+    },
+    {
+      "dia": "Quarta", "data": "2026-12-02", "foco": "Motor / Hyrox",
+      "warmup": {"titulo": "10 min", "itens": ["5 min de bike ou remo leve", "Educativos de corrida: 2 × 20 m skipping, 2 × 20 m anfersen"]},
+      "skill": {"titulo": "Técnica de remo", "itens": ["3 × 250 m em ritmo controlado", "Sequência: pernas, tronco, braços. Na volta, o inverso."]},
+      "wod": {"titulo": "4 rounds em ritmo constante · limite 35 min", "itens": ["Corrida 800 m", "Remo 500 m", "15 Burpee broad jump"], "obs": "Não é para ir no máximo: ritmo em que dá para falar frases curtas. Meta: rounds com tempos parecidos (menos de 20 s de diferença).", "timer": {"modo": "fortime", "min": 35}}
+    },
+    {
+      "dia": "Quinta", "data": "2026-12-03", "foco": "LPO · Clean",
+      "warmup": {"titulo": "Com a barra vazia, 2 rounds", "itens": ["5 levantamentos terra", "5 hang power cleans", "5 front squats", "5 push press"]},
+      "skill": {"titulo": "Power clean · EMOM 10 min", "itens": ["3 power cleans @ 60–65% do Clean"], "obs": "Técnica antes de carga: puxe com a barra perto do corpo e receba com os cotovelos altos."},
+      "wod": {"titulo": "AMRAP 12 min", "itens": ["8 Hang power clean (43/29 kg)", "12 Box jump (60/50 cm)", "16 Abdominal (sit-up)"], "obs": "Meta: 5 a 7 rounds.", "timer": {"modo": "amrap", "min": 12}}
+    },
+    {
+      "dia": "Sexta", "data": "2026-12-04", "foco": "Força superior + terra",
+      "warmup": {"titulo": "2 rounds", "itens": ["10 pull-aparts com elástico", "10 pass-throughs com PVC", "10 good mornings com PVC", "5 push-ups"]},
+      "skill": {"titulo": "Shoulder press + Levantamento terra", "itens": ["Alterne os dois, 4 séries de cada:", "Shoulder press 4 × 8 @ 65% do 1RM", "Levantamento terra 4 × 8 @ 65% do 1RM", "Descanso de 90 s entre as séries"]},
+      "wod": {"titulo": "3 rounds For Time · limite 15 min", "itens": ["Corrida 400 m", "12 Toes-to-bar", "20 Agachamento livre"], "obs": "Meta: terminar entre 9 e 12 min. Iniciante: troque toes-to-bar por knee raise.", "timer": {"modo": "fortime", "min": 15}}
+    },
+    {
+      "dia": "Sábado", "data": "2026-12-05", "foco": "WOD · individual ou em dupla",
+      "warmup": {"titulo": "10 min, 2 rounds", "itens": ["Remo 200 m", "5 ground-to-overhead com a barra vazia", "5 burpees", "Mobilidade de ombro e quadril"]},
+      "wod": {"titulo": "Open 20.1 · For Time · limite 15 min", "itens": ["10 rounds:", "8 Ground-to-overhead (43/29 kg)", "10 Burpee de frente para a barra (bar-facing)"], "obs": "Individual: como no Open. Em dupla: 10 rounds alternados, cada atleta faz um round inteiro por vez. Escalado: 29/20 kg e pode passar a barra sem saltar. Toda repetição começa com a barra no chão.", "fonte": "CrossFit Open 2020, workout 20.1", "timer": {"modo": "fortime", "min": 15}}
+    }
+  ]
+}

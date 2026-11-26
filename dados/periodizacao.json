@@ -1,0 +1,44 @@
+{
+  "nome": "Programação gratuita do site e do app",
+  "inicio": "2026-11-30",
+  "macrociclo": "Ciclos de 12 semanas que se repetem: Base (1-4), Força (5-8), Performance (9-12). Semana 4 e 8 = deload; semana 12 = testes (1RM de agachamento, terra e clean + benchmark fixo com ranking).",
+  "microciclo": {
+    "Segunda": "Força inferior (back squat) + WOD curto (até 10 min)",
+    "Terça": "Ginástica: progressão de skill (pull-up, T2B, HSPU, DU) + WOD médio (12-20 min)",
+    "Quarta": "Motor / Hyrox: técnica de corrida, remo ou estações + WOD longo ou intervalado, sem barra",
+    "Quinta": "LPO: clean (Base), snatch (Força), alternando (Performance) + WOD curto ou médio",
+    "Sexta": "Força superior (shoulder press ou supino) + levantamento terra + WOD médio",
+    "Sábado": "WOD de competição (Open/Games; Wodapalooza e TCB só com fonte confirmada), individual ou em dupla. Título do dia: \"WOD · individual ou em dupla\" (sem a palavra \"famoso\")",
+    "Domingo": "Descanso"
+  },
+  "forca": {
+    "Base": [
+      "4x8 @65%",
+      "4x7 @67,5%",
+      "4x6 @70%",
+      "Deload 3x5 @60%"
+    ],
+    "Forca": [
+      "5x5 @75%",
+      "5x4 @80%",
+      "5x3 @85%",
+      "Deload 3x3 @65%"
+    ],
+    "Performance": [
+      "4x3 @85%",
+      "4x2 @88%",
+      "3x1-2 @90%",
+      "Testes: 1RM + benchmark"
+    ]
+  },
+  "regras": [
+    "Nenhum padrão de movimento repetido no mesmo WOD",
+    "Não colocar dois dias seguidos pesados de membros inferiores",
+    "Escala por nível: RX, intermediário (~70-75% da carga), iniciante (~50%)",
+    "Base: WODs mais longos e aeróbios; Força: médios; Performance: curtos e intensos",
+    "Gratuito é geral; acessórios, cargas individuais e periodização por meta ficam para a consultoria"
+  ],
+  "semanas_publicadas": [
+    "2026-11-30: Ciclo 1, Base, semana 1 (sábado: Open 20.1)"
+  ]
+}
