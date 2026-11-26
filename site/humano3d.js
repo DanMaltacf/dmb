@@ -55,6 +55,17 @@ function makeHuman(stage){
   cylZ(.0145,.88,steel,0);[-1,1].forEach(s=>{cylZ(.025,.2,chrome,s*.54);cylZ(.034,.025,steel,s*.43);cylZ(.125,.055,rubber,s*.485);
     const ring=new T3.Mesh(new T3.TorusGeometry(.118,.0075,10,48),yellow);ring.position.z=s*(.485+.0285);bar.add(ring);
     const hub=new T3.Mesh(new T3.CylinderGeometry(.03,.03,.06,24),chrome);hub.rotation.x=Math.PI/2;hub.position.z=s*.485;bar.add(hub)});
+  // implementos: kettlebell, bola, caixote, barra fixa e alvo do wall ball
+  const kb=new T3.Group();scene.add(kb);{const iron=mat('#2A2A30',{metalness:.55,roughness:.45});const body=new T3.Mesh(new T3.SphereGeometry(.068,32,24),iron);body.position.y=-.078;body.castShadow=true;kb.add(body);
+    const hd=new T3.Mesh(new T3.TorusGeometry(.045,.011,12,32,Math.PI),iron);hd.rotation.y=Math.PI/2;hd.position.y=-.03;hd.castShadow=true;kb.add(hd)}
+  const ballM=new T3.Mesh(new T3.SphereGeometry(.078,32,24),mat('#D99A1E',{roughness:.7}));ballM.castShadow=true;scene.add(ballM);
+  const boxM=new T3.Mesh(new T3.BoxGeometry(.45,.34,.6),mat('#2E2E35',{roughness:.6}));boxM.position.set(.575,.17,0);boxM.castShadow=true;boxM.receiveShadow=true;scene.add(boxM);
+  const rig=new T3.Group();scene.add(rig);{const st=mat('#3A3A42',{metalness:.4,roughness:.5}),ch=mat('#D0D0D5',{metalness:.85,roughness:.25});
+    const pb=new T3.Mesh(new T3.CylinderGeometry(.016,.016,1.1,24),ch);pb.rotation.x=Math.PI/2;pb.position.y=1.3;rig.add(pb);
+    [-.55,.55].forEach(z=>{const up=new T3.Mesh(new T3.BoxGeometry(.05,1.36,.05),st);up.position.set(0,.68,z);up.castShadow=true;rig.add(up)})}
+  const wall=new T3.Group();scene.add(wall);{const w=new T3.Mesh(new T3.BoxGeometry(.05,2.1,1.4),mat('#1E1E24',{roughness:.9}));w.position.set(.63,1.05,0);w.receiveShadow=true;wall.add(w);
+    [[1.71,'#F2B323'],[1.54,'#8A6A1C']].forEach(([y,c])=>{const t=new T3.Mesh(new T3.BoxGeometry(.012,.025,.34),mat(c,{roughness:.5}));t.position.set(.6,y,0);wall.add(t)})}
+  let kind={grip:'bar',rig:null},focusY=.62;
   // auxiliares de posicionamento
   const V=a=>new T3.Vector3(a[0],a[1],a[2]),UP=new T3.Vector3(0,1,0);
   function seg(m,A,B,scaleR=1){const a=V(A),b=V(B),d=b.clone().sub(a),L=d.length();m.position.copy(a);m.quaternion.setFromUnitVectors(UP,d.normalize());m.scale.set(scaleR,L,scaleR)}
@@ -63,7 +74,10 @@ function makeHuman(stage){
   function footQ(Hl,T){const x=V(T).sub(V(Hl)).normalize(),z=new T3.Vector3(0,0,1);z.sub(x.clone().multiplyScalar(z.dot(x))).normalize();const y=new T3.Vector3().crossVectors(z,x);return new T3.Quaternion().setFromRotationMatrix(new T3.Matrix4().makeBasis(x,y,z))}
   let W=0,Hh=0;
   function resize(w,h){if(w===W&&h===Hh)return;W=w;Hh=h;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();const dpr=window.devicePixelRatio||1;ov.width=w*dpr;ov.height=h*dpr;ov.style.width=w+'px';ov.style.height=h+'px';o2.setTransform(dpr,0,0,dpr,0,0)}
-  function setYaw(deg){const d=3.3,a=deg*Math.PI/180;cam.position.set(ctl.target.x+Math.sin(a)*d,ctl.target.y+.32,ctl.target.z+Math.cos(a)*d);ctl.update()}
+  function setYaw(deg){yawNow=deg;const d=3.3,a=deg*Math.PI/180;cam.position.set(ctl.target.x+Math.sin(a)*d,ctl.target.y+.32,ctl.target.z+Math.cos(a)*d);ctl.update()}
+  let yawNow=30;
+  function setKind(mv){kind={grip:mv.grip,rig:mv.rig};bar.visible=mv.grip==='bar';kb.visible=mv.grip==='kb';ballM.visible=mv.grip==='ball';boxM.visible=mv.rig==='box';rig.visible=mv.rig==='pull';wall.visible=mv.rig==='target';
+    focusY=mv.rig==='pull'?.8:mv.rig==='target'?.85:mv.id==='pushup'||mv.id==='burpee'?.35:.62;ctl.target.set(mv.rig==='box'?.25:.05,focusY,0);api.kind=mv.id;setYaw(yawNow)}
   setYaw(30);
   const scr=P=>{const v=V(P).project(cam);return [(v.x+1)/2*W,(1-v.y)/2*Hh]};
   function overlay(K,o){
@@ -93,7 +107,7 @@ function makeHuman(stage){
     ball(parts.pelvis,K.Hc,.1,.1,.15,tq);
     seg(parts.neck,K.Sc,K.Hd,1);parts.neck.scale.y*=.55;
     ball(parts.head,K.Hd,.088,.104,.082,tq);ball(parts.hair,[K.Hd[0]-.004,K.Hd[1]+.008,K.Hd[2]],.092,.108,.086,tq);
-    bar.position.set(K.G[0],K.G[1],0);
+    bar.position.set(K.G[0],K.G[1],0);kb.position.set(K.G[0],K.G[1],0);if(o.ball)ballM.position.set(o.ball[0],o.ball[1],0);
     // músculos em destaque e erro
     const glow=lin('#F2B323'),none=new T3.Color(0,0,0),em=(m,on)=>{m.emissive.copy(on?glow:none);m.emissiveIntensity=on?.16:0};
     const mus=o.mus||[];
@@ -101,5 +115,5 @@ function makeHuman(stage){
     em(M.shorts,mus.includes('glute'));em(M.shirt,mus.includes('back')||mus.includes('trap')||mus.includes('delt'));
     ctl.update();renderer.render(scene,cam);overlay(K,o);
   }
-  return {wrap,render,resize,setYaw,dispose(){renderer.dispose()}};
+  const api={wrap,render,resize,setYaw,setKind,kind:null,dispose(){renderer.dispose()}};return api;
 }

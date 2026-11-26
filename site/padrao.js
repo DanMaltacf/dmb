@@ -184,7 +184,7 @@ const MOVES=[
   {t:2.05,p:m(RACK,{hx:-.07,hy:.42,r:15}),mus:['quad','glute']},
   {t:3,p:m(STAND,RACK,{r:2}),n:'De pé',c:'Fique em pé com a barra nos ombros.',mus:['quad','glute']},{t:3.6,p:m(STAND,RACK,{r:2})},{t:3.62,p:FLOOR,cut:1},{t:4.3,p:FLOOR}],
   err:[ARMS_EARLY,BAR_AWAY]},
- {id:'clean',g:'LPO',grip:'bar',n:'Clean (agachado)',d:'Do chão aos ombros, recebendo no agachamento completo.',k:[
+ {id:'clean',g:'LPO',grip:'bar',n:'Squat clean',d:'Do chão aos ombros, recebendo no front squat completo.',k:[
   {t:0,p:FLOOR,n:'Início',c:'Barra sobre o meio do pé, ombros um pouco à frente da barra, braços estendidos.',hl:['shoulder']},
   {t:.8,p:KNEE,n:'1ª puxada',c:'A barra sobe raspando a canela, com o mesmo ângulo de costas.'},
   {t:1.25,p:EXT,n:'Extensão',c:'Extensão completa: a barra encosta no quadril.',hl:['hip']},
@@ -192,6 +192,21 @@ const MOVES=[
   {t:1.8,p:m(RACK,{hx:-.07,hy:.195,r:22}),n:'Recepção',c:'Receba no agachamento completo, cotovelos altos e tronco firme.',hl:['elbow','hip']},
   {t:2.9,p:m(STAND,RACK,{r:2}),n:'De pé',c:'Suba como num front squat.'},{t:3.4,p:m(STAND,RACK,{r:2})},{t:3.42,p:FLOOR,cut:1},{t:3.9,p:FLOOR}],
   err:[ARMS_EARLY,BAR_AWAY]},
+ {id:'cj',g:'LPO',grip:'bar',n:'Clean & Jerk',d:'Squat clean seguido de split jerk: o movimento completo do levantamento olímpico.',k:[
+  {t:0,p:FLOOR,n:'Início',c:'Barra sobre o meio do pé, ombros um pouco à frente da barra, braços estendidos.',hl:['shoulder'],mus:['quad','glute','back']},
+  {t:.9,p:KNEE,n:'1ª puxada',c:'A barra sobe raspando a canela, com o mesmo ângulo de costas. Sem pressa.',mus:['quad','glute','ham','back']},
+  {t:1.2,p:EXT,n:'Extensão',c:'Tornozelos, joelhos e quadril estendem juntos e rápido. A barra encosta no quadril.',hl:['hip'],mus:['glute','ham','calf','trap']},
+  {t:1.26,p:{hx:-.01,hy:.52,r:0,hand:[.05,.56],el:'u',fa:15},mus:['trap']},{t:1.32,p:{hx:-.02,hy:.5,r:1,hand:[.06,.66],el:'u',fa:8},mus:['trap','delt']},{t:1.38,p:{hx:-.03,hy:.46,r:2,hand:[.07,.72],el:'u'},mus:['delt']},
+  {t:1.7,p:m(RACK,{hx:-.07,hy:.195,r:22}),n:'Recepção do clean',c:'Receba no front squat completo, cotovelos altos e tronco firme.',hl:['elbow','hip'],mus:['quad','glute']},
+  {t:2.8,p:m(STAND,RACK,{r:2}),n:'De pé',c:'Suba como num front squat e respire antes do jerk.',mus:['quad','glute']},
+  {t:3.3,p:m(STAND,RACK,{r:2})},
+  {t:3.9,p:m(RACK,{hx:-.02,hy:.47,r:0}),n:'Dip',c:'Flexione só os joelhos, tronco vertical, peso nos calcanhares.',hl:['knee'],mus:['quad']},
+  {t:4.15,p:m(STAND,{r:0,u:100,f:215,fa:20}),n:'Impulso',c:'Estenda as pernas com força e empurre a barra para cima.',mus:['quad','glute','calf','delt']},
+  {t:4.35,p:m(OH,{ax:.22,hx:.02,hy:.44,r:2,b2:[-.38,.1],fa2:55}),n:'Passada',c:'Pé da frente avança, pé de trás na ponta, braços travados.',hl:['knee','elbow'],mus:['quad','delt']},
+  {t:5,p:m(OH,{ax:.08,hx:-.02,hy:.5,r:2,b2:[-.2,.08],fa2:40}),n:'Recuperação',c:'Primeiro o pé da frente volta, depois o de trás.',mus:['quad','delt']},
+  {t:5.5,p:m(STAND,OH,{r:2}),n:'Final',c:'Pés alinhados e barra travada acima da cabeça.',mus:['delt']},{t:6,p:m(STAND,OH,{r:2})},
+  {t:6.8,p:m(STAND,RACK,{r:2})},{t:7.1,p:m(STAND,RACK,{r:2})},{t:7.12,p:FLOOR,cut:1},{t:7.6,p:FLOOR}],
+  err:[ARMS_EARLY,BAR_AWAY,{n:'Passada curta no jerk',at:[11],p:{ax:.1,b2:[-.2,.1],hy:.47},hl:['knee']}]},
  {id:'psnatch',g:'LPO',grip:'bar',n:'Power snatch',d:'Do chão acima da cabeça num único movimento, recebendo acima do paralelo.',k:[
   {t:0,p:SFLOOR,n:'Início',c:'Pegada larga, quadril mais baixo que no clean, ombros à frente da barra.',hl:['hip']},
   {t:.8,p:SKNEE,n:'1ª puxada',c:'A barra sobe raspando a canela.'},
@@ -200,7 +215,7 @@ const MOVES=[
   {t:1.75,p:m(OH,{hx:-.07,hy:.4,r:12,u:183,f:183}),n:'Recepção',c:'Braços travados acima da cabeça, barra sobre o meio do pé.',hl:['elbow','bar']},
   {t:2.6,p:m(STAND,OH,{r:2}),n:'De pé',c:'Fique em pé mantendo a barra travada.'},{t:3.1,p:m(STAND,OH,{r:2})},{t:3.12,p:SFLOOR,cut:1},{t:3.6,p:SFLOOR}],
   err:[ARMS_EARLY,{n:'Barra à frente na recepção',at:[4,5],p:{u:158,f:158},hl:['bar']}]},
- {id:'snatch',g:'LPO',grip:'bar',n:'Snatch (agachado)',d:'Do chão acima da cabeça, recebendo no overhead squat.',k:[
+ {id:'snatch',g:'LPO',grip:'bar',n:'Squat snatch',d:'Do chão acima da cabeça, recebendo no overhead squat completo.',k:[
   {t:0,p:SFLOOR,n:'Início',c:'Pegada larga, quadril mais baixo que no clean, ombros à frente da barra.',hl:['hip']},
   {t:.8,p:SKNEE,n:'1ª puxada',c:'A barra sobe raspando a canela.'},
   {t:1.25,p:EXT,n:'Extensão',c:'Extensão completa com a barra encostando no quadril.',hl:['hip']},
@@ -245,6 +260,8 @@ const MOVES=[
   err:[{n:'Cotovelos caem no fundo',at:[1],p:{u:40,f:172,r:40,hx:-.12},hl:['elbow']}]}
 ];
 
+const GW={psnatch:.4,snatch:.4,ohs:.4,pushup:.17,burpee:.17,pullup:.26};
+MOVES.forEach(m=>{m.hq=1;m.gw=GW[m.id]??(m.grip==='bar'?.25:m.grip==='kb'?.05:m.grip==='ball'?.1:.2)});
 T.padrao={html:`<div class="pm-grid">
   <div class="pm-stage"><canvas id="pm-c" role="img" aria-label="Animação do movimento"></canvas>
    <div class="pm-read" id="pm-read"></div></div>
@@ -337,7 +354,7 @@ T.padrao={html:`<div class="pm-grid">
     [[1,'R'],[-1,'L']].forEach(([s,n])=>{
       const leg=s>0?['K','A','toe','heel']:['K2','A2','toe2','heel2'];
       o['H'+n]=A(J.H,s*ZW.hip);o['K'+n]=A(J[leg[0]],s*ZW.knee);o['A'+n]=A(J[leg[1]],s*ZW.ank);o['T'+n]=A(J[leg[2]],s*ZW.toe);o['Hl'+n]=A(J[leg[3]],s*ZW.heel);
-      o['S'+n]=A(J.S,s*ZW.sh);o['E'+n]=A(J.E,s*ZW.el);o['W'+n]=A(J.W,s*ZW.wr);o['G'+n]=A(J.G,s*ZW.grip);
+      const gw=mv.gw??.25;o['S'+n]=A(J.S,s*ZW.sh);o['E'+n]=A(J.E,s*Math.max(.14,Math.min(.26,gw*.8+.05)));o['W'+n]=A(J.W,s*Math.max(.045,gw));o['G'+n]=A(J.G,s*Math.max(.045,gw));
     });
     o.N=A(J.N,0);o.Hd=A(J.Hd,0);o.G=A(J.G,0);o.Hc=A(J.H,0);o.Sc=A(J.S,0);o.J=J;return o;
   }
@@ -346,6 +363,11 @@ T.padrao={html:`<div class="pm-grid">
     for(let i=0;i<=60;i++){const {p}=pmAt(ks0,end*i/60),K=skel(p);['HR','HL','SR','SL','Hd','TR','TL','HlR','HlL','WR','WL'].forEach(k=>{const q=P3(K[k]);x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])});
       [-1,1].forEach(s=>{const q=P3([K.G[0],K.G[1]+PM_L.plate,s*BAR.plateOut]),r=P3([K.G[0],K.G[1]-PM_L.plate,s*BAR.plateOut]);x0=Math.min(x0,q[0]-.13,r[0]-.13);x1=Math.max(x1,q[0]+.13);y1=Math.max(y1,q[1]);y0=Math.min(y0,r[1])})}
     [-.9,.9].forEach(x=>[-.6,.6].forEach(z=>{const q=P3([x,0,z]);y0=Math.min(y0,q[1])}));
+    const inc=q3=>{const q=P3(q3);x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])};
+    if(mv.rig==='pull')[-.5,.5].forEach(z=>inc([0,1.36,z]));
+    if(mv.rig==='target')[-.5,.5].forEach(z=>inc([.6,1.85,z]));
+    if(mv.rig==='box')[[.35,.34,-.3],[.8,.34,.3],[.8,0,.3],[.35,0,-.3]].forEach(inc);
+    if(mv.grip==='ball'){for(let i=0;i<=30;i++){const {p}=pmAt(ks0,end*i/30);inc([p.bx,p.by+.08,0])}}
     return {x0:x0-.08,x1:x1+.08,y0:y0-.02,y1:y1+.1};
   }
   function viewHQ(){const b=fit,sc=Math.min(W/(b.x1-b.x0),(Hh-28)/(b.y1-b.y0));return {sc,ox:(W-(b.x1-b.x0)*sc)/2-b.x0*sc,oy:Hh-14+b.y0*sc}}
@@ -420,6 +442,9 @@ T.padrao={html:`<div class="pm-grid">
     quad(-.95,.95,-.95,.95,'#1A1A1E');quad(-.5,.5,-.95,.95,'#3A2A18');
     c.strokeStyle='rgba(0,0,0,.35)';c.lineWidth=1;for(let i=-4;i<=4;i++){const a=P3([-.5,0,i*.2],v),b=P3([.5,0,i*.2],v);c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke()}
     const K=skel(cur.p);
+    const face=(pts,col)=>{const q=pts.map(p=>P3(p,v));c.fillStyle=col;c.beginPath();q.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fill()};
+    if(mv.rig==='box'){const X0=.35,X1=.8,Y=.34,Z=.3;face([[X0,0,Z],[X1,0,Z],[X1,Y,Z],[X0,Y,Z]],'#2C2C33');face([[X0,0,-Z],[X0,0,Z],[X0,Y,Z],[X0,Y,-Z]],'#24242A');face([[X0,Y,-Z],[X1,Y,-Z],[X1,Y,Z],[X0,Y,Z]],'#3A3A43')}
+    if(mv.rig==='target'){face([[.6,0,-.6],[.6,0,.6],[.6,1.9,.6],[.6,1.9,-.6]],'#1C1C22');[[1.71,'#F2B323'],[1.54,'#8A6A1C']].forEach(([y,col])=>face([[.59,y-.012,-.16],[.59,y-.012,.16],[.59,y+.012,.16],[.59,y+.012,-.16]],col))}
     // sombras
     const sh=(x,z,rx,rz,al)=>{const ctr=P3([x,0,z],v),px=P3([x+rx,0,z],v),pz=P3([x,0,z+rz],v);c.fillStyle=`rgba(0,0,0,${al})`;c.beginPath();c.ellipse(ctr[0],ctr[1],Math.hypot(px[0]-ctr[0],px[1]-ctr[1])+Math.hypot(pz[0]-ctr[0],pz[1]-ctr[1])*.6,Math.max(3,Math.abs(pz[1]-ctr[1])+4),0,0,7);c.fill()};
     sh(K.Hc[0]*.5+K.J.A[0]*.5,0,.22,.2,.5);if(mv.grip==='bar'){const bh=K.G[1]-PM_L.plate;sh(K.G[0],0,.1,.55,Math.max(.12,.45-bh*.3))}
@@ -428,6 +453,10 @@ T.padrao={html:`<div class="pm-grid">
     if(G){const parts=[],KG=skel(G.p);athleteParts(parts,KG,v,{ghost:1});if(mv.grip==='bar')barParts(parts,KG,v,1);parts.sort((a,b)=>a.z-b.z).forEach(p=>p.draw())}
     const k=ks[cur.i],mus=k.mus&&k.mus.length?k.mus:(ks.slice(0,cur.i+1).reverse().find(x=>x.mus&&x.mus.length)||{}).mus||[];
     const parts=[];athleteParts(parts,K,v,{err:err>=0,mus:showMus?mus:[]});if(mv.grip==='bar')barParts(parts,K,v,0);
+    if(mv.rig==='pull'){limb(parts,[0,1.3,-.5],[0,1.3,.5],.016,.016,'#C9C9CE',v);[-.5,.5].forEach(z=>limb(parts,[0,0,z],[0,1.3,z],.022,.022,'#55555C',v))}
+    const sphere=(q,r,col)=>{const p=P3(q,v);parts.push({z:p[2]+.02,draw:()=>{const g=c.createRadialGradient(p[0]-r*v.sc*p[3]*.35,p[1]-r*v.sc*p[3]*.35,1,p[0],p[1],r*v.sc*p[3]);g.addColorStop(0,col[0]);g.addColorStop(1,col[1]);c.fillStyle=g;c.beginPath();c.arc(p[0],p[1],r*v.sc*p[3],0,7);c.fill()}})};
+    if(mv.grip==='kb'){sphere([K.G[0],K.G[1]-.075,0],.065,['#5A5A63','#18181C']);limb(parts,[K.G[0],K.G[1],-.045],[K.G[0],K.G[1],.045],.012,.012,'#2A2A30',v)}
+    if(mv.grip==='ball')sphere([cur.p.bx,cur.p.by,0],.075,['#FFD36A','#B07E10']);
     parts.sort((a,b)=>a.z-b.z).forEach(p=>p.draw());
     if(showPts)jointMarks(K,v,k.hl,err>=0?(css('--bad')||'#E5534B'):'#F2B323');
     if(showMus&&mus.length){c.font='600 13px Barlow, sans-serif';c.fillStyle='rgba(242,179,35,.95)';c.fillText('Trabalhando agora: '+mus.map(x=>MUSN[x]).join(', '),14,22)}
@@ -448,7 +477,7 @@ T.padrao={html:`<div class="pm-grid">
     const useH=mv.hq&&hq===2&&human&&humanState==='ready';
     if(human){human.wrap.hidden=!useH}cv.style.visibility=useH?'hidden':'visible';
     if(useH){const k=ks[cur.i],mus=k.mus&&k.mus.length?k.mus:(ks.slice(0,cur.i+1).reverse().find(x=>x.mus&&x.mus.length)||{}).mus||[];
-      human.resize(W,Hh);human.render(skel(cur.p),{err:err>=0,mus:showMus?mus:[],musTxt:showMus&&mus.length?'Trabalhando agora: '+mus.map(x=>MUSN[x]).join(', '):'',hl:k.hl,col:err>=0?bad:acc,showPts,ghostK:ghost?skel(pmAt(ghost,t).p):null,path:byId('pm-path').checked?path:null});
+      if(human.kind!==mv.id)human.setKind(mv);human.resize(W,Hh);human.render(skel(cur.p),{ball:mv.grip==='ball'?[cur.p.bx,cur.p.by]:null,err:err>=0,mus:showMus?mus:[],musTxt:showMus&&mus.length?'Trabalhando agora: '+mus.map(x=>MUSN[x]).join(', '):'',hl:k.hl,col:err>=0?bad:acc,showPts,ghostK:ghost?skel(pmAt(ghost,t).p):null,path:byId('pm-path').checked?path:null});
       J=pmFK(cur.p)}
     else if(mv.hq&&hq&&box){if(hq===2)ensureHuman();J=drawHQ(cur,ghost?pmAt(ghost,t):null);
       if(hq===2&&humanState!=='ready'){c.font='600 13px Barlow, sans-serif';c.fillStyle='#F4F3EE';c.fillText(humanState==='fail'?'Não foi possível carregar o humano 3D neste aparelho. Mostrando a versão 3D simples.':'Carregando o humano 3D…',14,Hh-14)}}else{
