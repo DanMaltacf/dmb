@@ -26,7 +26,7 @@ function ik(P,T,L1,L2,side){ // dois segmentos de P até T; devolve a articulaç
 const angDown=(A,B)=>Math.atan2(B[0]-A[0],-(B[1]-A[1]))*R2D; // direção A→B a partir da vertical para baixo
 /* Converte a descrição de uma posição em parâmetros numéricos interpoláveis */
 function pmSolve(k){
-  const p={r:k.r??0,u:k.u??0,f:k.f??0,fa:k.fa??0,fa2:k.fa2??k.fa??0,curve:k.curve??0,air:k.air??0,g:k.g??0};
+  const p={sg:k.sg??0,hp:k.hp??0,r:k.r??0,u:k.u??0,f:k.f??0,fa:k.fa??0,fa2:k.fa2??k.fa??0,curve:k.curve??0,air:k.air??0,g:k.g??0};
   let H;
   if(k.m==='pl'){ // prancha: ombro em (sx,sy), corpo reto com elevação e
     const e=k.e;p.r=90-e;H=[k.sx-PM_L.r*cd(e),k.sy-PM_L.r*sd(e)];p.th=p.sh=p.th2=p.sh2=-(90-e);p.fr=1;
@@ -51,7 +51,7 @@ function pmFK(p){
     const d=[(A[0]-K[0])/PM_L.s,(A[1]-K[1])/PM_L.s];let fd=p.fr?[-d[1],d[0]]:[1,0]; /* pé apoiado fica plano; na prancha e pendurado acompanha a canela */const c=cd(-fa),s=sd(-fa);fd=[fd[0]*c-fd[1]*s,fd[0]*s+fd[1]*c];
     const n=[fd[1],-fd[0]],toe=[A[0]+.135*fd[0]+.045*n[0],A[1]+.135*fd[1]+.045*n[1]],heel=[A[0]-.05*fd[0]+.045*n[0],A[1]-.05*fd[1]+.045*n[1]];return {K,A,toe,heel}};
   const L1=leg(p.th,p.sh,p.fa),L2=leg(p.th2,p.sh2,p.fa2);
-  const S=[H[0]+PM_L.r*sd(p.r),H[1]+PM_L.r*cd(p.r)],N=[S[0]+.05*sd(p.r),S[1]+.05*cd(p.r)],Hd=[N[0]+.07*sd(p.r-8),N[1]+.07*cd(p.r-8)];
+  const LT=PM_L.r+(p.sg||0),S=[H[0]+LT*sd(p.r),H[1]+LT*cd(p.r)],N=[S[0]+.05*sd(p.r),S[1]+.05*cd(p.r)],Hd=[N[0]+.07*sd(p.r-8-(p.hp||0)),N[1]+.07*cd(p.r-8-(p.hp||0))];
   const E=[S[0]+PM_L.u*sd(p.u),S[1]-PM_L.u*cd(p.u)],W=[E[0]+PM_L.f*sd(p.f),E[1]-PM_L.f*cd(p.f)],G=[W[0]+PM_L.g*sd(p.f),W[1]-PM_L.g*cd(p.f)];
   return {H,S,N,Hd,E,W,G,K:L1.K,A:L1.A,toe:L1.toe,heel:L1.heel,K2:L2.K,A2:L2.A,toe2:L2.toe,heel2:L2.heel};
 }
@@ -62,7 +62,7 @@ function pmShift(p,grip){ // deixa o ponto mais baixo encostado no chão (ou no 
   if(grip==='bar')low=Math.min(low,J.G[1]-PM_L.plate);
   return (p.g||0)+(p.air||0)-low;
 }
-const PM_KEYS=['hx','hy','r','th','sh','th2','sh2','u','f','fa','fa2','curve','dy','bx','by','owx','owy','oex','oey'];
+const PM_KEYS=['hx','hy','r','th','sh','th2','sh2','u','f','fa','fa2','curve','dy','bx','by','owx','owy','oex','oey','sg','hp'];
 function pmBuild(mv,errIdx){
   const er=errIdx>=0?mv.err[errIdx]:null;
   const ks=mv.k.map((k,i)=>{const spec=Object.assign({},mv.base||{},k.p,er&&er.at.includes(i)?er.p:{});const p=pmSolve(spec);p.dy=pmShift(p,mv.grip);{const J=pmFK(p);p.owx=J.W[0]-J.S[0];p.owy=J.W[1]-J.S[1];p.oex=J.E[0]-J.S[0];p.oey=J.E[1]-J.S[1]}return {t:k.t,p,c:k.c,n:k.n,mus:k.mus||[],hl:(er&&er.at.includes(i)?er.hl:k.hl)||[],cut:k.cut}});
@@ -75,10 +75,19 @@ function pmAt(ks,t){
   let i=0;while(i<ks.length-1&&t>=ks[i+1].t)i++;
   if(i>=ks.length-1)return {p:ks[ks.length-1].p,i:ks.length-1};
   const a=ks[i],b=ks[i+1];if(b.cut&&t<b.t)return {p:a.p,i};
-  const w=ease(Math.min(1,Math.max(0,(t-a.t)/(b.t-a.t))));const p={fit:a.p.fit,fr:w<.5?a.p.fr:b.p.fr};
-  PM_KEYS.forEach(k=>{const x=a.p[k],y=b.p[k];p[k]=x==null?y:y==null?x:x+(y-x)*w});
+  /* Interpolação de Hermite monotônica: a velocidade segue contínua através das posições-chave
+     (o movimento não "para" em cada uma), sem passar do ponto (a barra não atravessa o chão). */
+  const dt=b.t-a.t,s=Math.min(1,Math.max(0,(t-a.t)/dt)),w=s;
+  const prev=i>0&&!a.cut?ks[i-1]:null,next=i+2<ks.length&&!ks[i+2].cut?ks[i+2]:null;
+  const s2=s*s,s3=s2*s,h00=2*s3-3*s2+1,h10=s3-2*s2+s,h01=-2*s3+3*s2,h11=s3-s2;
+  const p={fit:a.p.fit,fr:s<.5?a.p.fr:b.p.fr};
+  const tan=(P0,P1,P2,t0,t2)=>{if(P0==null||P2==null)return 0;const d1=P1-P0,d2=P2-P1;if(d1*d2<=0)return 0;return (P2-P0)/(t2-t0)};
+  PM_KEYS.forEach(k=>{const x=a.p[k],y=b.p[k];if(x==null||y==null){p[k]=x==null?y:x;return}
+    let m1=prev?tan(prev.p[k],x,y,prev.t,b.t):0,m2=next?tan(x,y,next.p[k],a.t,next.t):0;const dl=(y-x)/dt;
+    if(dl===0){m1=m2=0}else{const al=m1/dl,be=m2/dl,r=al*al+be*be;if(r>9){const tau=3/Math.sqrt(r);m1=tau*al*dl;m2=tau*be*dl}}
+    p[k]=h00*x+h10*dt*m1+h01*y+h11*dt*m2});
   if(ks.handLerp){ // barra em linha reta em relação ao ombro; o cotovelo segue o lado mais próximo do esperado
-    const S=[p.hx+PM_L.r*sd(p.r),p.hy+PM_L.r*cd(p.r)],Wt=[S[0]+p.owx,S[1]+p.owy],Eg=[S[0]+p.oex,S[1]+p.oey];
+    const LT=PM_L.r+(p.sg||0),S=[p.hx+LT*sd(p.r),p.hy+LT*cd(p.r)],Wt=[S[0]+p.owx,S[1]+p.owy],Eg=[S[0]+p.oex,S[1]+p.oey];
     const c1=ik(S,Wt,PM_L.u,PM_L.f,'f'),c2=ik(S,Wt,PM_L.u,PM_L.f,'b'),E=Math.hypot(c1[0]-Eg[0],c1[1]-Eg[1])<Math.hypot(c2[0]-Eg[0],c2[1]-Eg[1])?c1:c2;
     p.u=angDown(S,E);p.f=angDown(E,Wt);
   }
@@ -94,11 +103,11 @@ function pmAngles(J){
 const STAND={hx:-.005,hy:.535,r:3,u:4,f:4};
 const RACK={u:85,f:238};
 const OH={u:180,f:180};
-const FLOOR={barY:.125,barX:.05,r:50,u:0,f:0};
-const KNEE={barY:.32,barX:.05,r:50,u:0,f:0};
-const EXT={barY:.47,barX:.03,r:-8,fa:25,u:0,f:0};
-const SFLOOR={barY:.125,barX:.05,r:40,u:0,f:0};
-const SKNEE={barY:.32,barX:.05,r:42,u:0,f:0};
+const FLOOR={barY:.125,barX:.05,r:50,u:0,f:0,hp:22};
+const KNEE={barY:.32,barX:.05,r:48,u:0,f:0,hp:20};
+const EXT={barY:.47,barX:.03,r:-10,fa:25,u:0,f:0,sg:.035,hp:12};
+const SFLOOR={barY:.125,barX:.05,r:40,u:0,f:0,hp:22};
+const SKNEE={barY:.32,barX:.05,r:42,u:0,f:0,hp:20};
 const m=(...o)=>Object.assign({},...o);
 const ARMS_EARLY={n:'Braços puxam cedo',at:[1,2],p:{u:18,f:115},hl:['elbow']};
 const BAR_AWAY={n:'Barra longe do corpo',at:[1,2],p:{barX:.17},hl:['bar']};
@@ -189,24 +198,29 @@ const MOVES=[
   {t:.8,p:KNEE,n:'1ª puxada',c:'A barra sobe raspando a canela, com o mesmo ângulo de costas.'},
   {t:1.25,p:EXT,n:'Extensão',c:'Extensão completa: a barra encosta no quadril.',hl:['hip']},
   {t:1.33,p:{hx:-.01,hy:.52,r:0,hand:[.05,.56],el:'u',fa:15}},{t:1.4,p:{hx:-.02,hy:.5,r:1,hand:[.06,.66],el:'u',fa:8}},{t:1.47,p:{hx:-.03,hy:.46,r:2,hand:[.07,.72],el:'u'}},
-  {t:1.8,p:m(RACK,{hx:-.07,hy:.195,r:22}),n:'Recepção',c:'Receba no agachamento completo, cotovelos altos e tronco firme.',hl:['elbow','hip']},
+  {t:1.62,p:m(RACK,{hx:-.06,hy:.27,r:14})},
+  {t:1.85,p:m(RACK,{hx:-.07,hy:.185,r:16}),n:'Recepção',c:'Receba e afunde no front squat completo, cotovelos altos e tronco firme.',hl:['elbow','hip']},
   {t:2.9,p:m(STAND,RACK,{r:2}),n:'De pé',c:'Suba como num front squat.'},{t:3.4,p:m(STAND,RACK,{r:2})},{t:3.42,p:FLOOR,cut:1},{t:3.9,p:FLOOR}],
   err:[ARMS_EARLY,BAR_AWAY]},
  {id:'cj',g:'LPO',grip:'bar',n:'Clean & Jerk',d:'Squat clean seguido de split jerk: o movimento completo do levantamento olímpico.',k:[
-  {t:0,p:FLOOR,n:'Início',c:'Barra sobre o meio do pé, ombros um pouco à frente da barra, braços estendidos.',hl:['shoulder'],mus:['quad','glute','back']},
-  {t:.9,p:KNEE,n:'1ª puxada',c:'A barra sobe raspando a canela, com o mesmo ângulo de costas. Sem pressa.',mus:['quad','glute','ham','back']},
-  {t:1.2,p:EXT,n:'Extensão',c:'Tornozelos, joelhos e quadril estendem juntos e rápido. A barra encosta no quadril.',hl:['hip'],mus:['glute','ham','calf','trap']},
-  {t:1.26,p:{hx:-.01,hy:.52,r:0,hand:[.05,.56],el:'u',fa:15},mus:['trap']},{t:1.32,p:{hx:-.02,hy:.5,r:1,hand:[.06,.66],el:'u',fa:8},mus:['trap','delt']},{t:1.38,p:{hx:-.03,hy:.46,r:2,hand:[.07,.72],el:'u'},mus:['delt']},
-  {t:1.7,p:m(RACK,{hx:-.07,hy:.195,r:22}),n:'Recepção do clean',c:'Receba no front squat completo, cotovelos altos e tronco firme.',hl:['elbow','hip'],mus:['quad','glute']},
-  {t:2.8,p:m(STAND,RACK,{r:2}),n:'De pé',c:'Suba como num front squat e respire antes do jerk.',mus:['quad','glute']},
-  {t:3.3,p:m(STAND,RACK,{r:2})},
-  {t:3.9,p:m(RACK,{hx:-.02,hy:.47,r:0}),n:'Dip',c:'Flexione só os joelhos, tronco vertical, peso nos calcanhares.',hl:['knee'],mus:['quad']},
-  {t:4.15,p:m(STAND,{r:0,u:100,f:215,fa:20}),n:'Impulso',c:'Estenda as pernas com força e empurre a barra para cima.',mus:['quad','glute','calf','delt']},
-  {t:4.35,p:m(OH,{ax:.22,hx:.02,hy:.44,r:2,b2:[-.38,.1],fa2:55}),n:'Passada',c:'Pé da frente avança, pé de trás na ponta, braços travados.',hl:['knee','elbow'],mus:['quad','delt']},
-  {t:5,p:m(OH,{ax:.08,hx:-.02,hy:.5,r:2,b2:[-.2,.08],fa2:40}),n:'Recuperação',c:'Primeiro o pé da frente volta, depois o de trás.',mus:['quad','delt']},
-  {t:5.5,p:m(STAND,OH,{r:2}),n:'Final',c:'Pés alinhados e barra travada acima da cabeça.',mus:['delt']},{t:6,p:m(STAND,OH,{r:2})},
-  {t:6.8,p:m(STAND,RACK,{r:2})},{t:7.1,p:m(STAND,RACK,{r:2})},{t:7.12,p:FLOOR,cut:1},{t:7.6,p:FLOOR}],
-  err:[ARMS_EARLY,BAR_AWAY,{n:'Passada curta no jerk',at:[11],p:{ax:.1,b2:[-.2,.1],hy:.47},hl:['knee']}]},
+  {t:0,p:FLOOR,n:'Início',c:'Barra sobre o meio do pé, ombros um pouco à frente da barra, braços estendidos, olhar à frente.',hl:['shoulder'],mus:['quad','glute','back']},
+  {t:1,p:KNEE,n:'1ª puxada',c:'A barra sobe raspando a canela, com o mesmo ângulo de costas. Sem pressa.',mus:['quad','glute','ham','back']},
+  {t:1.3,p:EXT,n:'Extensão',c:'Tornozelos, joelhos e quadril estendem juntos e rápido. Ombros encolhem e o tronco passa um pouco atrás da barra.',hl:['hip'],mus:['glute','ham','calf','trap']},
+  {t:1.36,p:{hx:-.01,hy:.52,r:-4,hand:[.05,.58],el:'u',fa:15,sg:.03,hp:8},mus:['trap']},{t:1.42,p:{hx:-.02,hy:.48,r:2,hand:[.06,.68],el:'u',fa:6,sg:.015},mus:['trap','delt']},{t:1.48,p:{hx:-.03,hy:.42,r:6,hand:[.07,.74],el:'u'},mus:['delt']},
+  {t:1.62,p:m(RACK,{hx:-.06,hy:.27,r:12}),n:'Recepção do clean',c:'Cotovelos giram rápido para a frente e a barra assenta nos ombros.',hl:['elbow'],mus:['quad','glute']},
+  {t:1.85,p:m(RACK,{hx:-.07,hy:.185,r:14}),n:'Fundo',c:'Afunde no front squat completo, tronco vertical e cotovelos altos. Use o rebote para subir.',hl:['hip'],mus:['quad','glute']},
+  {t:2,p:m(RACK,{hx:-.07,hy:.2,r:14}),mus:['quad','glute']},
+  {t:3,p:m(STAND,RACK,{r:2}),n:'De pé',c:'Suba como num front squat e respire antes do jerk.',mus:['quad','glute']},
+  {t:3.6,p:m(STAND,RACK,{r:2})},
+  {t:3.95,p:m(RACK,{hx:-.02,hy:.47,r:0}),n:'Dip',c:'Flexione só os joelhos, tronco vertical, peso nos calcanhares.',hl:['knee'],mus:['quad']},
+  {t:4.12,p:m(STAND,{r:0,u:100,f:215,fa:20,sg:.02}),n:'Impulso',c:'Estenda as pernas com força e empurre a barra para cima.',mus:['quad','glute','calf','delt']},
+  {t:4.32,p:m(OH,{ax:.22,hx:.02,hy:.44,r:3,b2:[-.38,.1],fa2:55}),n:'Passada',c:'Pé da frente avança, pé de trás na ponta, braços travados.',hl:['knee','elbow'],mus:['quad','delt']},
+  {t:4.75,p:m(OH,{ax:.22,hx:.02,hy:.45,r:3,b2:[-.38,.1],fa2:55})},
+  {t:5.15,p:m(OH,{ax:.08,hx:-.01,hy:.5,r:2,b2:[-.32,.08],fa2:50}),n:'Recuperação',c:'Primeiro o pé da frente volta, depois o de trás.',mus:['quad','delt']},
+  {t:5.5,p:m(OH,{ax:0,hx:-.005,hy:.53,r:2,b2:[-.08,.06],fa2:25})},
+  {t:5.8,p:m(STAND,OH,{r:2}),n:'Final',c:'Pés alinhados e barra travada acima da cabeça.',mus:['delt']},{t:6.4,p:m(STAND,OH,{r:2})},
+  {t:7.1,p:m(STAND,RACK,{r:2})},{t:7.4,p:m(STAND,RACK,{r:2})},{t:7.42,p:FLOOR,cut:1},{t:7.9,p:FLOOR}],
+  err:[ARMS_EARLY,BAR_AWAY,{n:'Passada curta no jerk',at:[13,14],p:{ax:.1,b2:[-.2,.1],hy:.47},hl:['knee']}]},
  {id:'psnatch',g:'LPO',grip:'bar',n:'Power snatch',d:'Do chão acima da cabeça num único movimento, recebendo acima do paralelo.',k:[
   {t:0,p:SFLOOR,n:'Início',c:'Pegada larga, quadril mais baixo que no clean, ombros à frente da barra.',hl:['hip']},
   {t:.8,p:SKNEE,n:'1ª puxada',c:'A barra sobe raspando a canela.'},
@@ -214,15 +228,16 @@ const MOVES=[
   {t:1.33,p:{hx:-.01,hy:.52,r:0,hand:[.04,.62],el:'u',fa:15}},{t:1.41,p:{hx:-.02,hy:.5,r:1,hand:[.04,.78],el:'u',fa:8}},{t:1.5,p:{hx:-.03,hy:.47,r:2,hand:[.03,.95],el:'u'}},{t:1.6,p:{hx:-.04,hy:.44,r:4,hand:[.0,1.08],el:'u'}},
   {t:1.75,p:m(OH,{hx:-.07,hy:.4,r:12,u:183,f:183}),n:'Recepção',c:'Braços travados acima da cabeça, barra sobre o meio do pé.',hl:['elbow','bar']},
   {t:2.6,p:m(STAND,OH,{r:2}),n:'De pé',c:'Fique em pé mantendo a barra travada.'},{t:3.1,p:m(STAND,OH,{r:2})},{t:3.12,p:SFLOOR,cut:1},{t:3.6,p:SFLOOR}],
-  err:[ARMS_EARLY,{n:'Barra à frente na recepção',at:[4,5],p:{u:158,f:158},hl:['bar']}]},
+  err:[ARMS_EARLY,{n:'Barra à frente na recepção',at:[7,8],p:{u:158,f:158},hl:['bar']}]},
  {id:'snatch',g:'LPO',grip:'bar',n:'Squat snatch',d:'Do chão acima da cabeça, recebendo no overhead squat completo.',k:[
   {t:0,p:SFLOOR,n:'Início',c:'Pegada larga, quadril mais baixo que no clean, ombros à frente da barra.',hl:['hip']},
   {t:.8,p:SKNEE,n:'1ª puxada',c:'A barra sobe raspando a canela.'},
   {t:1.25,p:EXT,n:'Extensão',c:'Extensão completa com a barra encostando no quadril.',hl:['hip']},
   {t:1.33,p:{hx:-.01,hy:.52,r:0,hand:[.04,.62],el:'u',fa:15}},{t:1.41,p:{hx:-.02,hy:.5,r:1,hand:[.04,.78],el:'u',fa:8}},{t:1.5,p:{hx:-.03,hy:.47,r:2,hand:[.03,.95],el:'u'}},{t:1.6,p:{hx:-.04,hy:.38,r:8,hand:[.0,1.02],el:'u'}},
-  {t:1.85,p:{hx:-.06,hy:.185,r:18,u:187,f:187},n:'Recepção',c:'Receba no fundo do overhead squat, braços travados e tronco vertical.',hl:['elbow','hip']},
+  {t:1.72,p:{hx:-.05,hy:.27,r:14,u:186,f:186}},
+  {t:1.95,p:{hx:-.06,hy:.185,r:18,u:187,f:187},n:'Recepção',c:'Receba e afunde no overhead squat, braços travados e tronco vertical.',hl:['elbow','hip']},
   {t:3,p:m(STAND,OH,{r:2}),n:'De pé',c:'Suba mantendo a barra sobre o meio do pé.'},{t:3.5,p:m(STAND,OH,{r:2})},{t:3.52,p:SFLOOR,cut:1},{t:4,p:SFLOOR}],
-  err:[ARMS_EARLY,{n:'Barra à frente na recepção',at:[4,5],p:{u:160,f:160,r:32,hx:-.1},hl:['bar']}]},
+  err:[ARMS_EARLY,{n:'Barra à frente na recepção',at:[7,8,9],p:{u:160,f:160,r:32,hx:-.1},hl:['bar']}]},
  {id:'ohs',g:'LPO',grip:'bar',n:'Overhead squat',d:'Agachamento com a barra travada acima da cabeça.',k:[
   {t:0,p:m(STAND,OH,{r:2}),n:'Início',c:'Barra travada acima da cabeça, sobre o meio do pé.'},{t:.5,p:m(STAND,OH,{r:2})},
   {t:1.6,p:{hx:-.06,hy:.185,r:18,u:187,f:187},n:'Fundo',c:'Barra alinhada sobre o meio do pé, tronco o mais vertical possível.',hl:['bar','hip']},
