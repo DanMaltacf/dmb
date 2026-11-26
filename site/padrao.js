@@ -65,7 +65,7 @@ function pmShift(p,grip){ // deixa o ponto mais baixo encostado no chão (ou no 
 const PM_KEYS=['hx','hy','r','th','sh','th2','sh2','u','f','fa','fa2','curve','dy','bx','by','owx','owy','oex','oey','sg','hp'];
 function pmBuild(mv,errIdx){
   const er=errIdx>=0?mv.err[errIdx]:null;
-  const ks=mv.k.map((k,i)=>{const spec=Object.assign({},mv.base||{},k.p,er&&er.at.includes(i)?er.p:{});const p=pmSolve(spec);p.dy=pmShift(p,mv.grip);{const J=pmFK(p);p.owx=J.W[0]-J.S[0];p.owy=J.W[1]-J.S[1];p.oex=J.E[0]-J.S[0];p.oey=J.E[1]-J.S[1];p.hwx=J.W[0];p.hwy=J.W[1]+p.dy}return {t:k.t,p,c:k.c,n:k.n,mus:k.mus||[],hl:(er&&er.at.includes(i)?er.hl:k.hl)||[],cut:k.cut}});
+  const ks=mv.k.map((k,i)=>{const spec=Object.assign({},mv.base||{},k.p,er&&er.at.includes(i)?er.p:{});const p=pmSolve(spec);p.dy=pmShift(p,mv.grip);{const J=pmFK(p);p.owx=J.G[0]-J.S[0];p.owy=J.G[1]-J.S[1];p.oex=J.E[0]-J.S[0];p.oey=J.E[1]-J.S[1];p.hwx=J.W[0];p.hwy=J.W[1]+p.dy}return {t:k.t,p,c:k.c,n:k.n,mus:k.mus||[],hl:(er&&er.at.includes(i)?er.hl:k.hl)||[],cut:k.cut}});
   if(mv.grip==='ball')ks.forEach(k=>{if(k.p.bx==null){const J=pmFK(k.p);k.p.bx=J.G[0]+.04;k.p.by=J.G[1]+k.p.dy+.02}});
   ks.handLerp=mv.grip==='bar';ks.handFix=mv.rig==='pull'||mv.id==='pushup'; /* mãos presas na barra fixa / no chão */
   return ks;
@@ -88,7 +88,8 @@ function pmAt(ks,t){
     p[k]=h00*x+h10*dt*m1+h01*y+h11*dt*m2});
   if(ks.handLerp||ks.handFix){ // barra em linha reta em relação ao ombro (ou mão presa); o cotovelo segue o lado mais próximo do esperado
     const LT=PM_L.r+(p.sg||0),S=[p.hx+LT*sd(p.r),p.hy+LT*cd(p.r)],Wt=ks.handFix?[a.p.hwx,a.p.hwy-p.dy]:[S[0]+p.owx,S[1]+p.owy],Eg=[S[0]+p.oex,S[1]+p.oey];
-    const c1=ik(S,Wt,PM_L.u,PM_L.f,'f'),c2=ik(S,Wt,PM_L.u,PM_L.f,'b'),E=Math.hypot(c1[0]-Eg[0],c1[1]-Eg[1])<Math.hypot(c2[0]-Eg[0],c2[1]-Eg[1])?c1:c2;
+    const LF=ks.handFix?PM_L.f:PM_L.f+PM_L.g; /* barra = ponta do antebraço + mão: a barra segue contínua mesmo quando o cotovelo troca de lado */
+    const c1=ik(S,Wt,PM_L.u,LF,'f'),c2=ik(S,Wt,PM_L.u,LF,'b'),E=Math.hypot(c1[0]-Eg[0],c1[1]-Eg[1])<Math.hypot(c2[0]-Eg[0],c2[1]-Eg[1])?c1:c2;
     p.u=angDown(S,E);p.f=angDown(E,Wt);
   }
   return {p,i:w>.5?i+1:i};
@@ -514,7 +515,7 @@ T.padrao={html:`<div class="pm-grid">
     const useH=mv.hq&&hq===2&&human&&humanState==='ready';
     if(human){human.wrap.hidden=!useH}cv.style.visibility=useH?'hidden':'visible';
     if(useH){const k=ks[cur.i],mus=k.mus&&k.mus.length?k.mus:(ks.slice(0,cur.i+1).reverse().find(x=>x.mus&&x.mus.length)||{}).mus||[];
-      if(human.kind!==mv.id)human.setKind(mv);human.resize(W,Hh);human.render(skel(cur.p),{ball:mv.grip==='ball'?[cur.p.bx,cur.p.by]:null,err:err>=0,mus:showMus?mus:[],musTxt:showMus&&mus.length?'Trabalhando agora: '+mus.map(x=>MUSN[x]).join(', '):'',hl:k.hl,col:err>=0?bad:acc,showPts,ghostK:ghost?skel(pmAt(ghost,t).p):null,path:byId('pm-path').checked?path:null});
+      if(human.kind!==mv.id)human.setKind(mv);human.resize(W,Hh);human.render(skel(cur.p),{t,dur,key:mv.id+'|'+err,sampler:tt=>skel(pmAt(ks,tt).p),ball:mv.grip==='ball'?[cur.p.bx,cur.p.by]:null,err:err>=0,mus:showMus?mus:[],musTxt:showMus&&mus.length?'Trabalhando agora: '+mus.map(x=>MUSN[x]).join(', '):'',hl:k.hl,col:err>=0?bad:acc,showPts,ghostK:ghost?skel(pmAt(ghost,t).p):null,path:byId('pm-path').checked?path:null});
       J=pmFK(cur.p)}
     else if(mv.hq&&hq&&box){if(hq===2)ensureHuman();J=drawHQ(cur,ghost?pmAt(ghost,t):null);
       if(hq===2&&humanState!=='ready'){c.font='600 13px Barlow, sans-serif';c.fillStyle='#F4F3EE';c.fillText(humanState==='fail'?'Não foi possível carregar o humano 3D neste aparelho. Mostrando a versão 3D simples.':'Carregando o humano 3D…',14,Hh-14)}}else{
