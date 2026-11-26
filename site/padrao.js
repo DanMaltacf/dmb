@@ -65,9 +65,9 @@ function pmShift(p,grip){ // deixa o ponto mais baixo encostado no chão (ou no 
 const PM_KEYS=['hx','hy','r','th','sh','th2','sh2','u','f','fa','fa2','curve','dy','bx','by','owx','owy','oex','oey','sg','hp'];
 function pmBuild(mv,errIdx){
   const er=errIdx>=0?mv.err[errIdx]:null;
-  const ks=mv.k.map((k,i)=>{const spec=Object.assign({},mv.base||{},k.p,er&&er.at.includes(i)?er.p:{});const p=pmSolve(spec);p.dy=pmShift(p,mv.grip);{const J=pmFK(p);p.owx=J.W[0]-J.S[0];p.owy=J.W[1]-J.S[1];p.oex=J.E[0]-J.S[0];p.oey=J.E[1]-J.S[1]}return {t:k.t,p,c:k.c,n:k.n,mus:k.mus||[],hl:(er&&er.at.includes(i)?er.hl:k.hl)||[],cut:k.cut}});
+  const ks=mv.k.map((k,i)=>{const spec=Object.assign({},mv.base||{},k.p,er&&er.at.includes(i)?er.p:{});const p=pmSolve(spec);p.dy=pmShift(p,mv.grip);{const J=pmFK(p);p.owx=J.W[0]-J.S[0];p.owy=J.W[1]-J.S[1];p.oex=J.E[0]-J.S[0];p.oey=J.E[1]-J.S[1];p.hwx=J.W[0];p.hwy=J.W[1]+p.dy}return {t:k.t,p,c:k.c,n:k.n,mus:k.mus||[],hl:(er&&er.at.includes(i)?er.hl:k.hl)||[],cut:k.cut}});
   if(mv.grip==='ball')ks.forEach(k=>{if(k.p.bx==null){const J=pmFK(k.p);k.p.bx=J.G[0]+.04;k.p.by=J.G[1]+k.p.dy+.02}});
-  ks.handLerp=mv.grip==='bar';
+  ks.handLerp=mv.grip==='bar';ks.handFix=mv.rig==='pull'||mv.id==='pushup'; /* mãos presas na barra fixa / no chão */
   return ks;
 }
 const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
@@ -86,8 +86,8 @@ function pmAt(ks,t){
     let m1=prev?tan(prev.p[k],x,y,prev.t,b.t):0,m2=next?tan(x,y,next.p[k],a.t,next.t):0;const dl=(y-x)/dt;
     if(dl===0){m1=m2=0}else{const al=m1/dl,be=m2/dl,r=al*al+be*be;if(r>9){const tau=3/Math.sqrt(r);m1=tau*al*dl;m2=tau*be*dl}}
     p[k]=h00*x+h10*dt*m1+h01*y+h11*dt*m2});
-  if(ks.handLerp){ // barra em linha reta em relação ao ombro; o cotovelo segue o lado mais próximo do esperado
-    const LT=PM_L.r+(p.sg||0),S=[p.hx+LT*sd(p.r),p.hy+LT*cd(p.r)],Wt=[S[0]+p.owx,S[1]+p.owy],Eg=[S[0]+p.oex,S[1]+p.oey];
+  if(ks.handLerp||ks.handFix){ // barra em linha reta em relação ao ombro (ou mão presa); o cotovelo segue o lado mais próximo do esperado
+    const LT=PM_L.r+(p.sg||0),S=[p.hx+LT*sd(p.r),p.hy+LT*cd(p.r)],Wt=ks.handFix?[a.p.hwx,a.p.hwy-p.dy]:[S[0]+p.owx,S[1]+p.owy],Eg=[S[0]+p.oex,S[1]+p.oey];
     const c1=ik(S,Wt,PM_L.u,PM_L.f,'f'),c2=ik(S,Wt,PM_L.u,PM_L.f,'b'),E=Math.hypot(c1[0]-Eg[0],c1[1]-Eg[1])<Math.hypot(c2[0]-Eg[0],c2[1]-Eg[1])?c1:c2;
     p.u=angDown(S,E);p.f=angDown(E,Wt);
   }
@@ -101,7 +101,7 @@ function pmAngles(J){
 
 /* ---------- posições comuns ---------- */
 const STAND={hx:-.005,hy:.535,r:3,u:4,f:4};
-const RACK={u:85,f:238};
+const RACK={u:80,f:243};
 const OH={u:180,f:180};
 const FLOOR={barY:.125,barX:.05,r:50,u:0,f:0,hp:22};
 const KNEE={barY:.32,barX:.05,r:48,u:0,f:0,hp:20};
@@ -275,13 +275,35 @@ const MOVES=[
   err:[{n:'Cotovelos caem no fundo',at:[1],p:{u:40,f:172,r:40,hx:-.12},hl:['elbow']}]}
 ];
 
+/* Variações de hang: começam em pé com a barra no quadril, descem até a posição de hang e saem explosivas
+   para a extensão; daí em diante seguem o mesmo padrão do levantamento do chão. */
+const HANG_POS=[
+ {id:'hi',n:'quadril (high hang)',c:'Barra no alto da coxa, joelhos levemente flexionados, tronco quase vertical.',p:{barY:.45,barX:.03,r:12,u:0,f:0,hp:6}},
+ {id:'mid',n:'meio da coxa',c:'Barra no meio da coxa, quadril para trás, ombros à frente da barra.',p:{barY:.39,barX:.04,r:26,u:0,f:0,hp:12}},
+ {id:'kn',n:'joelho (low hang)',c:'Barra logo acima do joelho, canelas verticais, ombros à frente da barra.',p:{barY:.31,barX:.05,r:40,u:0,f:0,hp:18}},
+ {id:'bk',n:'abaixo do joelho',c:'Barra logo abaixo do joelho, quadril alto e costas firmes.',p:{barY:.245,barX:.05,r:46,u:0,f:0,hp:20}}];
+const HANG_BASE=[['pclean','Hang power clean'],['clean','Hang squat clean'],['psnatch','Hang power snatch'],['snatch','Hang squat snatch']];
+HANG_BASE.forEach(([bid,bn])=>{const B=MOVES.find(x=>x.id===bid),ex=2,cut=B.k.findIndex(k=>k.cut);
+  HANG_POS.forEach(h=>{const deep=h.id==='kn'||h.id==='bk',up=m(STAND,{u:0,f:0,r:1,hp:4});
+    const pre=[{t:0,p:up,n:'Início',c:'Em pé, barra encostada no quadril, braços estendidos.',mus:['back']},{t:.45,p:up},
+      {t:1.35,p:h.p,n:'Hang: '+h.n,c:h.c+' Desça controlando, com a barra raspando a coxa.',hl:['hip','shoulder'],mus:['glute','ham','back']},{t:1.6,p:h.p,mus:['glute','ham','back']}];
+    const t0=B.k[ex].t,tE=1.6+(deep?.32:h.id==='mid'?.24:.18);
+    const post=B.k.slice(ex,cut).map(k=>Object.assign({},k,{t:+(tE+k.t-t0).toFixed(3)}));
+    post[0]=Object.assign({},post[0],{c:'Saída explosiva: quadril e joelhos estendem e a barra encosta no quadril.'});
+    const tl=post[post.length-1].t;
+    const ks=[...pre,...post,{t:+(tl+.9).toFixed(3),p:up},{t:+(tl+1.4).toFixed(3),p:up}];
+    const mapI=i=>i-ex+pre.length,err=[{n:'Braços puxam cedo',at:[3,4],p:{u:18,f:115},hl:['elbow']},
+      ...B.err.filter(e=>e!==ARMS_EARLY&&e!==BAR_AWAY).map(e=>Object.assign({},e,{at:e.at.map(mapI)})),
+      {n:'Barra longe da coxa',at:[2,3],p:{barX:h.p.barX+.12},hl:['bar']}];
+    MOVES.push({id:'h'+bid+'-'+h.id,g:'Hang',base:bid,grip:'bar',n:bn+' · '+h.n,d:bn+' saindo da posição de hang com a barra '+(h.id==='hi'?'no quadril':h.id==='mid'?'no meio da coxa':h.id==='kn'?'na altura do joelho':'abaixo do joelho')+'.',k:ks,err})})});
+
 const GW={psnatch:.4,snatch:.4,ohs:.4,pushup:.17,burpee:.17,pullup:.26};
-MOVES.forEach(m=>{m.hq=1;m.gw=GW[m.id]??(m.grip==='bar'?.25:m.grip==='kb'?.05:m.grip==='ball'?.1:.2)});
+MOVES.forEach(m=>{m.hq=1;m.gw=GW[m.base||m.id]??(m.grip==='bar'?.25:m.grip==='kb'?.05:m.grip==='ball'?.1:.2)});
 T.padrao={html:`<div class="pm-grid">
   <div class="pm-stage"><canvas id="pm-c" role="img" aria-label="Animação do movimento"></canvas>
    <div class="pm-read" id="pm-read"></div></div>
   <div class="pm-side">
-   <div class="field"><label for="pm-mv">Movimento</label><select id="pm-mv">${['Básicos','LPO'].map(g=>`<optgroup label="${g}">${MOVES.filter(x=>x.g===g).map(x=>`<option value="${x.id}">${x.n}</option>`).join('')}</optgroup>`).join('')}</select></div>
+   <div class="field"><label for="pm-mv">Movimento</label><select id="pm-mv">${['Básicos','LPO','Hang'].map(g=>`<optgroup label="${g==='Hang'?'LPO · variações de hang':g}">${MOVES.filter(x=>x.g===g).map(x=>`<option value="${x.id}">${x.n}</option>`).join('')}</optgroup>`).join('')}</select></div>
    <p class="muted" id="pm-desc" style="margin:-.3rem 0 .9rem"></p>
    <div class="pm-ctrl"><button class="btn" type="button" id="pm-play">Pausar</button>
     <div class="chips" role="group" aria-label="Velocidade"><button class="chip" type="button" data-pms="1" aria-pressed="true">1×</button><button class="chip" type="button" data-pms=".5">0,5×</button><button class="chip" type="button" data-pms=".25">0,25×</button></div></div>
@@ -371,7 +393,7 @@ T.padrao={html:`<div class="pm-grid">
       o['H'+n]=A(J.H,s*ZW.hip);o['K'+n]=A(J[leg[0]],s*ZW.knee);o['A'+n]=A(J[leg[1]],s*ZW.ank);o['T'+n]=A(J[leg[2]],s*ZW.toe);o['Hl'+n]=A(J[leg[3]],s*ZW.heel);
       const gw=mv.gw??.25;o['S'+n]=A(J.S,s*ZW.sh);o['E'+n]=A(J.E,s*Math.max(.14,Math.min(.26,gw*.8+.05)));o['W'+n]=A(J.W,s*Math.max(.045,gw));o['G'+n]=A(J.G,s*Math.max(.045,gw));
     });
-    o.N=A(J.N,0);o.Hd=A(J.Hd,0);o.G=A(J.G,0);o.Hc=A(J.H,0);o.Sc=A(J.S,0);o.J=J;return o;
+    o.hp=p.hp||0;o.fr=p.fr;o.N=A(J.N,0);o.Hd=A(J.Hd,0);o.G=A(J.G,0);o.Hc=A(J.H,0);o.Sc=A(J.S,0);o.J=J;return o;
   }
   function frameBox(){ // enquadramento para o ângulo de câmera atual
     let x0=9,x1=-9,y0=9,y1=-9;const ks0=pmBuild(mv,-1),end=ks0[ks0.length-1].t;
