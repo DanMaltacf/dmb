@@ -200,7 +200,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
       <a href="#sobre">Sobre</a>
     </nav>
     <a class="btn sm" href="#consultoria" data-c="on">Quero treinar</a>
-    <a class="btn sm" href="#ferramentas" data-c="off">Usar as ferramentas</a>
+    <a class="btn sm" href="#ferramentas" data-c="off">Ferramentas</a>
   </div>
 </header>
 
@@ -724,6 +724,7 @@ const W={
   {id:'badger',n:'Badger',t:'time',m:['3 rounds:','30 Squat clean (43/29 kg)','30 Pull-up','Corrida 800 m']},
   {id:'jerry',n:'Jerry',t:'time',m:['Corrida 1,6 km','Remo 2.000 m','Corrida 1,6 km']},
   {id:'seven',n:'The Seven',t:'time',m:['7 rounds de 7 repetições:','Handstand push-up','Thruster (61/43 kg)','Knees to elbows','Levantamento terra (111/75 kg)','Burpee','Kettlebell swing (32/24 kg)','Pull-up']},
+  {id:'owen',n:'Owen',t:'time',m:['5 rounds:','24 Back squat (peso corporal)','Corrida 800 m'],note:'Homenagem ao suboficial Owen Green, da Marinha Real britânica, que morreu em 3 de junho de 2026 durante um treinamento. Carga RX: o seu peso corporal na barra.'},
   {id:'nate',n:'Nate',t:'amrap',min:20,per:14,m:['AMRAP 20 min:','2 Muscle-up','4 Handstand push-up','8 Kettlebell swing (32/24 kg)']}
  ],
  desafio:[
@@ -893,6 +894,7 @@ async function renderRank(){
     <p class="ex-tag">Rascunho: revisar com um advogado antes de publicar</p>
     <p><b>Quem cuida dos dados.</b> Dan Malta<span data-c="on">, profissional de Educação Física (CREF {{CREF}})</span>, Maceió, AL. Contato: maltadaniel8@icloud.com ou WhatsApp (82) 99974-4016.</p>
     <p><b>O que coletamos.</b> Seu nome de usuário e os dados que você mesmo registra: resultados de WODs, box e cidade (opcionais), recordes, registros de prontidão e de carga de treino.</p>
+    <p><b>Retorno do Gerador de WOD.</b> Quando você avalia um treino gerado, guardamos a nota, o resultado (opcional) e o treino, sem o seu nome, só para calibrar o gerador.</p>
     <p><b>Dados de saúde.</b> Prontidão, dor e carga de treino são dados sensíveis pela LGPD. Ficam visíveis só para você e são usados apenas para gerar as recomendações das ferramentas.</p>
     <p><b>O que fica público.</b> No ranking aparecem seu nome, seu resultado, se foi RX ou escalado e o box informado. Nada mais.</p>
     <p><b>Compartilhamento.</b> Não vendemos nem repassamos seus dados a terceiros.</p>

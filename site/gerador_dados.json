@@ -1,0 +1,1345 @@
+{
+ "versao": 1,
+ "atualizado": "2026-11-27",
+ "nota": "Dados do Gerador de WOD. n: nome (ou {rx,int,ini}); k: peso|gym|mono; t: padrões; s: segundos por rep no RX; mx: reps máx. por série; L: cargas RX [pesada, leve] masc/fem; cx: 1 técnico, 2 avançado; imp: impacto; u/per: unidade e segundos por unidade; dl: distâncias; pair: par de implementos.",
+ "movimentos": [
+  {
+   "n": "Thruster",
+   "k": "peso",
+   "t": [
+    "squat",
+    "pushV"
+   ],
+   "s": 2.6,
+   "mx": 15,
+   "eq": "barra",
+   "L": [
+    "43/29",
+    "34/24"
+   ]
+  },
+  {
+   "n": "Power clean",
+   "k": "peso",
+   "t": [
+    "hinge",
+    "olimp"
+   ],
+   "s": 3,
+   "mx": 10,
+   "eq": "barra",
+   "L": [
+    "61/43",
+    "43/29"
+   ],
+   "cx": 1
+  },
+  {
+   "n": "Hang power clean",
+   "k": "peso",
+   "t": [
+    "hinge",
+    "olimp"
+   ],
+   "s": 2.6,
+   "mx": 12,
+   "eq": "barra",
+   "L": [
+    "61/43",
+    "43/29"
+   ],
+   "cx": 1
+  },
+  {
+   "n": {
+    "rx": "Squat clean",
+    "int": "Squat clean",
+    "ini": "Power clean"
+   },
+   "k": "peso",
+   "t": [
+    "squat",
+    "hinge",
+    "olimp"
+   ],
+   "s": 3.4,
+   "mx": 10,
+   "eq": "barra",
+   "L": [
+    "61/43",
+    "43/29"
+   ],
+   "cx": 1
+  },
+  {
+   "n": "Clean & jerk",
+   "k": "peso",
+   "t": [
+    "hinge",
+    "olimp",
+    "pushV"
+   ],
+   "s": 4.5,
+   "mx": 8,
+   "eq": "barra",
+   "L": [
+    "61/43",
+    "52/34"
+   ],
+   "cx": 1
+  },
+  {
+   "n": "Power snatch",
+   "k": "peso",
+   "t": [
+    "hinge",
+    "olimp",
+    "pushV"
+   ],
+   "s": 3,
+   "mx": 10,
+   "eq": "barra",
+   "L": [
+    "43/29",
+    "34/24"
+   ],
+   "cx": 1
+  },
+  {
+   "n": "Hang power snatch",
+   "k": "peso",
+   "t": [
+    "hinge",
+    "olimp",
+    "pushV"
+   ],
+   "s": 2.8,
+   "mx": 10,
+   "eq": "barra",
+   "L": [
+    "43/29",
+    "34/24"
+   ],
+   "cx": 1
+  },
+  {
+   "n": {
+    "rx": "Squat snatch",
+    "int": "Power snatch",
+    "ini": "Hang power snatch"
+   },
+   "k": "peso",
+   "t": [
+    "squat",
+    "hinge",
+    "olimp",
+    "pushV"
+   ],
+   "s": 3.5,
+   "mx": 8,
+   "eq": "barra",
+   "L": [
+    "43/29",
+    "34/24"
+   ],
+   "cx": 2
+  },
+  {
+   "n": "Levantamento terra",
+   "k": "peso",
+   "t": [
+    "hinge"
+   ],
+   "s": 2.5,
+   "mx": 15,
+   "eq": "barra",
+   "L": [
+    "102/70",
+    "84/57"
+   ]
+  },
+  {
+   "n": "Front squat",
+   "k": "peso",
+   "t": [
+    "squat"
+   ],
+   "s": 2.7,
+   "mx": 12,
+   "eq": "barra",
+   "L": [
+    "61/43",
+    "43/29"
+   ]
+  },
+  {
+   "n": "Back squat",
+   "k": "peso",
+   "t": [
+    "squat"
+   ],
+   "s": 2.6,
+   "mx": 15,
+   "eq": "barra",
+   "L": [
+    "61/43",
+    "52/34"
+   ]
+  },
+  {
+   "n": "Overhead squat",
+   "k": "peso",
+   "t": [
+    "squat",
+    "pushV"
+   ],
+   "s": 3,
+   "mx": 12,
+   "eq": "barra",
+   "L": [
+    "43/29",
+    "34/24"
+   ],
+   "cx": 1
+  },
+  {
+   "n": "Push press",
+   "k": "peso",
+   "t": [
+    "pushV"
+   ],
+   "s": 2.2,
+   "mx": 15,
+   "eq": "barra",
+   "L": [
+    "52/34",
+    "43/29"
+   ]
+  },
+  {
+   "n": "Push jerk",
+   "k": "peso",
+   "t": [
+    "pushV"
+   ],
+   "s": 2.4,
+   "mx": 12,
+   "eq": "barra",
+   "L": [
+    "61/43",
+    "52/34"
+   ],
+   "cx": 1
+  },
+  {
+   "n": "Shoulder-to-overhead",
+   "k": "peso",
+   "t": [
+    "pushV"
+   ],
+   "s": 2.3,
+   "mx": 15,
+   "eq": "barra",
+   "L": [
+    "52/34",
+    "43/29"
+   ]
+  },
+  {
+   "n": "Sumo deadlift high pull",
+   "k": "peso",
+   "t": [
+    "hinge",
+    "pull"
+   ],
+   "s": 2.3,
+   "mx": 15,
+   "eq": "barra",
+   "L": [
+    "43/29",
+    "34/24"
+   ]
+  },
+  {
+   "n": "Ground-to-overhead",
+   "k": "peso",
+   "t": [
+    "hinge",
+    "olimp",
+    "pushV"
+   ],
+   "s": 3.2,
+   "mx": 12,
+   "eq": "barra",
+   "L": [
+    "43/29",
+    "34/24"
+   ],
+   "cx": 1
+  },
+  {
+   "n": "Front rack lunge (alternado)",
+   "k": "peso",
+   "t": [
+    "lunge"
+   ],
+   "s": 2.6,
+   "mx": 20,
+   "eq": "barra",
+   "L": [
+    "43/29",
+    "34/24"
+   ]
+  },
+  {
+   "n": "Remada curvada",
+   "k": "peso",
+   "t": [
+    "pull"
+   ],
+   "s": 2,
+   "mx": 15,
+   "eq": "barra",
+   "L": [
+    "61/43",
+    "52/34"
+   ]
+  },
+  {
+   "n": {
+    "rx": "Burpee over the bar",
+    "int": "Burpee over the bar",
+    "ini": "Burpee sem salto + step-over na barra"
+   },
+   "k": "gym",
+   "t": [
+    "total",
+    "pushH"
+   ],
+   "s": 4,
+   "mx": 15,
+   "eq": "barra"
+  },
+  {
+   "n": {
+    "rx": "Kettlebell swing americano",
+    "int": "Kettlebell swing americano",
+    "ini": "Kettlebell swing russo"
+   },
+   "k": "peso",
+   "t": [
+    "hinge"
+   ],
+   "s": 1.6,
+   "mx": 25,
+   "eq": "kb",
+   "L": [
+    "32/24",
+    "24/16"
+   ]
+  },
+  {
+   "n": "Goblet squat",
+   "k": "peso",
+   "t": [
+    "squat"
+   ],
+   "s": 2.2,
+   "mx": 20,
+   "eq": "kb",
+   "L": [
+    "32/24",
+    "24/16"
+   ]
+  },
+  {
+   "n": "Snatch com kettlebell (alternado)",
+   "k": "peso",
+   "t": [
+    "hinge",
+    "olimp",
+    "pushV"
+   ],
+   "s": 2.3,
+   "mx": 20,
+   "eq": "kb",
+   "L": [
+    "24/16",
+    "16/12"
+   ]
+  },
+  {
+   "n": "Clean & jerk com kettlebell (alternado)",
+   "k": "peso",
+   "t": [
+    "hinge",
+    "pushV"
+   ],
+   "s": 3,
+   "mx": 16,
+   "eq": "kb",
+   "L": [
+    "24/16",
+    "16/12"
+   ]
+  },
+  {
+   "n": "Lunge com kettlebell (front rack, alternado)",
+   "k": "peso",
+   "t": [
+    "lunge"
+   ],
+   "s": 2.5,
+   "mx": 20,
+   "eq": "kb",
+   "L": [
+    "24/16",
+    "16/12"
+   ]
+  },
+  {
+   "n": "Farmer carry com kettlebells",
+   "k": "mono",
+   "t": [
+    "carry"
+   ],
+   "u": "m",
+   "per": 0.9,
+   "dl": [
+    20,
+    30,
+    40,
+    50,
+    60,
+    80,
+    100
+   ],
+   "eq": "kb",
+   "L": [
+    "32/24",
+    "24/16"
+   ],
+   "pair": 1
+  },
+  {
+   "n": "Snatch com halter (alternado)",
+   "k": "peso",
+   "t": [
+    "hinge",
+    "olimp",
+    "pushV"
+   ],
+   "s": 2.2,
+   "mx": 20,
+   "eq": "halter",
+   "L": [
+    "22,5/15",
+    "15/10"
+   ]
+  },
+  {
+   "n": "Thruster com halteres",
+   "k": "peso",
+   "t": [
+    "squat",
+    "pushV"
+   ],
+   "s": 2.6,
+   "mx": 15,
+   "eq": "halter",
+   "L": [
+    "22,5/15",
+    "15/10"
+   ],
+   "pair": 1
+  },
+  {
+   "n": "Hang clean & jerk com halter (alternado)",
+   "k": "peso",
+   "t": [
+    "hinge",
+    "pushV"
+   ],
+   "s": 3,
+   "mx": 16,
+   "eq": "halter",
+   "L": [
+    "22,5/15",
+    "15/10"
+   ]
+  },
+  {
+   "n": "Devil press",
+   "k": "peso",
+   "t": [
+    "total",
+    "hinge",
+    "pushV",
+    "pushH"
+   ],
+   "s": 5.5,
+   "mx": 10,
+   "eq": "halter",
+   "L": [
+    "22,5/15",
+    "15/10"
+   ],
+   "pair": 1
+  },
+  {
+   "n": "Box step-over com halter",
+   "k": "peso",
+   "t": [
+    "lunge"
+   ],
+   "s": 3,
+   "mx": 20,
+   "eq": [
+    "halter",
+    "caixa"
+   ],
+   "L": [
+    "22,5/15",
+    "15/10"
+   ]
+  },
+  {
+   "n": "Walking lunge com halteres",
+   "k": "peso",
+   "t": [
+    "lunge"
+   ],
+   "s": 2.4,
+   "mx": 20,
+   "eq": "halter",
+   "L": [
+    "22,5/15",
+    "15/10"
+   ],
+   "pair": 1
+  },
+  {
+   "n": "Push press com halteres",
+   "k": "peso",
+   "t": [
+    "pushV"
+   ],
+   "s": 2,
+   "mx": 15,
+   "eq": "halter",
+   "L": [
+    "22,5/15",
+    "15/10"
+   ],
+   "pair": 1
+  },
+  {
+   "n": "Front squat com halteres",
+   "k": "peso",
+   "t": [
+    "squat"
+   ],
+   "s": 2.4,
+   "mx": 15,
+   "eq": "halter",
+   "L": [
+    "22,5/15",
+    "15/10"
+   ],
+   "pair": 1
+  },
+  {
+   "n": "Remada com halter (alternada)",
+   "k": "peso",
+   "t": [
+    "pull"
+   ],
+   "s": 1.8,
+   "mx": 20,
+   "eq": "halter",
+   "L": [
+    "22,5/15",
+    "15/10"
+   ]
+  },
+  {
+   "n": "Farmer carry com halteres",
+   "k": "mono",
+   "t": [
+    "carry"
+   ],
+   "u": "m",
+   "per": 0.9,
+   "dl": [
+    20,
+    30,
+    40,
+    50,
+    60,
+    80,
+    100
+   ],
+   "eq": "halter",
+   "L": [
+    "22,5/15",
+    "15/10"
+   ],
+   "pair": 1
+  },
+  {
+   "n": "Wall ball",
+   "k": "peso",
+   "t": [
+    "squat",
+    "pushV"
+   ],
+   "s": 2.3,
+   "mx": 25,
+   "eq": "wallball"
+  },
+  {
+   "n": "Med ball clean",
+   "k": "peso",
+   "t": [
+    "squat",
+    "hinge"
+   ],
+   "s": 2.2,
+   "mx": 20,
+   "eq": "wallball"
+  },
+  {
+   "n": {
+    "rx": "Pull-up",
+    "int": "Pull-up com elástico",
+    "ini": "Ring row"
+   },
+   "k": "gym",
+   "t": [
+    "pull"
+   ],
+   "s": 1.6,
+   "mx": 15,
+   "eq": "barrafixa"
+  },
+  {
+   "n": {
+    "rx": "Chest-to-bar",
+    "int": "Pull-up",
+    "ini": "Ring row"
+   },
+   "k": "gym",
+   "t": [
+    "pull"
+   ],
+   "s": 2,
+   "mx": 12,
+   "eq": "barrafixa"
+  },
+  {
+   "n": {
+    "rx": "Bar muscle-up",
+    "int": "Chest-to-bar",
+    "ini": "Jumping pull-up"
+   },
+   "k": "gym",
+   "t": [
+    "pull",
+    "pushH"
+   ],
+   "s": 4,
+   "mx": 8,
+   "eq": "barrafixa",
+   "cx": 2
+  },
+  {
+   "n": {
+    "rx": "Ring muscle-up",
+    "int": "Chest-to-bar + ring dip",
+    "ini": "Ring row + push-up"
+   },
+   "k": "gym",
+   "t": [
+    "pull",
+    "pushH"
+   ],
+   "s": 5,
+   "mx": 6,
+   "eq": "argolas",
+   "cx": 2
+  },
+  {
+   "n": {
+    "rx": "Toes-to-bar",
+    "int": "Knee raise na barra",
+    "ini": "Abdominal (sit-up)"
+   },
+   "k": "gym",
+   "t": [
+    "core",
+    "pull"
+   ],
+   "s": 2,
+   "mx": 15,
+   "eq": "barrafixa"
+  },
+  {
+   "n": {
+    "rx": "Handstand push-up",
+    "int": "HSPU com abmat",
+    "ini": "Pike push-up"
+   },
+   "k": "gym",
+   "t": [
+    "pushV"
+   ],
+   "s": 3,
+   "mx": 10,
+   "cx": 2
+  },
+  {
+   "n": {
+    "rx": "Wall walk",
+    "int": "Wall walk (até a metade)",
+    "ini": "Inchworm com push-up"
+   },
+   "k": "gym",
+   "t": [
+    "pushV",
+    "core"
+   ],
+   "s": 9,
+   "mx": 6,
+   "cx": 1
+  },
+  {
+   "n": {
+    "rx": "Push-up",
+    "int": "Push-up",
+    "ini": "Push-up com joelhos"
+   },
+   "k": "gym",
+   "t": [
+    "pushH"
+   ],
+   "s": 1.6,
+   "mx": 20
+  },
+  {
+   "n": {
+    "rx": "Hand-release push-up",
+    "int": "Push-up",
+    "ini": "Push-up com joelhos"
+   },
+   "k": "gym",
+   "t": [
+    "pushH"
+   ],
+   "s": 2.2,
+   "mx": 20
+  },
+  {
+   "n": {
+    "rx": "Ring dip",
+    "int": "Dip com elástico",
+    "ini": "Dip no banco"
+   },
+   "k": "gym",
+   "t": [
+    "pushH"
+   ],
+   "s": 2.4,
+   "mx": 15,
+   "eq": "argolas"
+  },
+  {
+   "n": {
+    "rx": "Rope climb (4,5 m)",
+    "int": "Rope climb até a metade",
+    "ini": "Remada deitado na corda (3 por subida)"
+   },
+   "k": "gym",
+   "t": [
+    "pull"
+   ],
+   "s": 18,
+   "mx": 4,
+   "eq": "escalar",
+   "cx": 1
+  },
+  {
+   "n": {
+    "rx": "Pistol (alternado)",
+    "int": "Pistol até o caixote",
+    "ini": "Agachamento livre"
+   },
+   "k": "gym",
+   "t": [
+    "squat"
+   ],
+   "s": 2.6,
+   "mx": 20,
+   "cx": 1
+  },
+  {
+   "n": "Agachamento livre",
+   "k": "gym",
+   "t": [
+    "squat"
+   ],
+   "s": 1.3,
+   "mx": 30
+  },
+  {
+   "n": {
+    "rx": "Burpee",
+    "int": "Burpee",
+    "ini": "Burpee sem salto"
+   },
+   "k": "gym",
+   "t": [
+    "total",
+    "pushH"
+   ],
+   "s": 3.5,
+   "mx": 15
+  },
+  {
+   "n": {
+    "rx": "Burpee box jump-over (60/50 cm)",
+    "int": "Burpee box jump-over (50/40 cm)",
+    "ini": "Burpee + step-over no caixote"
+   },
+   "k": "gym",
+   "t": [
+    "total",
+    "jump"
+   ],
+   "s": 5.5,
+   "mx": 12,
+   "eq": "caixa",
+   "imp": 1
+  },
+  {
+   "n": {
+    "rx": "Box jump (60/50 cm)",
+    "int": "Box jump (50/40 cm)",
+    "ini": "Step-up no caixote"
+   },
+   "k": "gym",
+   "t": [
+    "jump"
+   ],
+   "s": 2.5,
+   "mx": 15,
+   "eq": "caixa",
+   "imp": 1
+  },
+  {
+   "n": {
+    "rx": "Box jump-over (60/50 cm)",
+    "int": "Box jump-over (50/40 cm)",
+    "ini": "Step-over no caixote"
+   },
+   "k": "gym",
+   "t": [
+    "jump"
+   ],
+   "s": 3,
+   "mx": 15,
+   "eq": "caixa",
+   "imp": 1
+  },
+  {
+   "n": "Abdominal (sit-up)",
+   "k": "gym",
+   "t": [
+    "core"
+   ],
+   "s": 1.6,
+   "mx": 25
+  },
+  {
+   "n": {
+    "rx": "V-up",
+    "int": "V-up",
+    "ini": "Tuck-up"
+   },
+   "k": "gym",
+   "t": [
+    "core"
+   ],
+   "s": 1.8,
+   "mx": 20
+  },
+  {
+   "n": "Hollow rock",
+   "k": "gym",
+   "t": [
+    "core"
+   ],
+   "s": 0.8,
+   "mx": 30
+  },
+  {
+   "n": "Lunge alternado",
+   "k": "gym",
+   "t": [
+    "lunge"
+   ],
+   "s": 1.9,
+   "mx": 24
+  },
+  {
+   "n": {
+    "rx": "Jumping lunge (alternado)",
+    "int": "Jumping lunge (alternado)",
+    "ini": "Lunge alternado"
+   },
+   "k": "gym",
+   "t": [
+    "lunge",
+    "jump"
+   ],
+   "s": 1.5,
+   "mx": 24,
+   "imp": 1
+  },
+  {
+   "n": {
+    "rx": "Broad jump",
+    "int": "Broad jump",
+    "ini": "Agachamento com salto"
+   },
+   "k": "gym",
+   "t": [
+    "jump"
+   ],
+   "s": 3,
+   "mx": 10,
+   "imp": 1
+  },
+  {
+   "n": {
+    "rx": "Tuck jump",
+    "int": "Tuck jump",
+    "ini": "Polichinelo"
+   },
+   "k": "gym",
+   "t": [
+    "jump"
+   ],
+   "s": 1.5,
+   "mx": 20,
+   "imp": 1
+  },
+  {
+   "n": "Mountain climber (cada perna)",
+   "k": "gym",
+   "t": [
+    "core"
+   ],
+   "s": 0.5,
+   "mx": 40
+  },
+  {
+   "n": "Corrida",
+   "k": "mono",
+   "t": [
+    "cardio"
+   ],
+   "u": "m",
+   "per": 0.28,
+   "imp": 1
+  },
+  {
+   "n": "Shuttle run",
+   "k": "mono",
+   "t": [
+    "cardio"
+   ],
+   "u": "m",
+   "per": 0.34,
+   "imp": 1
+  },
+  {
+   "n": "Remo",
+   "k": "mono",
+   "t": [
+    "cardio"
+   ],
+   "u": "m",
+   "per": 0.22,
+   "eq": "remo"
+  },
+  {
+   "n": "Remo",
+   "k": "mono",
+   "t": [
+    "cardio"
+   ],
+   "u": "cal",
+   "per": 3.2,
+   "eq": "remo"
+  },
+  {
+   "n": "Bike",
+   "k": "mono",
+   "t": [
+    "cardio"
+   ],
+   "u": "cal",
+   "per": 3,
+   "eq": "bike"
+  },
+  {
+   "n": "SkiErg",
+   "k": "mono",
+   "t": [
+    "cardio"
+   ],
+   "u": "m",
+   "per": 0.24,
+   "eq": "ski"
+  },
+  {
+   "n": "SkiErg",
+   "k": "mono",
+   "t": [
+    "cardio"
+   ],
+   "u": "cal",
+   "per": 3.4,
+   "eq": "ski"
+  },
+  {
+   "n": {
+    "rx": "Double-under",
+    "int": "Double-under",
+    "ini": "Single-under"
+   },
+   "k": "mono",
+   "t": [
+    "jump",
+    "cardio"
+   ],
+   "s": 0.6,
+   "mx": 60,
+   "eq": "corda",
+   "x2": true,
+   "imp": 1
+  }
+ ],
+ "open": [
+  {
+   "id": "o11-1",
+   "n": "Open 11.1 / 14.1",
+   "t": "amrap",
+   "min": 10,
+   "m": [
+    "AMRAP 10 min:",
+    "30 Double-under",
+    "15 Power snatch (34/25 kg)"
+   ]
+  },
+  {
+   "id": "o12-1",
+   "n": "Open 12.1",
+   "t": "amrap",
+   "min": 7,
+   "m": [
+    "AMRAP 7 min:",
+    "Burpee (máximo de repetições)"
+   ]
+  },
+  {
+   "id": "o12-3",
+   "n": "Open 12.3",
+   "t": "amrap",
+   "min": 18,
+   "m": [
+    "AMRAP 18 min:",
+    "15 Box jump (60/50 cm)",
+    "12 Push press (52/34 kg)",
+    "9 Toes-to-bar"
+   ]
+  },
+  {
+   "id": "o13-2",
+   "n": "Open 13.2",
+   "t": "amrap",
+   "min": 10,
+   "m": [
+    "AMRAP 10 min:",
+    "5 Shoulder-to-overhead (52/34 kg)",
+    "10 Levantamento terra (52/34 kg)",
+    "15 Box jump (60/50 cm)"
+   ]
+  },
+  {
+   "id": "o14-5",
+   "n": "Open 14.5 / 16.5",
+   "t": "time",
+   "cap": 25,
+   "m": [
+    "21-18-15-12-9-6-3 repetições:",
+    "Thruster (43/29 kg)",
+    "Bar-facing burpee"
+   ]
+  },
+  {
+   "id": "o15-1",
+   "n": "Open 15.1",
+   "t": "amrap",
+   "min": 9,
+   "m": [
+    "AMRAP 9 min:",
+    "15 Toes-to-bar",
+    "10 Levantamento terra (52/38 kg)",
+    "5 Snatch (52/38 kg)"
+   ]
+  },
+  {
+   "id": "o15-5",
+   "n": "Open 15.5",
+   "t": "time",
+   "cap": 15,
+   "m": [
+    "27-21-15-9 repetições:",
+    "Remo (cal)",
+    "Thruster (43/29 kg)"
+   ]
+  },
+  {
+   "id": "o16-1",
+   "n": "Open 16.1",
+   "t": "amrap",
+   "min": 20,
+   "m": [
+    "AMRAP 20 min:",
+    "7,5 m de overhead walking lunge (43/29 kg)",
+    "8 Bar-facing burpee",
+    "7,5 m de overhead walking lunge (43/29 kg)",
+    "8 Chest-to-bar"
+   ]
+  },
+  {
+   "id": "o16-3",
+   "n": "Open 16.3",
+   "t": "amrap",
+   "min": 7,
+   "m": [
+    "AMRAP 7 min:",
+    "10 Power snatch (34/25 kg)",
+    "3 Bar muscle-up"
+   ]
+  },
+  {
+   "id": "o17-1",
+   "n": "Open 17.1 / 21.2",
+   "t": "time",
+   "cap": 20,
+   "m": [
+    "For Time (limite 20 min):",
+    "10 Snatch com halter (22,5/15 kg)",
+    "15 Burpee box jump-over (60/50 cm)",
+    "20 Snatch com halter (22,5/15 kg)",
+    "15 Burpee box jump-over (60/50 cm)",
+    "30 Snatch com halter (22,5/15 kg)",
+    "15 Burpee box jump-over (60/50 cm)",
+    "40 Snatch com halter (22,5/15 kg)",
+    "15 Burpee box jump-over (60/50 cm)",
+    "50 Snatch com halter (22,5/15 kg)",
+    "15 Burpee box jump-over (60/50 cm)"
+   ]
+  },
+  {
+   "id": "o17-5",
+   "n": "Open 17.5",
+   "t": "time",
+   "cap": 40,
+   "m": [
+    "10 rounds:",
+    "9 Thruster (43/29 kg)",
+    "35 Double-under"
+   ]
+  },
+  {
+   "id": "o18-1",
+   "n": "Open 18.1",
+   "t": "amrap",
+   "min": 20,
+   "m": [
+    "AMRAP 20 min:",
+    "8 Toes-to-bar",
+    "10 Hang clean & jerk com halter (22,5/15 kg), 5 de cada braço",
+    "14/12 cal de remo"
+   ]
+  },
+  {
+   "id": "o18-2",
+   "n": "Open 18.2",
+   "t": "time",
+   "cap": 12,
+   "m": [
+    "1-2-3-4-5-6-7-8-9-10 repetições:",
+    "Front squat com halteres (2× 22,5/15 kg)",
+    "Bar-facing burpee"
+   ]
+  },
+  {
+   "id": "o19-1",
+   "n": "Open 19.1",
+   "t": "amrap",
+   "min": 15,
+   "m": [
+    "AMRAP 15 min:",
+    "19 Wall ball (9/6 kg)",
+    "19 cal de remo"
+   ]
+  },
+  {
+   "id": "o20-1",
+   "n": "Open 20.1",
+   "t": "time",
+   "cap": 15,
+   "m": [
+    "10 rounds:",
+    "8 Ground-to-overhead (43/29 kg)",
+    "10 Bar-facing burpee"
+   ]
+  },
+  {
+   "id": "o20-2",
+   "n": "Open 20.2",
+   "t": "amrap",
+   "min": 20,
+   "m": [
+    "AMRAP 20 min:",
+    "4 Thruster com halteres (2× 22,5/15 kg)",
+    "6 Toes-to-bar",
+    "24 Double-under"
+   ]
+  },
+  {
+   "id": "o21-1",
+   "n": "Open 21.1",
+   "t": "time",
+   "cap": 15,
+   "m": [
+    "For Time (limite 15 min):",
+    "1 Wall walk",
+    "10 Double-under",
+    "3 Wall walk",
+    "30 Double-under",
+    "6 Wall walk",
+    "60 Double-under",
+    "9 Wall walk",
+    "90 Double-under",
+    "15 Wall walk",
+    "150 Double-under",
+    "21 Wall walk",
+    "210 Double-under"
+   ]
+  },
+  {
+   "id": "o22-1",
+   "n": "Open 22.1",
+   "t": "amrap",
+   "min": 15,
+   "m": [
+    "AMRAP 15 min:",
+    "3 Wall walk",
+    "12 Snatch com halter (22,5/15 kg)",
+    "15 Box jump-over (60/50 cm)"
+   ]
+  },
+  {
+   "id": "o22-3",
+   "n": "Open 22.3 / 25.2",
+   "t": "time",
+   "cap": 12,
+   "m": [
+    "For Time (limite 12 min):",
+    "21 Pull-up",
+    "42 Double-under",
+    "21 Thruster (43/29 kg)",
+    "18 Chest-to-bar",
+    "36 Double-under",
+    "18 Thruster (52/34 kg)",
+    "15 Bar muscle-up",
+    "30 Double-under",
+    "15 Thruster (61/43 kg)"
+   ]
+  },
+  {
+   "id": "o23-1",
+   "n": "Open 23.1 / 14.4",
+   "t": "amrap",
+   "min": 14,
+   "m": [
+    "AMRAP 14 min:",
+    "60 cal de remo",
+    "50 Toes-to-bar",
+    "40 Wall ball (9/6 kg)",
+    "30 Squat clean (61/43 kg)",
+    "20 Ring muscle-up"
+   ]
+  },
+  {
+   "id": "o23-2a",
+   "n": "Open 23.2A",
+   "t": "amrap",
+   "min": 15,
+   "m": [
+    "AMRAP 15 min:",
+    "5 Burpee pull-up",
+    "10 Shuttle run (15 m por rep)",
+    "Some 5 burpee pull-ups a cada round"
+   ]
+  },
+  {
+   "id": "o24-1",
+   "n": "Open 24.1",
+   "t": "time",
+   "cap": 15,
+   "m": [
+    "For Time (limite 15 min):",
+    "21 Snatch com halter (braço 1, 22,5/15 kg)",
+    "21 Burpee lateral sobre o halter",
+    "21 Snatch com halter (braço 2)",
+    "21 Burpee lateral sobre o halter",
+    "15-15-15-15 e 9-9-9-9 na mesma sequência"
+   ]
+  },
+  {
+   "id": "o24-2",
+   "n": "Open 24.2",
+   "t": "amrap",
+   "min": 20,
+   "m": [
+    "AMRAP 20 min:",
+    "Remo 300 m",
+    "10 Levantamento terra (84/57 kg)",
+    "50 Double-under"
+   ]
+  },
+  {
+   "id": "o25-1",
+   "n": "Open 25.1",
+   "t": "amrap",
+   "min": 15,
+   "m": [
+    "AMRAP 15 min:",
+    "3 Burpee lateral sobre o halter",
+    "3 Hang clean-to-overhead com halter (22,5/15 kg)",
+    "9 m de walking lunge com halter (front rack)",
+    "Some 3 reps de burpee e de clean-to-overhead a cada round"
+   ]
+  }
+ ],
+ "calibracao": {
+  "mov": {},
+  "fmt": {}
+ }
+}

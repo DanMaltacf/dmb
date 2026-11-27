@@ -194,3 +194,8 @@ footer{padding-bottom:calc(2.5rem + 60px)}
 .pm-h3{position:absolute;left:0;top:0;right:0}
 .pm-h3 canvas{display:block;touch-action:none}
 .pm-h3-ov{position:absolute;left:0;top:0;pointer-events:none}
+
+/* gerador: retorno de quem treinou */
+.gw-fb{margin-top:1.4rem;padding-top:1.2rem;border-top:1px solid var(--line);display:grid;gap:.7rem}
+.gw-fb .field{margin:0}
+.gw-fb .btn{justify-self:start}

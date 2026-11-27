@@ -380,6 +380,11 @@ footer{padding-bottom:calc(2.5rem + 60px)}
 .pm-h3 canvas{display:block;touch-action:none}
 .pm-h3-ov{position:absolute;left:0;top:0;pointer-events:none}
 
+/* gerador: retorno de quem treinou */
+.gw-fb{margin-top:1.4rem;padding-top:1.2rem;border-top:1px solid var(--line);display:grid;gap:.7rem}
+.gw-fb .field{margin:0}
+.gw-fb .btn{justify-self:start}
+
 </style>
 
 <header class="top">
@@ -396,7 +401,7 @@ footer{padding-bottom:calc(2.5rem + 60px)}
       <a href="#sobre">Sobre</a>
     </nav>
     <a class="btn sm" href="#consultoria" data-c="on">Quero treinar</a>
-    <a class="btn sm" href="#ferramentas" data-c="off">Usar as ferramentas</a>
+    <a class="btn sm" href="#ferramentas" data-c="off">Ferramentas</a>
   </div>
 </header>
 
@@ -920,6 +925,7 @@ const W={
   {id:'badger',n:'Badger',t:'time',m:['3 rounds:','30 Squat clean (43/29 kg)','30 Pull-up','Corrida 800 m']},
   {id:'jerry',n:'Jerry',t:'time',m:['Corrida 1,6 km','Remo 2.000 m','Corrida 1,6 km']},
   {id:'seven',n:'The Seven',t:'time',m:['7 rounds de 7 repetições:','Handstand push-up','Thruster (61/43 kg)','Knees to elbows','Levantamento terra (111/75 kg)','Burpee','Kettlebell swing (32/24 kg)','Pull-up']},
+  {id:'owen',n:'Owen',t:'time',m:['5 rounds:','24 Back squat (peso corporal)','Corrida 800 m'],note:'Homenagem ao suboficial Owen Green, da Marinha Real britânica, que morreu em 3 de junho de 2026 durante um treinamento. Carga RX: o seu peso corporal na barra.'},
   {id:'nate',n:'Nate',t:'amrap',min:20,per:14,m:['AMRAP 20 min:','2 Muscle-up','4 Handstand push-up','8 Kettlebell swing (32/24 kg)']}
  ],
  desafio:[
@@ -1356,86 +1362,20 @@ const UPPER=['pushV','pushH','pull'],LOWER=['squat','hinge','lunge','jump'];
 /* n: nome (ou {rx,int,ini}); k: peso | gym | mono; t: padrões; s: segundos por rep (RX); mx: reps máx. por série (RX)
    L: cargas RX [pesada, leve] em kg (masc/fem); cx: 1 técnico, 2 ginástica/olímpico avançado; imp: impacto
    u/per: unidade (m ou cal) e segundos por unidade; dl: distâncias possíveis */
-const HB2='22,5/15';
-const MV=[
- // barra olímpica
- {n:'Thruster',k:'peso',t:['squat','pushV'],s:2.6,mx:15,eq:'barra',L:['43/29','34/24']},
- {n:'Power clean',k:'peso',t:['hinge','olimp'],s:3,mx:10,eq:'barra',L:['61/43','43/29'],cx:1},
- {n:'Hang power clean',k:'peso',t:['hinge','olimp'],s:2.6,mx:12,eq:'barra',L:['61/43','43/29'],cx:1},
- {n:{rx:'Squat clean',int:'Squat clean',ini:'Power clean'},k:'peso',t:['squat','hinge','olimp'],s:3.4,mx:10,eq:'barra',L:['61/43','43/29'],cx:1},
- {n:'Clean & jerk',k:'peso',t:['hinge','olimp','pushV'],s:4.5,mx:8,eq:'barra',L:['61/43','52/34'],cx:1},
- {n:'Power snatch',k:'peso',t:['hinge','olimp','pushV'],s:3,mx:10,eq:'barra',L:['43/29','34/24'],cx:1},
- {n:'Hang power snatch',k:'peso',t:['hinge','olimp','pushV'],s:2.8,mx:10,eq:'barra',L:['43/29','34/24'],cx:1},
- {n:{rx:'Squat snatch',int:'Power snatch',ini:'Hang power snatch'},k:'peso',t:['squat','hinge','olimp','pushV'],s:3.5,mx:8,eq:'barra',L:['43/29','34/24'],cx:2},
- {n:'Levantamento terra',k:'peso',t:['hinge'],s:2.5,mx:15,eq:'barra',L:['102/70','84/57']},
- {n:'Front squat',k:'peso',t:['squat'],s:2.7,mx:12,eq:'barra',L:['61/43','43/29']},
- {n:'Back squat',k:'peso',t:['squat'],s:2.6,mx:15,eq:'barra',L:['61/43','52/34']},
- {n:'Overhead squat',k:'peso',t:['squat','pushV'],s:3,mx:12,eq:'barra',L:['43/29','34/24'],cx:1},
- {n:'Push press',k:'peso',t:['pushV'],s:2.2,mx:15,eq:'barra',L:['52/34','43/29']},
- {n:'Push jerk',k:'peso',t:['pushV'],s:2.4,mx:12,eq:'barra',L:['61/43','52/34'],cx:1},
- {n:'Shoulder-to-overhead',k:'peso',t:['pushV'],s:2.3,mx:15,eq:'barra',L:['52/34','43/29']},
- {n:'Sumo deadlift high pull',k:'peso',t:['hinge','pull'],s:2.3,mx:15,eq:'barra',L:['43/29','34/24']},
- {n:'Ground-to-overhead',k:'peso',t:['hinge','olimp','pushV'],s:3.2,mx:12,eq:'barra',L:['43/29','34/24'],cx:1},
- {n:'Front rack lunge (alternado)',k:'peso',t:['lunge'],s:2.6,mx:20,eq:'barra',L:['43/29','34/24']},
- {n:'Remada curvada',k:'peso',t:['pull'],s:2,mx:15,eq:'barra',L:['61/43','52/34']},
- {n:{rx:'Burpee over the bar',int:'Burpee over the bar',ini:'Burpee sem salto + step-over na barra'},k:'gym',t:['total','pushH'],s:4,mx:15,eq:'barra'},
- // kettlebell
- {n:{rx:'Kettlebell swing americano',int:'Kettlebell swing americano',ini:'Kettlebell swing russo'},k:'peso',t:['hinge'],s:1.6,mx:25,eq:'kb',L:['32/24','24/16']},
- {n:'Goblet squat',k:'peso',t:['squat'],s:2.2,mx:20,eq:'kb',L:['32/24','24/16']},
- {n:'Snatch com kettlebell (alternado)',k:'peso',t:['hinge','olimp','pushV'],s:2.3,mx:20,eq:'kb',L:['24/16','16/12']},
- {n:'Clean & jerk com kettlebell (alternado)',k:'peso',t:['hinge','pushV'],s:3,mx:16,eq:'kb',L:['24/16','16/12']},
- {n:'Lunge com kettlebell (front rack, alternado)',k:'peso',t:['lunge'],s:2.5,mx:20,eq:'kb',L:['24/16','16/12']},
- {n:'Farmer carry com kettlebells',k:'mono',t:['carry'],u:'m',per:.9,dl:[20,30,40,50,60,80,100],eq:'kb',L:['32/24','24/16'],pair:1},
- // halteres
- {n:'Snatch com halter (alternado)',k:'peso',t:['hinge','olimp','pushV'],s:2.2,mx:20,eq:'halter',L:[HB2,'15/10']},
- {n:'Thruster com halteres',k:'peso',t:['squat','pushV'],s:2.6,mx:15,eq:'halter',L:[HB2,'15/10'],pair:1},
- {n:'Hang clean & jerk com halter (alternado)',k:'peso',t:['hinge','pushV'],s:3,mx:16,eq:'halter',L:[HB2,'15/10']},
- {n:'Devil press',k:'peso',t:['total','hinge','pushV','pushH'],s:5.5,mx:10,eq:'halter',L:[HB2,'15/10'],pair:1},
- {n:'Box step-over com halter',k:'peso',t:['lunge'],s:3,mx:20,eq:['halter','caixa'],L:[HB2,'15/10']},
- {n:'Walking lunge com halteres',k:'peso',t:['lunge'],s:2.4,mx:20,eq:'halter',L:[HB2,'15/10'],pair:1},
- {n:'Push press com halteres',k:'peso',t:['pushV'],s:2,mx:15,eq:'halter',L:[HB2,'15/10'],pair:1},
- {n:'Front squat com halteres',k:'peso',t:['squat'],s:2.4,mx:15,eq:'halter',L:[HB2,'15/10'],pair:1},
- {n:'Remada com halter (alternada)',k:'peso',t:['pull'],s:1.8,mx:20,eq:'halter',L:[HB2,'15/10']},
- {n:'Farmer carry com halteres',k:'mono',t:['carry'],u:'m',per:.9,dl:[20,30,40,50,60,80,100],eq:'halter',L:[HB2,'15/10'],pair:1},
- // wall ball / medicine ball
- {n:'Wall ball',k:'peso',t:['squat','pushV'],s:2.3,mx:25,eq:'wallball'},
- {n:'Med ball clean',k:'peso',t:['squat','hinge'],s:2.2,mx:20,eq:'wallball'},
- // ginástica
- {n:{rx:'Pull-up',int:'Pull-up com elástico',ini:'Ring row'},k:'gym',t:['pull'],s:1.6,mx:15,eq:'barrafixa'},
- {n:{rx:'Chest-to-bar',int:'Pull-up',ini:'Ring row'},k:'gym',t:['pull'],s:2,mx:12,eq:'barrafixa'},
- {n:{rx:'Bar muscle-up',int:'Chest-to-bar',ini:'Jumping pull-up'},k:'gym',t:['pull','pushH'],s:4,mx:8,eq:'barrafixa',cx:2},
- {n:{rx:'Ring muscle-up',int:'Chest-to-bar + ring dip',ini:'Ring row + push-up'},k:'gym',t:['pull','pushH'],s:5,mx:6,eq:'argolas',cx:2},
- {n:{rx:'Toes-to-bar',int:'Knee raise na barra',ini:'Abdominal (sit-up)'},k:'gym',t:['core','pull'],s:2,mx:15,eq:'barrafixa'},
- {n:{rx:'Handstand push-up',int:'HSPU com abmat',ini:'Pike push-up'},k:'gym',t:['pushV'],s:3,mx:10,cx:2},
- {n:{rx:'Wall walk',int:'Wall walk (até a metade)',ini:'Inchworm com push-up'},k:'gym',t:['pushV','core'],s:9,mx:6,cx:1},
- {n:{rx:'Push-up',int:'Push-up',ini:'Push-up com joelhos'},k:'gym',t:['pushH'],s:1.6,mx:20},
- {n:{rx:'Hand-release push-up',int:'Push-up',ini:'Push-up com joelhos'},k:'gym',t:['pushH'],s:2.2,mx:20},
- {n:{rx:'Ring dip',int:'Dip com elástico',ini:'Dip no banco'},k:'gym',t:['pushH'],s:2.4,mx:15,eq:'argolas'},
- {n:{rx:'Rope climb (4,5 m)',int:'Rope climb até a metade',ini:'Remada deitado na corda (3 por subida)'},k:'gym',t:['pull'],s:18,mx:4,eq:'escalar',cx:1},
- {n:{rx:'Pistol (alternado)',int:'Pistol até o caixote',ini:'Agachamento livre'},k:'gym',t:['squat'],s:2.6,mx:20,cx:1},
- {n:'Agachamento livre',k:'gym',t:['squat'],s:1.3,mx:30},
- {n:{rx:'Burpee',int:'Burpee',ini:'Burpee sem salto'},k:'gym',t:['total','pushH'],s:3.5,mx:15},
- {n:{rx:'Burpee box jump-over (60/50 cm)',int:'Burpee box jump-over (50/40 cm)',ini:'Burpee + step-over no caixote'},k:'gym',t:['total','jump'],s:5.5,mx:12,eq:'caixa',imp:1},
- {n:{rx:'Box jump (60/50 cm)',int:'Box jump (50/40 cm)',ini:'Step-up no caixote'},k:'gym',t:['jump'],s:2.5,mx:15,eq:'caixa',imp:1},
- {n:{rx:'Box jump-over (60/50 cm)',int:'Box jump-over (50/40 cm)',ini:'Step-over no caixote'},k:'gym',t:['jump'],s:3,mx:15,eq:'caixa',imp:1},
- {n:'Abdominal (sit-up)',k:'gym',t:['core'],s:1.6,mx:25},
- {n:{rx:'V-up',int:'V-up',ini:'Tuck-up'},k:'gym',t:['core'],s:1.8,mx:20},
- {n:'Hollow rock',k:'gym',t:['core'],s:.8,mx:30},
- {n:'Lunge alternado',k:'gym',t:['lunge'],s:1.9,mx:24},
- {n:{rx:'Jumping lunge (alternado)',int:'Jumping lunge (alternado)',ini:'Lunge alternado'},k:'gym',t:['lunge','jump'],s:1.5,mx:24,imp:1},
- {n:{rx:'Broad jump',int:'Broad jump',ini:'Agachamento com salto'},k:'gym',t:['jump'],s:3,mx:10,imp:1},
- {n:{rx:'Tuck jump',int:'Tuck jump',ini:'Polichinelo'},k:'gym',t:['jump'],s:1.5,mx:20,imp:1},
- {n:'Mountain climber (cada perna)',k:'gym',t:['core'],s:.5,mx:40},
- // monoestruturais
- {n:'Corrida',k:'mono',t:['cardio'],u:'m',per:.28,imp:1},
- {n:'Shuttle run',k:'mono',t:['cardio'],u:'m',per:.34,imp:1},
- {n:'Remo',k:'mono',t:['cardio'],u:'m',per:.22,eq:'remo'},
- {n:'Remo',k:'mono',t:['cardio'],u:'cal',per:3.2,eq:'remo'},
- {n:'Bike',k:'mono',t:['cardio'],u:'cal',per:3,eq:'bike'},
- {n:'SkiErg',k:'mono',t:['cardio'],u:'m',per:.24,eq:'ski'},
- {n:'SkiErg',k:'mono',t:['cardio'],u:'cal',per:3.4,eq:'ski'},
- {n:{rx:'Double-under',int:'Double-under',ini:'Single-under'},k:'mono',t:['jump','cardio'],s:.6,mx:60,eq:'corda',x2:true,imp:1}
-];
+/* dados (movimentos, WODs do Open e calibração) ficam em gerador_dados.json; a revisão mensal ajusta
+   a calibração pelo banco de dados do site (documento gerador/config), sem mexer no código */
+const GDATA={"versao":1,"atualizado":"2026-11-27","nota":"Dados do Gerador de WOD. n: nome (ou {rx,int,ini}); k: peso|gym|mono; t: padrões; s: segundos por rep no RX; mx: reps máx. por série; L: cargas RX [pesada, leve] masc/fem; cx: 1 técnico, 2 avançado; imp: impacto; u/per: unidade e segundos por unidade; dl: distâncias; pair: par de implementos.","movimentos":[{"n":"Thruster","k":"peso","t":["squat","pushV"],"s":2.6,"mx":15,"eq":"barra","L":["43/29","34/24"]},{"n":"Power clean","k":"peso","t":["hinge","olimp"],"s":3,"mx":10,"eq":"barra","L":["61/43","43/29"],"cx":1},{"n":"Hang power clean","k":"peso","t":["hinge","olimp"],"s":2.6,"mx":12,"eq":"barra","L":["61/43","43/29"],"cx":1},{"n":{"rx":"Squat clean","int":"Squat clean","ini":"Power clean"},"k":"peso","t":["squat","hinge","olimp"],"s":3.4,"mx":10,"eq":"barra","L":["61/43","43/29"],"cx":1},{"n":"Clean & jerk","k":"peso","t":["hinge","olimp","pushV"],"s":4.5,"mx":8,"eq":"barra","L":["61/43","52/34"],"cx":1},{"n":"Power snatch","k":"peso","t":["hinge","olimp","pushV"],"s":3,"mx":10,"eq":"barra","L":["43/29","34/24"],"cx":1},{"n":"Hang power snatch","k":"peso","t":["hinge","olimp","pushV"],"s":2.8,"mx":10,"eq":"barra","L":["43/29","34/24"],"cx":1},{"n":{"rx":"Squat snatch","int":"Power snatch","ini":"Hang power snatch"},"k":"peso","t":["squat","hinge","olimp","pushV"],"s":3.5,"mx":8,"eq":"barra","L":["43/29","34/24"],"cx":2},{"n":"Levantamento terra","k":"peso","t":["hinge"],"s":2.5,"mx":15,"eq":"barra","L":["102/70","84/57"]},{"n":"Front squat","k":"peso","t":["squat"],"s":2.7,"mx":12,"eq":"barra","L":["61/43","43/29"]},{"n":"Back squat","k":"peso","t":["squat"],"s":2.6,"mx":15,"eq":"barra","L":["61/43","52/34"]},{"n":"Overhead squat","k":"peso","t":["squat","pushV"],"s":3,"mx":12,"eq":"barra","L":["43/29","34/24"],"cx":1},{"n":"Push press","k":"peso","t":["pushV"],"s":2.2,"mx":15,"eq":"barra","L":["52/34","43/29"]},{"n":"Push jerk","k":"peso","t":["pushV"],"s":2.4,"mx":12,"eq":"barra","L":["61/43","52/34"],"cx":1},{"n":"Shoulder-to-overhead","k":"peso","t":["pushV"],"s":2.3,"mx":15,"eq":"barra","L":["52/34","43/29"]},{"n":"Sumo deadlift high pull","k":"peso","t":["hinge","pull"],"s":2.3,"mx":15,"eq":"barra","L":["43/29","34/24"]},{"n":"Ground-to-overhead","k":"peso","t":["hinge","olimp","pushV"],"s":3.2,"mx":12,"eq":"barra","L":["43/29","34/24"],"cx":1},{"n":"Front rack lunge (alternado)","k":"peso","t":["lunge"],"s":2.6,"mx":20,"eq":"barra","L":["43/29","34/24"]},{"n":"Remada curvada","k":"peso","t":["pull"],"s":2,"mx":15,"eq":"barra","L":["61/43","52/34"]},{"n":{"rx":"Burpee over the bar","int":"Burpee over the bar","ini":"Burpee sem salto + step-over na barra"},"k":"gym","t":["total","pushH"],"s":4,"mx":15,"eq":"barra"},{"n":{"rx":"Kettlebell swing americano","int":"Kettlebell swing americano","ini":"Kettlebell swing russo"},"k":"peso","t":["hinge"],"s":1.6,"mx":25,"eq":"kb","L":["32/24","24/16"]},{"n":"Goblet squat","k":"peso","t":["squat"],"s":2.2,"mx":20,"eq":"kb","L":["32/24","24/16"]},{"n":"Snatch com kettlebell (alternado)","k":"peso","t":["hinge","olimp","pushV"],"s":2.3,"mx":20,"eq":"kb","L":["24/16","16/12"]},{"n":"Clean & jerk com kettlebell (alternado)","k":"peso","t":["hinge","pushV"],"s":3,"mx":16,"eq":"kb","L":["24/16","16/12"]},{"n":"Lunge com kettlebell (front rack, alternado)","k":"peso","t":["lunge"],"s":2.5,"mx":20,"eq":"kb","L":["24/16","16/12"]},{"n":"Farmer carry com kettlebells","k":"mono","t":["carry"],"u":"m","per":0.9,"dl":[20,30,40,50,60,80,100],"eq":"kb","L":["32/24","24/16"],"pair":1},{"n":"Snatch com halter (alternado)","k":"peso","t":["hinge","olimp","pushV"],"s":2.2,"mx":20,"eq":"halter","L":["22,5/15","15/10"]},{"n":"Thruster com halteres","k":"peso","t":["squat","pushV"],"s":2.6,"mx":15,"eq":"halter","L":["22,5/15","15/10"],"pair":1},{"n":"Hang clean & jerk com halter (alternado)","k":"peso","t":["hinge","pushV"],"s":3,"mx":16,"eq":"halter","L":["22,5/15","15/10"]},{"n":"Devil press","k":"peso","t":["total","hinge","pushV","pushH"],"s":5.5,"mx":10,"eq":"halter","L":["22,5/15","15/10"],"pair":1},{"n":"Box step-over com halter","k":"peso","t":["lunge"],"s":3,"mx":20,"eq":["halter","caixa"],"L":["22,5/15","15/10"]},{"n":"Walking lunge com halteres","k":"peso","t":["lunge"],"s":2.4,"mx":20,"eq":"halter","L":["22,5/15","15/10"],"pair":1},{"n":"Push press com halteres","k":"peso","t":["pushV"],"s":2,"mx":15,"eq":"halter","L":["22,5/15","15/10"],"pair":1},{"n":"Front squat com halteres","k":"peso","t":["squat"],"s":2.4,"mx":15,"eq":"halter","L":["22,5/15","15/10"],"pair":1},{"n":"Remada com halter (alternada)","k":"peso","t":["pull"],"s":1.8,"mx":20,"eq":"halter","L":["22,5/15","15/10"]},{"n":"Farmer carry com halteres","k":"mono","t":["carry"],"u":"m","per":0.9,"dl":[20,30,40,50,60,80,100],"eq":"halter","L":["22,5/15","15/10"],"pair":1},{"n":"Wall ball","k":"peso","t":["squat","pushV"],"s":2.3,"mx":25,"eq":"wallball"},{"n":"Med ball clean","k":"peso","t":["squat","hinge"],"s":2.2,"mx":20,"eq":"wallball"},{"n":{"rx":"Pull-up","int":"Pull-up com elástico","ini":"Ring row"},"k":"gym","t":["pull"],"s":1.6,"mx":15,"eq":"barrafixa"},{"n":{"rx":"Chest-to-bar","int":"Pull-up","ini":"Ring row"},"k":"gym","t":["pull"],"s":2,"mx":12,"eq":"barrafixa"},{"n":{"rx":"Bar muscle-up","int":"Chest-to-bar","ini":"Jumping pull-up"},"k":"gym","t":["pull","pushH"],"s":4,"mx":8,"eq":"barrafixa","cx":2},{"n":{"rx":"Ring muscle-up","int":"Chest-to-bar + ring dip","ini":"Ring row + push-up"},"k":"gym","t":["pull","pushH"],"s":5,"mx":6,"eq":"argolas","cx":2},{"n":{"rx":"Toes-to-bar","int":"Knee raise na barra","ini":"Abdominal (sit-up)"},"k":"gym","t":["core","pull"],"s":2,"mx":15,"eq":"barrafixa"},{"n":{"rx":"Handstand push-up","int":"HSPU com abmat","ini":"Pike push-up"},"k":"gym","t":["pushV"],"s":3,"mx":10,"cx":2},{"n":{"rx":"Wall walk","int":"Wall walk (até a metade)","ini":"Inchworm com push-up"},"k":"gym","t":["pushV","core"],"s":9,"mx":6,"cx":1},{"n":{"rx":"Push-up","int":"Push-up","ini":"Push-up com joelhos"},"k":"gym","t":["pushH"],"s":1.6,"mx":20},{"n":{"rx":"Hand-release push-up","int":"Push-up","ini":"Push-up com joelhos"},"k":"gym","t":["pushH"],"s":2.2,"mx":20},{"n":{"rx":"Ring dip","int":"Dip com elástico","ini":"Dip no banco"},"k":"gym","t":["pushH"],"s":2.4,"mx":15,"eq":"argolas"},{"n":{"rx":"Rope climb (4,5 m)","int":"Rope climb até a metade","ini":"Remada deitado na corda (3 por subida)"},"k":"gym","t":["pull"],"s":18,"mx":4,"eq":"escalar","cx":1},{"n":{"rx":"Pistol (alternado)","int":"Pistol até o caixote","ini":"Agachamento livre"},"k":"gym","t":["squat"],"s":2.6,"mx":20,"cx":1},{"n":"Agachamento livre","k":"gym","t":["squat"],"s":1.3,"mx":30},{"n":{"rx":"Burpee","int":"Burpee","ini":"Burpee sem salto"},"k":"gym","t":["total","pushH"],"s":3.5,"mx":15},{"n":{"rx":"Burpee box jump-over (60/50 cm)","int":"Burpee box jump-over (50/40 cm)","ini":"Burpee + step-over no caixote"},"k":"gym","t":["total","jump"],"s":5.5,"mx":12,"eq":"caixa","imp":1},{"n":{"rx":"Box jump (60/50 cm)","int":"Box jump (50/40 cm)","ini":"Step-up no caixote"},"k":"gym","t":["jump"],"s":2.5,"mx":15,"eq":"caixa","imp":1},{"n":{"rx":"Box jump-over (60/50 cm)","int":"Box jump-over (50/40 cm)","ini":"Step-over no caixote"},"k":"gym","t":["jump"],"s":3,"mx":15,"eq":"caixa","imp":1},{"n":"Abdominal (sit-up)","k":"gym","t":["core"],"s":1.6,"mx":25},{"n":{"rx":"V-up","int":"V-up","ini":"Tuck-up"},"k":"gym","t":["core"],"s":1.8,"mx":20},{"n":"Hollow rock","k":"gym","t":["core"],"s":0.8,"mx":30},{"n":"Lunge alternado","k":"gym","t":["lunge"],"s":1.9,"mx":24},{"n":{"rx":"Jumping lunge (alternado)","int":"Jumping lunge (alternado)","ini":"Lunge alternado"},"k":"gym","t":["lunge","jump"],"s":1.5,"mx":24,"imp":1},{"n":{"rx":"Broad jump","int":"Broad jump","ini":"Agachamento com salto"},"k":"gym","t":["jump"],"s":3,"mx":10,"imp":1},{"n":{"rx":"Tuck jump","int":"Tuck jump","ini":"Polichinelo"},"k":"gym","t":["jump"],"s":1.5,"mx":20,"imp":1},{"n":"Mountain climber (cada perna)","k":"gym","t":["core"],"s":0.5,"mx":40},{"n":"Corrida","k":"mono","t":["cardio"],"u":"m","per":0.28,"imp":1},{"n":"Shuttle run","k":"mono","t":["cardio"],"u":"m","per":0.34,"imp":1},{"n":"Remo","k":"mono","t":["cardio"],"u":"m","per":0.22,"eq":"remo"},{"n":"Remo","k":"mono","t":["cardio"],"u":"cal","per":3.2,"eq":"remo"},{"n":"Bike","k":"mono","t":["cardio"],"u":"cal","per":3,"eq":"bike"},{"n":"SkiErg","k":"mono","t":["cardio"],"u":"m","per":0.24,"eq":"ski"},{"n":"SkiErg","k":"mono","t":["cardio"],"u":"cal","per":3.4,"eq":"ski"},{"n":{"rx":"Double-under","int":"Double-under","ini":"Single-under"},"k":"mono","t":["jump","cardio"],"s":0.6,"mx":60,"eq":"corda","x2":true,"imp":1}],"open":[{"id":"o11-1","n":"Open 11.1 / 14.1","t":"amrap","min":10,"m":["AMRAP 10 min:","30 Double-under","15 Power snatch (34/25 kg)"]},{"id":"o12-1","n":"Open 12.1","t":"amrap","min":7,"m":["AMRAP 7 min:","Burpee (máximo de repetições)"]},{"id":"o12-3","n":"Open 12.3","t":"amrap","min":18,"m":["AMRAP 18 min:","15 Box jump (60/50 cm)","12 Push press (52/34 kg)","9 Toes-to-bar"]},{"id":"o13-2","n":"Open 13.2","t":"amrap","min":10,"m":["AMRAP 10 min:","5 Shoulder-to-overhead (52/34 kg)","10 Levantamento terra (52/34 kg)","15 Box jump (60/50 cm)"]},{"id":"o14-5","n":"Open 14.5 / 16.5","t":"time","cap":25,"m":["21-18-15-12-9-6-3 repetições:","Thruster (43/29 kg)","Bar-facing burpee"]},{"id":"o15-1","n":"Open 15.1","t":"amrap","min":9,"m":["AMRAP 9 min:","15 Toes-to-bar","10 Levantamento terra (52/38 kg)","5 Snatch (52/38 kg)"]},{"id":"o15-5","n":"Open 15.5","t":"time","cap":15,"m":["27-21-15-9 repetições:","Remo (cal)","Thruster (43/29 kg)"]},{"id":"o16-1","n":"Open 16.1","t":"amrap","min":20,"m":["AMRAP 20 min:","7,5 m de overhead walking lunge (43/29 kg)","8 Bar-facing burpee","7,5 m de overhead walking lunge (43/29 kg)","8 Chest-to-bar"]},{"id":"o16-3","n":"Open 16.3","t":"amrap","min":7,"m":["AMRAP 7 min:","10 Power snatch (34/25 kg)","3 Bar muscle-up"]},{"id":"o17-1","n":"Open 17.1 / 21.2","t":"time","cap":20,"m":["For Time (limite 20 min):","10 Snatch com halter (22,5/15 kg)","15 Burpee box jump-over (60/50 cm)","20 Snatch com halter (22,5/15 kg)","15 Burpee box jump-over (60/50 cm)","30 Snatch com halter (22,5/15 kg)","15 Burpee box jump-over (60/50 cm)","40 Snatch com halter (22,5/15 kg)","15 Burpee box jump-over (60/50 cm)","50 Snatch com halter (22,5/15 kg)","15 Burpee box jump-over (60/50 cm)"]},{"id":"o17-5","n":"Open 17.5","t":"time","cap":40,"m":["10 rounds:","9 Thruster (43/29 kg)","35 Double-under"]},{"id":"o18-1","n":"Open 18.1","t":"amrap","min":20,"m":["AMRAP 20 min:","8 Toes-to-bar","10 Hang clean & jerk com halter (22,5/15 kg), 5 de cada braço","14/12 cal de remo"]},{"id":"o18-2","n":"Open 18.2","t":"time","cap":12,"m":["1-2-3-4-5-6-7-8-9-10 repetições:","Front squat com halteres (2× 22,5/15 kg)","Bar-facing burpee"]},{"id":"o19-1","n":"Open 19.1","t":"amrap","min":15,"m":["AMRAP 15 min:","19 Wall ball (9/6 kg)","19 cal de remo"]},{"id":"o20-1","n":"Open 20.1","t":"time","cap":15,"m":["10 rounds:","8 Ground-to-overhead (43/29 kg)","10 Bar-facing burpee"]},{"id":"o20-2","n":"Open 20.2","t":"amrap","min":20,"m":["AMRAP 20 min:","4 Thruster com halteres (2× 22,5/15 kg)","6 Toes-to-bar","24 Double-under"]},{"id":"o21-1","n":"Open 21.1","t":"time","cap":15,"m":["For Time (limite 15 min):","1 Wall walk","10 Double-under","3 Wall walk","30 Double-under","6 Wall walk","60 Double-under","9 Wall walk","90 Double-under","15 Wall walk","150 Double-under","21 Wall walk","210 Double-under"]},{"id":"o22-1","n":"Open 22.1","t":"amrap","min":15,"m":["AMRAP 15 min:","3 Wall walk","12 Snatch com halter (22,5/15 kg)","15 Box jump-over (60/50 cm)"]},{"id":"o22-3","n":"Open 22.3 / 25.2","t":"time","cap":12,"m":["For Time (limite 12 min):","21 Pull-up","42 Double-under","21 Thruster (43/29 kg)","18 Chest-to-bar","36 Double-under","18 Thruster (52/34 kg)","15 Bar muscle-up","30 Double-under","15 Thruster (61/43 kg)"]},{"id":"o23-1","n":"Open 23.1 / 14.4","t":"amrap","min":14,"m":["AMRAP 14 min:","60 cal de remo","50 Toes-to-bar","40 Wall ball (9/6 kg)","30 Squat clean (61/43 kg)","20 Ring muscle-up"]},{"id":"o23-2a","n":"Open 23.2A","t":"amrap","min":15,"m":["AMRAP 15 min:","5 Burpee pull-up","10 Shuttle run (15 m por rep)","Some 5 burpee pull-ups a cada round"]},{"id":"o24-1","n":"Open 24.1","t":"time","cap":15,"m":["For Time (limite 15 min):","21 Snatch com halter (braço 1, 22,5/15 kg)","21 Burpee lateral sobre o halter","21 Snatch com halter (braço 2)","21 Burpee lateral sobre o halter","15-15-15-15 e 9-9-9-9 na mesma sequência"]},{"id":"o24-2","n":"Open 24.2","t":"amrap","min":20,"m":["AMRAP 20 min:","Remo 300 m","10 Levantamento terra (84/57 kg)","50 Double-under"]},{"id":"o25-1","n":"Open 25.1","t":"amrap","min":15,"m":["AMRAP 15 min:","3 Burpee lateral sobre o halter","3 Hang clean-to-overhead com halter (22,5/15 kg)","9 m de walking lunge com halter (front rack)","Some 3 reps de burpee e de clean-to-overhead a cada round"]}],"calibracao":{"mov":{},"fmt":{}}};
+const MV=GDATA.movimentos.slice(),OPEN=GDATA.open.slice(),CAL={mov:{},fmt:{}};
+let GVER=GDATA.versao;
+function gerMerge(cfg){ // aplica a configuração publicada pela revisão mensal
+  if(!cfg)return;try{
+  const off=new Set(cfg.movimentos_off||[]);for(let i=MV.length-1;i>=0;i--)if(off.has(typeof MV[i].n==='string'?MV[i].n:MV[i].n.rx))MV.splice(i,1);
+  (cfg.movimentos_extra||[]).forEach(m=>{if(m&&m.n&&m.k&&Array.isArray(m.t))MV.push(m)});
+  (cfg.open_extra||[]).forEach(w=>{if(w&&w.id&&Array.isArray(w.m)&&!OPEN.some(o=>o.id===w.id))OPEN.push(w)});
+  Object.assign(CAL.mov,(cfg.calibracao||{}).mov||{});Object.assign(CAL.fmt,(cfg.calibracao||{}).fmt||{});
+  if(cfg.versao)GVER=cfg.versao}catch(e){}
+}
+gerMerge(GDATA);
 const EQ=[['barra','Barra olímpica'],['kb','Kettlebell'],['halter','Halteres'],['wallball','Wall ball'],['barrafixa','Barra fixa'],['argolas','Argolas'],['caixa','Caixote'],['corda','Corda de pular'],['escalar','Corda de escalar'],['remo','Remo'],['bike','Bike'],['ski','SkiErg']];
 const LVR={rx:1,int:.8,ini:.65},LVSLOW={rx:1,int:1.15,ini:1.3},LVLOAD={rx:1,int:.75,ini:.5};
 const LVNAME={rx:'RX',int:'intermediário',ini:'scaled'};
@@ -1483,45 +1423,20 @@ function line(m,lvl,reps,heavy){
 // reps (ou metros/cal) para ocupar 'sec' segundos
 function amount(m,sec,cap=1){
   if(m.u)return m.dl?near(sec/m.per,m.dl):m.u==='m'?near(sec/m.per,DIST):Math.max(5,Math.round(sec/m.per));
-  return Math.max(1,Math.min(near(sec/(m.s||1),REPS),near((m.mx||60)*cap,REPS)))}
-const secOf=(m,a)=>m.u?a*m.per:a*(m.s||1);
+  return Math.max(1,Math.min(near(sec/SP(m),REPS),near((m.mx||60)*cap,REPS)))}
+let LV='rx';const SP=m=>(m.s||1)*(CAL.mov[(typeof m.n==='string'?m.n:m.n.rx)+'|'+LV]||1); /* segundos por rep calibrados */
+const secOf=(m,a)=>m.u?a*m.per:a*SP(m);
 const lvReps=(m,a,lvl)=>m.u?a:Math.max(m.cx===2||m.s>=8?1:3,near(a*LVR[lvl],REPS));
 const mmss=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const rndOf=a=>a[Math.floor(Math.random()*a.length)];
 const FMTS=[['any','Surpresa'],['amrap','AMRAP'],['fortime','For Time (rounds)'],['chipper','Chipper'],['ladder','Escada (AMRAP crescente)'],['emom','EMOM / E2MOM'],['intervalos','Intervalos'],['tabata','Tabata'],['deathby','Death by'],['dupla','Em dupla'],['real','WOD real (Open e benchmarks)']];
 
 /* ---------- WODs reais: CrossFit Open (cargas convertidas para kg) ---------- */
-const OPEN=[
- {id:'o11-1',n:'Open 11.1 / 14.1',t:'amrap',min:10,m:['AMRAP 10 min:','30 Double-under','15 Power snatch (34/25 kg)']},
- {id:'o12-1',n:'Open 12.1',t:'amrap',min:7,m:['AMRAP 7 min:','Burpee (máximo de repetições)']},
- {id:'o12-3',n:'Open 12.3',t:'amrap',min:18,m:['AMRAP 18 min:','15 Box jump (60/50 cm)','12 Push press (52/34 kg)','9 Toes-to-bar']},
- {id:'o13-2',n:'Open 13.2',t:'amrap',min:10,m:['AMRAP 10 min:','5 Shoulder-to-overhead (52/34 kg)','10 Levantamento terra (52/34 kg)','15 Box jump (60/50 cm)']},
- {id:'o14-5',n:'Open 14.5 / 16.5',t:'time',cap:25,m:['21-18-15-12-9-6-3 repetições:','Thruster (43/29 kg)','Bar-facing burpee']},
- {id:'o15-1',n:'Open 15.1',t:'amrap',min:9,m:['AMRAP 9 min:','15 Toes-to-bar','10 Levantamento terra (52/38 kg)','5 Snatch (52/38 kg)']},
- {id:'o15-5',n:'Open 15.5',t:'time',cap:15,m:['27-21-15-9 repetições:','Remo (cal)','Thruster (43/29 kg)']},
- {id:'o16-1',n:'Open 16.1',t:'amrap',min:20,m:['AMRAP 20 min:','7,5 m de overhead walking lunge (43/29 kg)','8 Bar-facing burpee','7,5 m de overhead walking lunge (43/29 kg)','8 Chest-to-bar']},
- {id:'o16-3',n:'Open 16.3',t:'amrap',min:7,m:['AMRAP 7 min:','10 Power snatch (34/25 kg)','3 Bar muscle-up']},
- {id:'o17-1',n:'Open 17.1 / 21.2',t:'time',cap:20,m:['For Time (limite 20 min):','10 Snatch com halter (22,5/15 kg)','15 Burpee box jump-over (60/50 cm)','20 Snatch com halter (22,5/15 kg)','15 Burpee box jump-over (60/50 cm)','30 Snatch com halter (22,5/15 kg)','15 Burpee box jump-over (60/50 cm)','40 Snatch com halter (22,5/15 kg)','15 Burpee box jump-over (60/50 cm)','50 Snatch com halter (22,5/15 kg)','15 Burpee box jump-over (60/50 cm)']},
- {id:'o17-5',n:'Open 17.5',t:'time',cap:40,m:['10 rounds:','9 Thruster (43/29 kg)','35 Double-under']},
- {id:'o18-1',n:'Open 18.1',t:'amrap',min:20,m:['AMRAP 20 min:','8 Toes-to-bar','10 Hang clean & jerk com halter (22,5/15 kg), 5 de cada braço','14/12 cal de remo']},
- {id:'o18-2',n:'Open 18.2',t:'time',cap:12,m:['1-2-3-4-5-6-7-8-9-10 repetições:','Front squat com halteres (2× 22,5/15 kg)','Bar-facing burpee']},
- {id:'o19-1',n:'Open 19.1',t:'amrap',min:15,m:['AMRAP 15 min:','19 Wall ball (9/6 kg)','19 cal de remo']},
- {id:'o20-1',n:'Open 20.1',t:'time',cap:15,m:['10 rounds:','8 Ground-to-overhead (43/29 kg)','10 Bar-facing burpee']},
- {id:'o20-2',n:'Open 20.2',t:'amrap',min:20,m:['AMRAP 20 min:','4 Thruster com halteres (2× 22,5/15 kg)','6 Toes-to-bar','24 Double-under']},
- {id:'o21-1',n:'Open 21.1',t:'time',cap:15,m:['For Time (limite 15 min):','1 Wall walk','10 Double-under','3 Wall walk','30 Double-under','6 Wall walk','60 Double-under','9 Wall walk','90 Double-under','15 Wall walk','150 Double-under','21 Wall walk','210 Double-under']},
- {id:'o22-1',n:'Open 22.1',t:'amrap',min:15,m:['AMRAP 15 min:','3 Wall walk','12 Snatch com halter (22,5/15 kg)','15 Box jump-over (60/50 cm)']},
- {id:'o22-3',n:'Open 22.3 / 25.2',t:'time',cap:12,m:['For Time (limite 12 min):','21 Pull-up','42 Double-under','21 Thruster (43/29 kg)','18 Chest-to-bar','36 Double-under','18 Thruster (52/34 kg)','15 Bar muscle-up','30 Double-under','15 Thruster (61/43 kg)']},
- {id:'o23-1',n:'Open 23.1 / 14.4',t:'amrap',min:14,m:['AMRAP 14 min:','60 cal de remo','50 Toes-to-bar','40 Wall ball (9/6 kg)','30 Squat clean (61/43 kg)','20 Ring muscle-up']},
- {id:'o23-2a',n:'Open 23.2A',t:'amrap',min:15,m:['AMRAP 15 min:','5 Burpee pull-up','10 Shuttle run (15 m por rep)','Some 5 burpee pull-ups a cada round']},
- {id:'o24-1',n:'Open 24.1',t:'time',cap:15,m:['For Time (limite 15 min):','21 Snatch com halter (braço 1, 22,5/15 kg)','21 Burpee lateral sobre o halter','21 Snatch com halter (braço 2)','21 Burpee lateral sobre o halter','15-15-15-15 e 9-9-9-9 na mesma sequência']},
- {id:'o24-2',n:'Open 24.2',t:'amrap',min:20,m:['AMRAP 20 min:','Remo 300 m','10 Levantamento terra (84/57 kg)','50 Double-under']},
- {id:'o25-1',n:'Open 25.1',t:'amrap',min:15,m:['AMRAP 15 min:','3 Burpee lateral sobre o halter','3 Hang clean-to-overhead com halter (22,5/15 kg)','9 m de walking lunge com halter (front rack)','Some 3 reps de burpee e de clean-to-overhead a cada round']}
-];
 // equipamento necessário em um WOD escrito (para filtrar o banco)
 function eqOfLines(lines){
   const s=lines.join(' | '),need=new Set();
   const lines2=lines.filter(l=>!/halter|kettlebell/i.test(l)).join(' | ');
-  if(/thruster|clean|snatch|jerk|terra|deadlift|overhead squat|overhead walking lunge|ground-to-overhead|push press|front squat|shoulder-to-overhead|bar-facing|over the bar/i.test(lines2))need.add('barra');
+  if(/thruster|clean|snatch|jerk|terra|deadlift|back squat|overhead squat|overhead walking lunge|ground-to-overhead|push press|front squat|shoulder-to-overhead|bar-facing|over the bar/i.test(lines2))need.add('barra');
   if(/halter/i.test(s))need.add('halter');if(/kettlebell/i.test(s))need.add('kb');
   if(/pull-up|chest-to-bar|toes-to-bar|knees to elbows|bar muscle-up/i.test(s))need.add('barrafixa');
   if(/ring|argola|(^|\| )\d* ?Muscle-up/i.test(s))need.add('argolas');
@@ -1543,7 +1458,7 @@ function realWod(d,lvl,eq,strict){
   const mode=w.t==='amrap'?'amrap':w.t==='emom'?'emom':'fortime';
   const vals=mode==='amrap'?{'tm-min':w.min}:mode==='emom'?{'tm-rounds':w.min,'tm-int':60}:{'tm-cap':w.cap||Math.max(d,20)};
   const title=`${w.n} · ${w.t==='amrap'?'AMRAP '+w.min+' min':w.t==='emom'?'EMOM '+w.min+' min':'For Time'+(w.cap?' · limite '+w.cap+' min':'')}`;
-  return {title,lines,mode,vals,names:[w.n],
+  return {title,lines,mode,vals,names:[w.n],fmt:'real',dom:d<=10?'curto':d<=20?'medio':'longo',d,lvl,real:w.id,pred:{u:w.t==='amrap'?'rounds':w.t==='emom'?'completo':'tempo'},
     stim:(w.note?w.note+' ':'')+`WOD real (${w.src}). ${lvl==='rx'?'Versão oficial RX.':'Versão '+LVNAME[lvl]+': movimentos e cargas adaptados para manter o mesmo estímulo.'}`,
     goal:w.t==='amrap'?'Meta: ritmo que você consiga manter até o fim; anote rounds + reps.':w.t==='emom'?'Meta: completar todos os minutos.':'Meta: terminar dentro do limite de tempo.',
     why:'treino oficial, cargas em kg (masculino/feminino)'};
@@ -1553,7 +1468,7 @@ function buildWod(d,fmt,lvl,eq){
   const dom=d<=10?'curto':d<=20?'medio':'longo';
   if(fmt==='any'){const opts={curto:['fortime','amrap','ladder','tabata','deathby','emom'],medio:['amrap','fortime','emom','chipper','intervalos','ladder','dupla'],longo:['amrap','fortime','chipper','intervalos','emom','dupla']}[dom];const surpresa=true;fmt=Math.random()<.12?'real':rndOf(opts);if(fmt==='real'){const r=realWod(d,lvl,eq,true);if(r){histAdd(r.names);return r}fmt=rndOf(opts)}}
   if(fmt==='real'){const r=realWod(d,lvl,eq);if(r){histAdd(r.names);return r}fmt='amrap'}
-  const heavy=dom!=='longo';const slow=LVSLOW[lvl],fat=1.25;
+  LV=lvl;const heavy=dom!=='longo';const slow=LVSLOW[lvl],fat=1.25*(CAL.fmt[fmt+'|'+dom]||1);let pred=null;
   const {ch,pick}=chooser(eq,lvl,dom);
   const nolong=m=>!(dom==='longo'&&m.cx);
   let title,lines=[],mode,vals,goal,stim;
@@ -1573,19 +1488,19 @@ function buildWod(d,fmt,lvl,eq){
     goal='Placar: some as reps de todas as rodadas. A rodada mais fraca de cada movimento mostra quanto você segurou o ritmo.';
   }else if(fmt==='deathby'){
     const m=pick(['peso','gym'],x=>!x.cx&&!x.u&&!x.imp&&x.s>=1.5&&x.s<=3.6)||pick('gym',x=>!x.u&&!x.cx);
-    const per=(m.s||2)*slow*1.35,step=55/per>d*1.2?2:1,start=lvl==='rx'?1:1,last=Math.min(d,Math.floor((55/per-start)/step)+1);
+    const per=SP(m)*slow*1.35,step=55/per>d*1.2?2:1,start=lvl==='rx'?1:1,last=Math.min(d,Math.floor((55/per-start)/step)+1);
     title=`Death by ${nm(m,lvl)} · até ${d} min`;mode='emom';vals={'tm-rounds':d,'tm-int':60};
     const ldm=m.L?' '+(lvl==='rx'?`(${m.pair?'2× ':''}${m.L[heavy?0:1]} kg)`:scaleLoad(`(${m.L[heavy?0:1]} kg)`,LVLOAD[lvl],m.eq==='kb')):m.eq==='wallball'?` (${({rx:'9/6',int:'6/4',ini:'4/3'})[lvl]} kg)`:'';
     lines=[`A cada minuto, ${nm(m,lvl)}${ldm}:`,`Minuto 1: ${start} rep; aumente ${step} ${step>1?'reps':'rep'} a cada minuto`,`Continue até não completar as reps dentro do minuto (limite ${d} min)`];
     stim='Começa fácil e fica brutal. Faça as reps de forma contínua, sem pausa no início do minuto.';
-    goal=`Meta: chegar ao minuto ${Math.max(3,last-1)} a ${last}.`;
+    goal=`Meta: chegar ao minuto ${Math.max(3,last-1)} a ${last}.`;pred={u:'minuto',a:Math.max(3,last-1),b:last};
   }else if(fmt==='ladder'){
     pick(['peso','gym'],m=>!m.u&&nolong(m));pick('gym',m=>!m.u);
-    const step=ch.some(m=>m.s>=3)?1:2,per=ch.reduce((a,m)=>a+(m.s||1),0)*slow*fat;let R=0,acc=0;while(acc+step*(R+1)*per<=d*60){R++;acc+=step*R*per}
+    const step=ch.some(m=>m.s>=3)?1:2,per=ch.reduce((a,m)=>a+SP(m),0)*slow*fat;let R=0,acc=0;while(acc+step*(R+1)*per<=d*60){R++;acc+=step*R*per}
     title=`Escada · AMRAP ${d} min`;mode='amrap';vals={'tm-min':d};
     lines=[`Rodada 1: ${step} ${step>1?'reps':'rep'} de cada; some ${step} a cada rodada (${step}, ${2*step}, ${3*step}…):`].concat(ch.map(m=>line(m,lvl,'',heavy).replace(/^\s*/,'')));
     stim='Começa como aquecimento e vira sprint: as rodadas crescem até ficar no limite.';
-    goal=`Meta: chegar à rodada ${Math.max(2,R-1)} a ${R+1} (${(R*step)} reps de cada).`;
+    goal=`Meta: chegar à rodada ${Math.max(2,R-1)} a ${R+1} (${(R*step)} reps de cada).`;pred={u:'rounds',a:Math.max(2,R-1),b:R+1};
   }else if(fmt==='emom'){
     const e2=d>=20&&Math.random()<.5;
     if(e2){pick('peso',nolong)||pick('gym');pick('gym',m=>!m.u);pick('mono',m=>!m.dl)||pick('gym');
@@ -1593,22 +1508,22 @@ function buildWod(d,fmt,lvl,eq){
       title=`E2MOM ${d} min (${d/2} rounds)`;mode='emom';vals={'tm-rounds':d/2,'tm-int':120};
       lines=['A cada 2 minutos, faça:'].concat(ch.map((m,i)=>line(m,lvl,lvReps(m,am[i],lvl),heavy)));
       stim='Cada bloco deve levar de 75 a 95 s, sobrando cerca de 30 s de descanso. Se não sobrar, reduza as reps.';
-      goal=`Meta: completar os ${d/2} rounds dentro do tempo.`;
+      goal=`Meta: completar os ${d/2} rounds dentro do tempo.`;pred={u:'completo'};
     }else{
       const n=dom==='curto'?2:dom==='medio'?3:4;pick('peso',nolong)||pick('gym');for(let i=1;i<n;i++)pick(i===n-1?['mono','gym']:'gym',m=>!m.dl);
       title=`EMOM ${d} min`;mode='emom';vals={'tm-rounds':d,'tm-int':60};
       lines=[`A cada minuto, alternando entre os ${ch.length} movimentos:`].concat(ch.map((m,i)=>`Minuto ${i+1}: ${line(m,lvl,m.u?amount(m,38):lvReps(m,amount(m,32,.7),lvl),heavy)}`));
       stim='Cada minuto deve ter de 35 a 45 segundos de trabalho, sobrando 15 a 25 de descanso. Se não sobrar descanso, reduza as reps.';
-      goal=`Meta: completar todos os ${d} minutos dentro do tempo.`;
+      goal=`Meta: completar todos os ${d} minutos dentro do tempo.`;pred={u:'completo'};
     }
   }else if(fmt==='chipper'){
     const n=dom==='curto'?3:dom==='medio'?5:6;
     pick('mono',m=>!m.dl);pick('peso',nolong);for(let i=2;i<n;i++)pick(i%2?'gym':['peso','gym'],m=>!m.u&&nolong(m));
     const per=d*60*.8/ch.length/slow;
     title=`Chipper · For Time · limite ${d} min`;mode='fortime';vals={'tm-cap':d};
-    lines=['For Time, um movimento de cada vez, na ordem:'].concat(ch.map(m=>line(m,lvl,m.u?amount(m,per):lvReps(m,Math.min(near(per/(m.s||1)/fat,REPS),m.cx===2?30:100),lvl),heavy)));
+    lines=['For Time, um movimento de cada vez, na ordem:'].concat(ch.map(m=>line(m,lvl,m.u?amount(m,per):lvReps(m,Math.min(near(per/SP(m)/fat,REPS),m.cx===2?30:100),lvl),heavy)));
     stim='Volume alto de cada movimento: quebre as séries cedo, em blocos que você consiga repetir, em vez de ir até a falha.';
-    goal=`Meta: terminar entre ${mmss(d*60*.7)} e ${mmss(d*60*.95)}.`;
+    goal=`Meta: terminar entre ${mmss(d*60*.7)} e ${mmss(d*60*.95)}.`;pred={u:'tempo',a:Math.round(d*60*.7),b:Math.round(d*60*.95)};
   }else if(fmt==='intervalos'){
     const cfg={curto:[3,150,60],medio:d<=15?[4,180,60]:[5,180,60],longo:[6,240,60]}[dom];const [R,wk,rs]=cfg;
     pick('mono',m=>!m.dl)||pick('gym');pick(['peso','gym'],nolong);pick('gym',m=>!m.u);
@@ -1619,7 +1534,7 @@ function buildWod(d,fmt,lvl,eq){
     lines=[`${R} intervalos. Em cada um, AMRAP de ${mmss(wk)}:`].concat(body).concat([`Descanso de ${mmss(rs)} entre os intervalos.`]);
     const rr=wk/(sec*slow);
     stim='Intensidade alta em cada bloco, com recuperação de verdade no descanso. Pontue rounds + reps de cada intervalo.';
-    goal=`Meta: cerca de ${Math.max(1,Math.floor(rr*.85*10)/10).toLocaleString('pt-BR')} a ${(Math.ceil(rr*1.1*10)/10).toLocaleString('pt-BR')} rounds por intervalo, sem cair mais de meio round do primeiro para o último.`;
+    goal=`Meta: cerca de ${Math.max(1,Math.floor(rr*.85*10)/10).toLocaleString('pt-BR')} a ${(Math.ceil(rr*1.1*10)/10).toLocaleString('pt-BR')} rounds por intervalo, sem cair mais de meio round do primeiro para o último.`;pred={u:'rounds',a:Math.round(rr*.85*10)/10,b:Math.round(rr*1.1*10)/10,por:'intervalo'};
   }else if(fmt==='dupla'){
     pick('mono',m=>!m.dl)||pick('gym');pick('peso',nolong)||pick('gym');pick('gym',m=>!m.u);
     const {reps,sec}=rounds(dom==='curto'?50:70);
@@ -1627,7 +1542,7 @@ function buildWod(d,fmt,lvl,eq){
     lines=['Em dupla, alternando rounds completos (um trabalha, o outro descansa):'].concat(ch.map((m,i)=>line(m,lvl,reps[i],heavy)));
     const rr=d*60/(sec*slow);
     stim='Rounds curtos e intensos: como cada um descansa enquanto o outro trabalha, o ritmo deve ser quase de sprint.';
-    goal=`Meta da dupla: cerca de ${Math.floor(rr*.85)} a ${Math.ceil(rr*1.05)} rounds no total.`;
+    goal=`Meta da dupla: cerca de ${Math.floor(rr*.85)} a ${Math.ceil(rr*1.05)} rounds no total.`;pred={u:'rounds',a:Math.floor(rr*.85),b:Math.ceil(rr*1.05)};
   }else{
     // AMRAP ou For Time em rounds
     pick('peso',m=>dom==='longo'?!m.cx:true)||pick('gym');pick('gym',m=>!m.u);
@@ -1639,26 +1554,26 @@ function buildWod(d,fmt,lvl,eq){
     const body=ch.map((m,i)=>line(m,lvl,reps[i],heavy));
     if(fmt==='amrap'){
       title=`AMRAP ${d} min`;mode='amrap';vals={'tm-min':d};lines=body;
-      const rr=d*60/(round*slow);goal=`Meta: cerca de ${Math.max(1,Math.floor(rr*.85))} a ${Math.ceil(rr*1.1)} rounds.`;
+      const rr=d*60/(round*slow);goal=`Meta: cerca de ${Math.max(1,Math.floor(rr*.85))} a ${Math.ceil(rr*1.1)} rounds.`;pred={u:'rounds',a:Math.max(1,Math.floor(rr*.85)),b:Math.ceil(rr*1.1)};
     }else if(dom==='curto'&&ch.length===2&&Math.random()<.6){
       const scheme=ch.some(m=>m.cx||m.s>=4)?[15,12,9]:[21,15,9];
       title=`For Time · limite ${d} min`;mode='fortime';vals={'tm-cap':d};
       lines=[`${scheme.join('-')} repetições:`].concat(ch.map(m=>line(m,lvl,'',heavy).replace(/^\s*/,'')));
-      const est=scheme.reduce((a,r)=>a+ch.reduce((b,m)=>b+r*(m.s||1),0),0)*fat*slow;
-      goal=`Meta: terminar entre ${mmss(est*.85)} e ${mmss(est*1.15)}.`;
+      const est=scheme.reduce((a,r)=>a+ch.reduce((b,m)=>b+r*SP(m),0),0)*fat*slow;
+      goal=`Meta: terminar entre ${mmss(est*.85)} e ${mmss(est*1.15)}.`;pred={u:'tempo',a:Math.round(est*.85),b:Math.round(est*1.15)};
     }else{
       const buySec=buy?d*60*.15:0,bAm=buy?amount(buy,buySec/slow):0;
       const n=Math.max(2,Math.min(10,Math.round((d*60*.8-buySec)/(round*slow))));
       title=`${n} rounds For Time · limite ${d} min`;mode='fortime';vals={'tm-cap':d};
       lines=(buy?[`Buy-in: ${line(buy,lvl,bAm,heavy)}`,`Depois, ${n} rounds:`]:[`${n} rounds:`]).concat(body);
       const tot=n*round*slow+buySec;
-      goal=`Meta: terminar entre ${mmss(tot*.9)} e ${mmss(Math.min(d*60,tot*1.1))}.`;
+      goal=`Meta: terminar entre ${mmss(tot*.9)} e ${mmss(Math.min(d*60,tot*1.1))}.`;pred={u:'tempo',a:Math.round(tot*.9),b:Math.round(Math.min(d*60,tot*1.1))};
     }
     stim={curto:'Sprint: rounds curtos e rápidos, quebrando o mínimo possível.',medio:'Ritmo forte e constante. Escolha um ritmo que você consiga manter do primeiro ao último round.',longo:'Resistência: ritmo moderado e contínuo, sem parar. Quebre as séries antes da falha.'}[dom];
   }
   histAdd(NAMES());
   const why=ch.map(m=>`${nm(m,lvl)} (${m.t.filter(t=>t!=='olimp'||m.t.length===1).map(t=>PAT[t]).join(' + ')})`).join(', ');
-  return {title,lines,mode,vals,stim,goal,why};
+  return {title,lines,mode,vals,stim,goal,why,fmt,dom,d,lvl,names:NAMES(),pred};
 }
 
 window.DMgw=buildWod;
@@ -1667,20 +1582,48 @@ T.gerador={html:G(
   S('gw-l','Nível',[['ini','Scaled'],['int','Intermediário'],['rx','RX']],'int')+
   `<div class="field"><label>Equipamento disponível</label><div class="chips" id="gw-eq"></div><span class="hint">Sem nada marcado, o treino usa só o peso do corpo e corrida.</span></div>`,
   `<div class="wodcard" id="gw-out"></div><div class="verdict" id="gw-info"></div>
-   <div class="actions"><button class="btn" type="button" id="gw-go">Abrir no timer</button><button class="btn ghost" type="button" id="gw-new">Gerar outro</button></div>`),
+   <div class="actions"><button class="btn" type="button" id="gw-go">Abrir no timer</button><button class="btn ghost" type="button" id="gw-new">Gerar outro</button></div>
+   <div class="gw-fb" id="gw-fb"><b>Fez este treino? Conte como foi</b>
+    <span class="hint">Sua resposta é anônima e ajuda a calibrar o gerador: reps, cargas e metas melhoram a cada mês.</span>
+    <div class="chips" id="gw-nota" role="group" aria-label="Como foi o treino"><button type="button" class="chip" data-nota="facil" aria-pressed="false">Muito fácil</button><button type="button" class="chip" data-nota="ok" aria-pressed="false">Na medida</button><button type="button" class="chip" data-nota="dificil" aria-pressed="false">Muito difícil</button></div>
+    <div class="field" id="gw-res-f"><label for="gw-res" id="gw-res-l">Seu resultado (opcional)</label><input id="gw-res" type="text" inputmode="numeric" autocomplete="off"></div>
+    <button class="btn ghost" type="button" id="gw-send" disabled>Enviar</button>
+    <p class="hint" id="gw-fb-msg" aria-live="polite"></p></div>`),
  init(el){
   let eq=new Set(['barra','kb','halter','wallball','barrafixa','caixa','corda','remo']);try{const s=JSON.parse(localStorage.getItem('dm-eq')||'null');if(s)eq=new Set(s)}catch(e){}
-  let cur=null;
+  let cur=null,nota=null;
+  const RL={tempo:['Seu tempo (opcional)','ex.: 12:40'],rounds:['Rounds feitos (opcional)','ex.: 7 ou 7+12'],minuto:['Último minuto completo (opcional)','ex.: 14']};
+  function fbReset(w){nota=null;byId('gw-nota').querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed','false'));byId('gw-send').disabled=true;byId('gw-fb-msg').textContent='';
+    const r=RL[w.pred&&w.pred.u];byId('gw-res-f').hidden=!r;byId('gw-res').value='';if(r){byId('gw-res-l').textContent=r[0];byId('gw-res').placeholder=r[1]}}
+  byId('gw-nota').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{nota=b.dataset.nota;byId('gw-nota').querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===b));byId('gw-send').disabled=false});
+  const parseRes=(u,t)=>{t=(t||'').trim();if(!t)return null;
+    if(u==='tempo'){const m=t.match(/^(\d{1,3})(?:[:.,'](\d{1,2}))?$/);return m?(+m[1])*60+(+(m[2]||0)):null}
+    if(u==='rounds'){const m=t.match(/^(\d{1,3})(?:\s*\+\s*(\d{1,3}))?$/);return m?{r:+m[1],reps:+(m[2]||0)}:null}
+    const m=t.match(/^\d{1,3}$/);return m?+t:null};
+  byId('gw-send').onclick=async()=>{if(!cur||!nota)return;const w=cur,u=w.pred&&w.pred.u,raw=byId('gw-res').value,res=parseRes(u,raw);
+    if(raw.trim()&&res==null){byId('gw-fb-msg').textContent='Não entendi o resultado. Use o formato do exemplo ou deixe em branco.';return}
+    const item={t:new Date().toISOString(),v:GVER,fmt:w.fmt,dom:w.dom,d:w.d,lvl:w.lvl,titulo:w.title,linhas:w.lines,mov:w.names,real:w.real||null,pred:w.pred||null,nota,res};
+    byId('gw-send').disabled=true;byId('gw-fb-msg').textContent='Enviando…';
+    let ok=false;
+    try{if(window.claude?.use){const [db,us]=await Promise.all([claude.use('db'),claude.use('user')]);const id=us?await us.id():null;
+      if(db&&id){const ref=db.doc('gwfeedback/'+id);const sn=await ref.get();const it=((sn.exists&&sn.data().itens)||[]).concat([item]).slice(-40);await ref.set({itens:it,atualizado:item.t});ok=true}}}catch(e){}
+    if(!ok){try{const l=JSON.parse(localStorage.getItem('dm-gw-fb')||'[]');l.push(item);localStorage.setItem('dm-gw-fb',JSON.stringify(l.slice(-40)))}catch(e){}}
+    byId('gw-fb-msg').textContent=ok?'Obrigado! Seu retorno entra na próxima revisão do gerador.':'Obrigado! Entre na sua conta do Claude para o retorno contar na revisão do gerador; por enquanto ficou salvo só neste aparelho.';
+  };
   const chips=()=>{byId('gw-eq').innerHTML=EQ.map(([k,n])=>`<button type="button" class="chip" data-eq="${k}" aria-pressed="${eq.has(k)}">${n}</button>`).join('');byId('gw-eq').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const k=b.dataset.eq;eq.has(k)?eq.delete(k):eq.add(k);try{localStorage.setItem('dm-eq',JSON.stringify([...eq]))}catch(e){}chips();gen()})};
   const gen=()=>{const lvl=val('gw-l');const w=buildWod(+val('gw-d'),val('gw-f'),lvl,eq);cur=w;
     byId('gw-out').innerHTML=`<h4>${esc(w.title)}</h4><ul class="wod-mov" style="margin:0">${w.lines.map(l=>`<li class="${/:\s*$/.test(l)?'sep':''}">${esc(l)}</li>`).join('')}</ul><p class="hint" style="margin-top:.8rem">${lvl==='rx'?'Versão RX. Cargas: masculino/feminino.':`Versão ${LVNAME[lvl]}: reps, cargas e movimentos já adaptados. Cargas: masculino/feminino.`}</p>`;
+    fbReset(w);
     byId('gw-info').innerHTML=`<b>Estímulo</b><span>${esc(w.stim)}</span><span>${esc(w.goal)}</span><span class="muted">${/^treino oficial/.test(w.why)?esc(w.why[0].toUpperCase()+w.why.slice(1))+'.':'Padrões: '+esc(w.why)+'. Nenhum padrão se repete, então um grupo muscular descansa enquanto o outro trabalha.'}</span>`};
   byId('gw-new').onclick=gen;byId('gw-go').onclick=()=>cur&&loadTimer(cur.title,cur.lines,cur.mode,cur.vals);
   el.querySelectorAll('select').forEach(x=>x.addEventListener('change',gen));chips();gen();
+  // configuração publicada pela revisão mensal (calibração, movimentos e WODs novos)
+  (async()=>{try{if(!window.claude?.use)return;const db=await claude.use('db');if(!db)return;const sn=await db.doc('gerador/config').get();if(sn.exists){gerMerge(sn.data());gen()}}catch(e){}})();
  }};
 
 const SCALE=[
  [/halter|kettlebell/i,null,null],
+ [/back squat \(peso corporal\)/i,'Back squat (75% do peso corporal)','Back squat (50% do peso corporal) ou goblet squat'],
  [/burpee box jump-over/i,'Burpee box jump-over (50/40 cm)','Burpee + step-over no caixote'],
  [/box jump-over/i,'Box jump-over (50/40 cm)','Step-over no caixote'],
  [/burpee pull-up/i,'Burpee + pull-up com elástico','Burpee + ring row'],
@@ -2926,6 +2869,7 @@ function render(){
     <p class="ex-tag">Rascunho: revisar com um advogado antes de publicar</p>
     <p><b>Quem cuida dos dados.</b> Dan Malta<span data-c="on">, profissional de Educação Física (CREF )</span>, Maceió, AL. Contato: maltadaniel8@icloud.com ou WhatsApp (82) 99974-4016.</p>
     <p><b>O que coletamos.</b> Seu nome de usuário e os dados que você mesmo registra: resultados de WODs, box e cidade (opcionais), recordes, registros de prontidão e de carga de treino.</p>
+    <p><b>Retorno do Gerador de WOD.</b> Quando você avalia um treino gerado, guardamos a nota, o resultado (opcional) e o treino, sem o seu nome, só para calibrar o gerador.</p>
     <p><b>Dados de saúde.</b> Prontidão, dor e carga de treino são dados sensíveis pela LGPD. Ficam visíveis só para você e são usados apenas para gerar as recomendações das ferramentas.</p>
     <p><b>O que fica público.</b> No ranking aparecem seu nome, seu resultado, se foi RX ou escalado e o box informado. Nada mais.</p>
     <p><b>Compartilhamento.</b> Não vendemos nem repassamos seus dados a terceiros.</p>
