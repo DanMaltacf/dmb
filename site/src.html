@@ -655,7 +655,7 @@ function build(){
   if(mode==='estacoes'){const R=v('tm-rounds'),w=v('tm-work'),rs=v('tm-rest');let st=($('#tm-st')?.value||'').split('\n').map(x=>x.trim()).filter(Boolean);if(!st.length)st=['Estação'];
     try{localStorage.setItem('dm-stations',st.join('\n'))}catch(e){}
     for(let r=1;r<=R;r++){st.forEach((n,j)=>{const nx=j<st.length-1?st[j+1]:(r<R?'Descanso':'Fim');p.push({ph:'work',d:w,label:n,r:`Round ${r} de ${R} · estação ${j+1}/${st.length} · a seguir: ${nx}`})});if(r<R)p.push({ph:'rest',d:rs,label:'Descanso',r:`Próximo: round ${r+1} · ${st[0]}`})}
-    const tot=R*st.length*w+(R-1)*rs;$('#tm-desc').textContent=`${R} rounds de ${st.length} estações de ${w>=60&&w%60===0?w/60+' min':w+' s'} e ${rs>=60&&rs%60===0?rs/60+' min':rs+' s'} de descanso entre rounds. Tempo total: ${Math.floor(tot/60)} min${tot%60?' '+tot%60+' s':''}.`}
+    const tot=R*st.length*w+(R-1)*rs;$('#tm-desc').textContent=`${R} rounds de ${st.length} ${st.length>1?"estações":"estação"} de ${w>=60&&w%60===0?w/60+' min':w+' s'} e ${rs>=60&&rs%60===0?rs/60+' min':rs+' s'} de descanso entre rounds. Tempo total: ${Math.floor(tot/60)} min${tot%60?' '+tot%60+' s':''}.`}
   if(mode==='fortime')p.push({ph:'work',d:v('tm-cap')*60,label:'For Time',r:`Limite ${v('tm-cap')} min`,up:true});
   return p;
 }
