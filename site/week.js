@@ -38,7 +38,7 @@ function render(){
   g('wk-day').innerHTML=d.descanso
     ?head+`<div class="wk-rest"><b>Descanso</b><p class="muted">${esc(d.obs||'Dia de recuperação. Uma caminhada leve ou mobilidade ajudam.')}</p></div>`
     :head+`<div class="wk-grid">${block('Warm up',d.warmup)}${block('Skill',d.skill)}${block('WOD',d.wod,true)}</div>`;
-  g('wk-day').insertAdjacentHTML('beforeend','<p class="wk-cta">Treino geral, igual para todos. Quer cargas, volume e acessórios ajustados para você? <a href="#consultoria">Conheça a consultoria</a></p>');
+  if(CONSULTORIA)g('wk-day').insertAdjacentHTML('beforeend','<p class="wk-cta">Treino geral, igual para todos. Quer cargas, volume e acessórios ajustados para você? <a href="#consultoria">Conheça a consultoria</a></p>');
   const t=g('wk-day').querySelector('[data-wk-timer]');
   if(t)t.onclick=()=>{const w=d.wod,tm=w.timer||{};const vals={amrap:{'tm-min':tm.min},fortime:{'tm-cap':tm.min},emom:{'tm-rounds':tm.min,'tm-int':tm.intervalo||60},tabata:{'tm-rounds':tm.rounds||8,'tm-work':tm.trabalho||20,'tm-rest':tm.descanso||10}}[tm.modo]||{};window.DMloadTimer&&window.DMloadTimer(`${d.dia} · ${w.titulo||'WOD'}`,w.itens||[],tm.modo||'fortime',vals)};
 }

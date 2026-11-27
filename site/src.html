@@ -3,6 +3,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:ital,wght@0,500;0,700;0,800;1,700;1,800;1,900&family=Barlow:wght@400;500;600&display=swap">
 <style>
+/*CONSULT_CSS*/
 /* Layout: faixa escura contínua como a logo; raio amarelo só nos pontos de ação; ferramentas em painel com abas */
 :root{
   --bg:#08080A; --surface:#131316; --surface-2:#1B1B20; --line:#2A2A31;
@@ -194,11 +195,12 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
     <nav class="menu" aria-label="Seções">
       <a href="#semana">Treino da semana</a>
       <a href="#ferramentas">Ferramentas</a>
-      <a href="#consultoria">Consultoria</a>
-      <a href="#retorno">Retorno ao treino</a>
+      <a href="#consultoria" data-c="on">Consultoria</a>
+      <a href="#retorno" data-c="on">Retorno ao treino</a>
       <a href="#sobre">Sobre</a>
     </nav>
-    <a class="btn sm" href="#consultoria">Quero treinar</a>
+    <a class="btn sm" href="#consultoria" data-c="on">Quero treinar</a>
+    <a class="btn sm" href="#ferramentas" data-c="off">Usar as ferramentas</a>
   </div>
 </header>
 
@@ -207,10 +209,12 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
     <div>
       <p class="eyebrow">Musculação · Crossfit · Hyrox</p>
       <h1 style="margin-top:1rem">Treino de <em>alta performance</em> e retorno seguro</h1>
-      <p class="lead">Ferramentas gratuitas para você planejar o treino e consultoria individual para quem quer render mais ou voltar a treinar depois de uma lesão.</p>
+      <p class="lead" data-c="off">Ferramentas gratuitas e treino da semana para quem quer planejar melhor o treino, render mais e voltar a treinar com critério depois de uma lesão.</p>
+      <p class="lead" data-c="on">Ferramentas gratuitas para você planejar o treino e consultoria individual para quem quer render mais ou voltar a treinar depois de uma lesão.</p>
       <div class="ctas">
         <a class="btn" href="#ferramentas">Usar as ferramentas</a>
-        <a class="btn ghost" href="#consultoria">Conhecer a consultoria</a>
+        <a class="btn ghost" href="#consultoria" data-c="on">Conhecer a consultoria</a>
+        <a class="btn ghost" href="#semana" data-c="off">Ver o treino da semana</a>
       </div>
       <div class="tags"><span class="tag">Força</span><span class="tag">Condicionamento</span><span class="tag">Hyrox</span><span class="tag">Retorno ao treino</span></div>
     </div>
@@ -436,7 +440,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
   </div>
 </section>
 
-<section id="consultoria" class="alt">
+<section id="consultoria" class="alt" data-c="on">
   <div class="wrap">
     <div class="sec-head">
       <p class="eyebrow">Consultoria</p>
@@ -475,7 +479,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
   </div>
 </section>
 
-<section id="retorno">
+<section id="retorno" data-c="on">
   <div class="wrap">
     <div class="sec-head">
       <p class="eyebrow">Retorno ao treino</p>
@@ -501,15 +505,16 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
     <div>
       <p class="eyebrow">Sobre</p>
       <h2 style="margin-top:.9rem">Dan Malta</h2>
-      <p style="margin-top:1.2rem" class="muted">Profissional de Educação Física com foco em alta performance e retorno ao treino. Trabalho com musculação, crossfit e Hyrox, unindo ciência do treinamento e acompanhamento próximo de cada aluno.</p>
+      <p style="margin-top:1.2rem" class="muted" data-c="off">Formado em Educação Física, com foco em alta performance e retorno ao treino. Trabalho com musculação, crossfit e Hyrox, unindo ciência do treinamento e prática.</p>
+      <p style="margin-top:1.2rem" class="muted" data-c="on">Profissional de Educação Física com foco em alta performance e retorno ao treino. Trabalho com musculação, crossfit e Hyrox, unindo ciência do treinamento e acompanhamento próximo de cada aluno.</p>
       <p class="muted">[Texto provisório: aqui entra a sua história, formação e o que te motiva.]</p>
     </div>
     <dl class="facts">
       <div><dt>Formação</dt><dd>Educação Física</dd></div>
-      <div><dt>Registro</dt><dd>CREF em andamento</dd></div>
+      <div data-c="on"><dt>Registro</dt><dd>CREF {{CREF}}</dd></div>
       <div><dt>Cidade</dt><dd>Maceió · AL</dd></div>
-      <div><dt>Presencial</dt><dd>Avaliação física</dd></div>
-      <div><dt>Online</dt><dd>Consultoria e acompanhamento</dd></div>
+      <div data-c="on"><dt>Presencial</dt><dd>Avaliação física</dd></div>
+      <div data-c="on"><dt>Online</dt><dd>Consultoria e acompanhamento</dd></div>
       <div><dt>Instagram</dt><dd><a href="https://www.instagram.com/danielmaltab/" target="_blank" rel="noopener">@danielmaltab</a></dd></div>
       <div><dt>WhatsApp</dt><dd><a id="wa-facts" href="https://wa.me/5582999744016" target="_blank" rel="noopener">(82) 99974-4016</a></dd></div>
       <div><dt>E-mail</dt><dd class="sel">maltadaniel8@icloud.com</dd></div>
@@ -524,14 +529,15 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
       <h2>Perguntas e respostas</h2>
     </div>
     <div class="faq">
-      <details><summary>Como funciona a consultoria online?</summary><p>Começa com uma avaliação: objetivos, histórico de treino e lesões, rotina e equipamento disponível. A partir dela, monto o seu treino por fases e acompanho a evolução toda semana, ajustando cargas e volume conforme os seus registros.</p></details>
-      <details><summary>Preciso treinar em academia ou box?</summary><p>Não necessariamente. O treino é montado com o equipamento que você tem: academia, box, condomínio ou em casa.</p></details>
-      <details><summary>Como recebo o meu treino?</summary><p>Pelo celular, com o treino do dia, vídeos dos exercícios e espaço para registrar as cargas. Assim eu acompanho tudo o que você fez.</p></details>
-      <details><summary>Atende iniciantes?</summary><p>Sim. O treino é adaptado ao seu nível, e a progressão respeita o seu ritmo de evolução e de recuperação.</p></details>
-      <details><summary>Posso treinar com dor ou lesão?</summary><p>Com dor aguda ou lesão sem diagnóstico, procure primeiro um médico ou fisioterapeuta. Depois da alta, a parte de retorno ao treino é feita para voltar com segurança.</p></details>
+      <details data-c="on"><summary>Como funciona a consultoria online?</summary><p>Começa com uma avaliação: objetivos, histórico de treino e lesões, rotina e equipamento disponível. A partir dela, monto o seu treino por fases e acompanho a evolução toda semana, ajustando cargas e volume conforme os seus registros.</p></details>
+      <details data-c="on"><summary>Preciso treinar em academia ou box?</summary><p>Não necessariamente. O treino é montado com o equipamento que você tem: academia, box, condomínio ou em casa.</p></details>
+      <details data-c="on"><summary>Como recebo o meu treino?</summary><p>Pelo celular, com o treino do dia, vídeos dos exercícios e espaço para registrar as cargas. Assim eu acompanho tudo o que você fez.</p></details>
+      <details data-c="on"><summary>Atende iniciantes?</summary><p>Sim. O treino é adaptado ao seu nível, e a progressão respeita o seu ritmo de evolução e de recuperação.</p></details>
+      <details data-c="off"><summary>Posso treinar com dor ou lesão?</summary><p>Com dor aguda ou lesão sem diagnóstico, procure primeiro um médico ou fisioterapeuta. Depois da alta, volte aos poucos e use as ferramentas de prontidão e controle de carga para acompanhar a evolução.</p></details>
+      <details data-c="on"><summary>Posso treinar com dor ou lesão?</summary><p>Com dor aguda ou lesão sem diagnóstico, procure primeiro um médico ou fisioterapeuta. Depois da alta, a parte de retorno ao treino é feita para voltar com segurança.</p></details>
       <details><summary>As ferramentas do site são gratuitas?</summary><p>Sim, todas. Use à vontade e compartilhe com quem treina com você.</p></details>
       <details><summary>Como funciona o ranking dos WODs?</summary><p>Ao registrar um resultado nos benchmarks ou no Desafio do mês, ele entra no ranking com o seu nome. RX fica à frente do escalado, e você pode filtrar pelo seu box ou pela sua cidade.</p></details>
-      <details><summary>Como cancelo a consultoria?</summary><div class="faq-body">
+      <details data-c="on"><summary>Como cancelo a consultoria?</summary><div class="faq-body">
         <p>Pelo WhatsApp ou por e-mail. O cancelamento vale a partir da data da sua mensagem.</p>
         <ul>
           <li><b>Até 7 dias após a contratação:</b> reembolso de 100%, como garante o Código de Defesa do Consumidor.</li>
@@ -553,6 +559,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
 </footer>
 
 <script>
+const CONSULTORIA=/*CONSULT_ON*/false; /* liga/desliga em config.json */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 /* mantém a tela acesa durante os timers e avisa se não for possível */
 let awakeWanted=false,awakeLock=null;
@@ -884,7 +891,7 @@ async function renderRank(){
   <div class="modal-box privacy">
     <div class="loaded-h"><h3 id="privacy-t">Política de privacidade</h3><button class="x" type="button" id="close-privacy" aria-label="Fechar">×</button></div>
     <p class="ex-tag">Rascunho: revisar com um advogado antes de publicar</p>
-    <p><b>Quem cuida dos dados.</b> Dan Malta, profissional de Educação Física (CREF em andamento), Maceió, AL. Contato: maltadaniel8@icloud.com ou WhatsApp (82) 99974-4016.</p>
+    <p><b>Quem cuida dos dados.</b> Dan Malta<span data-c="on">, profissional de Educação Física (CREF {{CREF}})</span>, Maceió, AL. Contato: maltadaniel8@icloud.com ou WhatsApp (82) 99974-4016.</p>
     <p><b>O que coletamos.</b> Seu nome de usuário e os dados que você mesmo registra: resultados de WODs, box e cidade (opcionais), recordes, registros de prontidão e de carga de treino.</p>
     <p><b>Dados de saúde.</b> Prontidão, dor e carga de treino são dados sensíveis pela LGPD. Ficam visíveis só para você e são usados apenas para gerar as recomendações das ferramentas.</p>
     <p><b>O que fica público.</b> No ranking aparecem seu nome, seu resultado, se foi RX ou escalado e o box informado. Nada mais.</p>
@@ -899,7 +906,7 @@ const WHATSAPP='5582999744016';
 (()=>{
   const wa=document.getElementById('wa-btn');
   const link=msg=>WHATSAPP?`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`:'#sobre';
-  wa.href=link('Olá, Dan! Vim pelo site e quero saber mais sobre a consultoria.');
+  wa.href=link(CONSULTORIA?'Olá, Dan! Vim pelo site e quero saber mais sobre a consultoria.':'Olá, Dan! Vim pelo site.');
   if(WHATSAPP)wa.target='_blank';
   document.querySelectorAll('.plan').forEach(p=>{const a=p.querySelector('a.btn');const n=p.querySelector('h3')?.textContent;if(a&&WHATSAPP){a.href=link(`Olá, Dan! Tenho interesse no plano ${n}.`);a.target='_blank'}});
   const m=document.getElementById('privacy');
