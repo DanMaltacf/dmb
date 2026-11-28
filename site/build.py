@@ -16,5 +16,38 @@ s = s.replace('/*TOOLS_CSS*/', (d / 'tools.css').read_text())
 gdados = json.dumps(json.loads((d / 'gerador_dados.json').read_text()), ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
 s = s.replace('/*TOOLS_JS*/', (d / 'tools.js').read_text().replace('/*GERADOR_DADOS*/null', gdados).replace('/*PADRAO_JS*/', (d / 'humano_mesh.js').read_text() + '\n' + (d / 'humano3d.js').read_text() + '\n' + (d / 'padrao.js').read_text()))
 s = s.replace('/*WEEK_JS*/', (d / 'week.js').read_text())
-(d / 'index.html').write_text(s)
-print('index.html', len(s) // 1024, 'KB')
+
+import re
+def mobile_css(html):
+    """Regras de celular (@media max-width) repetidas com o prefixo body.app, para a versão app
+    ter o layout de celular também no computador."""
+    css = ''.join(re.findall(r'<style>(.*?)</style>', html, flags=re.S))
+    out = []
+    for m in re.finditer(r'@media\s*\(max-width:\s*(\d+)px\)\s*\{', css):
+        if int(m.group(1)) < 430:
+            continue
+        i, depth = m.end(), 1
+        j = i
+        while depth:
+            if css[j] == '{': depth += 1
+            elif css[j] == '}': depth -= 1
+            j += 1
+        inner = css[i:j - 1]
+        for rule in re.finditer(r'([^{}]+)\{([^{}]*)\}', inner):
+            sels = []
+            for sel in rule.group(1).split(','):
+                sel = sel.strip()
+                if not sel or sel.startswith(('html', ':root')):
+                    continue
+                sels.append('body.app' + sel[4:] if sel.startswith('body') else 'body.app ' + sel)
+            if sels:
+                out.append(','.join(sels) + '{' + rule.group(2) + '}')
+    return '\n'.join(out)
+
+site = s.replace('/*APP_MODE*/false', 'false')
+(d / 'index.html').write_text(site)
+print('index.html', len(site) // 1024, 'KB')
+app = s.replace('/*APP_MODE*/false', 'true').replace('<title>Dan Malta Tools</title>', '<title>Dan Malta Tools · App</title>')
+app = app.replace('/*APP_MOBILE_CSS*/', mobile_css(app))
+(d / 'app.html').write_text(app)
+print('app.html', len(app) // 1024, 'KB')
