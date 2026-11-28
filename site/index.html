@@ -417,8 +417,11 @@ body.app #app-home{display:block;padding-block:.4rem 2rem}
 .app-grid button b{font:700 1rem var(--display)}
 .app-grid button span{font-size:.82rem;color:var(--muted);line-height:1.3}
 .app-home-h{font:700 .78rem var(--display);letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin-top:1.6rem}
-@media (min-width:600px){
-  body.app{max-width:440px;margin:0 auto;border-inline:1px solid var(--line);min-height:100vh}
+html:has(body.app){background:var(--bg)}
+body.app{min-height:100vh}
+/* coluna de celular só no computador (mouse); em celular e tablet o app ocupa a tela toda */
+@media (min-width:600px) and (hover:hover) and (pointer:fine){
+  body.app{max-width:440px;margin:0 auto;border-inline:1px solid var(--line)}
   body.app .app-tabs{left:50%;right:auto;width:440px;transform:translateX(-50%)}
 }
 /*APP_MOBILE_CSS*/
