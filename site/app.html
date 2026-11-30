@@ -433,6 +433,20 @@ footer{padding-bottom:calc(2.5rem + 60px)}
 .pl-rest .chip{background:#0A0A0A;color:var(--accent);border-color:#0A0A0A}
 body.app .pl-rest{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 
+.pl-gs{display:grid;gap:.35rem}
+.pl-gl{font:700 .78rem var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--fg)}
+.pl-rm{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:.7rem .9rem}
+.pl-rm summary{cursor:pointer;font:800 italic 1rem var(--display);text-transform:uppercase}
+.pl-rm summary span{font:500 .82rem var(--body);text-transform:none;color:var(--muted);margin-left:.4rem;font-style:normal}
+.pl-rmg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:.5rem;margin-top:.7rem}
+.pl-rmg label,.pl-refsel{display:grid;gap:.2rem;font-size:.78rem;color:var(--muted)}
+.pl-refsel select{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;color:var(--fg);padding:.5rem}
+.pl-gred{display:grid;gap:.45rem}
+.pl-grow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:.4rem;align-items:end}
+.pl-grow label{display:grid;gap:.2rem;font-size:.72rem;color:var(--muted)}
+.pl-gred>.chip{justify-self:start}
+.pl-pt{display:block;font:500 .82rem var(--body);color:var(--muted);margin-top:.15rem}
+
 
 /* ===== versão app (mesmo código do site, com navegação de aplicativo) ===== */
 .app-top,.app-tabs,#app-home,.app-only{display:none}
@@ -2899,19 +2913,22 @@ const PL_NORM=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCa
 const PL_COLS=[ // ordem importa: o primeiro que casar fica com a coluna
  ['treino',/^(treino|dia|sessao|divisao|ficha|rotina)\b/],
  ['video',/(video|link|url|youtube)/],
- ['obs',/(obs|nota|coment|dica|observ|instru)/],
+ ['pct',/(^%|% ?(do )?1 ?rm|percent|^%rm|^pct)/],
+ ['obs',/(obs|nota|note|coment|dica|observ|instru)/],
  ['metodo',/(metodo|tecnica|estrategia)/],
  ['rpe',/(rpe|rir|pse|esforco|intensidade)/],
  ['cad',/(cadencia|tempo de exec|^tut)/],
  ['desc',/(descanso|interv|pausa|rest|recup)/],
- ['carga',/(carga|peso|^kg|load|kg$)/],
+ ['carga',/(carga|peso|^kg|load|kg$|^weight)/],
+ ['ignorar',/(volume|tonnage|tonelagem|total)/],
  ['reps',/(rep|repeti|reps|^rep)/],
  ['series',/(^series?$|^sets?$|^series|^ser\.?$|^sx|^n.? ?series|series)/],
  ['bloco',/(bloco|grupo|musculo|grupamento|regiao|fase)/],
- ['ex',/(exerc|movimento|atividade|^nome|^exercicio)/]
+ ['ex',/(exerc|movimento|atividade|^nome|^exercicio|^exercise|^lift$)/]
 ];
 const PL_BLOCO_RE=/^(aquecimento|principal|parte|bloco|alongamento|mobilidade|ativacao|core|finalizador|circuito|conjugad|bi-?set|tri-?set|cardio|resfriamento|volta a calma|preparacao|forca|metcon|wod|skill|tecnica)\b/;
-const PL_TREINO_RE=/^(treino|dia|sessao|ficha|rotina)\s*[\w\d]|^(segunda|terca|quarta|quinta|sexta|sabado|domingo)\b|^(seg|ter|qua|qui|sex|sab|dom)\b/;
+const PL_TREINO_RE=/^(treino|dia|sessao|ficha|rotina|day|workout|session)\s*[\w\d]|^(segunda|terca|quarta|quinta|sexta|sabado|domingo)\b|^(seg|ter|qua|qui|sex|sab|dom)\b|^(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/;
+const PL_TOTAL_RE=/^(weekly )?totals?\b|^total\b|^totais\b/;
 const plId=()=>Math.random().toString(36).slice(2,9);
 function plCell(v){if(v==null)return '';if(typeof v==='number')return String(Math.round(v*100)/100).replace('.',',');return String(v).trim()}
 // "3x10", "4 x 8-10", "3×12" → séries e reps
@@ -2922,18 +2939,19 @@ function plRest(s){const t=PL_NORM(s);if(!t)return 0;let m;
   if((m=t.match(/^(\d+(?:[.,]\d+)?)\s*['´’]\s*$/)))return Math.round(parseFloat(m[1].replace(',','.'))*60);
   if((m=t.match(/^(\d+(?:[.,]\d+)?)\s*(min|m\b|minutos?)/)))return Math.round(parseFloat(m[1].replace(',','.'))*60);
   if((m=t.match(/^(\d+)\s*(s|seg|segundos?|")?\b/)))return +m[1];return 0}
+function plPct(v){const t=String(v||'').replace('%','').replace(',','.').trim();if(!t)return '';const n=parseFloat(t);if(isNaN(n))return '';return String(Math.round((n<=1.5?n*100:n)*10)/10).replace('.',',')}
 function plHeaderMap(row){const map={};let hits=0;
   row.forEach((c,i)=>{const n=PL_NORM(c);if(!n||n.length>40)return;for(const [k,re] of PL_COLS){if(re.test(n)&&map[k]==null){map[k]=i;hits++;break}}});
   return {map,hits}}
 // lê uma tabela (linhas x colunas) e devolve treinos
-function plParseRows(rows,sheetName){
+function plParseRows(rows,sheetName,strict){
   rows=rows.map(r=>(r||[]).map(plCell));
   while(rows.length&&rows[rows.length-1].every(c=>!c))rows.pop();
   let hi=-1,best={map:{},hits:0};
   for(let i=0;i<Math.min(rows.length,20);i++){const h=plHeaderMap(rows[i]);if(h.hits>best.hits&&h.map.ex!=null){best=h;hi=i}}
   let map=best.map;
   if(hi<0||best.hits<2){ // sem cabeçalho reconhecível: 1ª coluna com texto é o exercício
-    hi=-1;map={ex:0,series:1,reps:2,carga:3,desc:4,obs:5}}
+    if(strict)return [];hi=-1;map={ex:0,series:1,reps:2,carga:3,desc:4,obs:5}}
   const treinos=[];let cur=null;const get=(r,k)=>map[k]!=null?(r[map[k]]||''):'';
   const novo=nome=>{cur={id:plId(),nome:nome||sheetName||'Treino',itens:[]};treinos.push(cur);return cur};
   const byName={};
@@ -2947,7 +2965,12 @@ function plParseRows(rows,sheetName){
     if(filled.length===1&&(!ex||ex===filled[0])){const t=filled[0],n=PL_NORM(t);
       if(PL_TREINO_RE.test(n)){if(!(cur&&!cur.itens.length&&treinos.length===1&&cur.nome===sheetName))novo(t);else cur.nome=t;continue}
       if(PL_BLOCO_RE.test(n)||/:$/.test(t)||(t===t.toUpperCase()&&/[A-Z]/.test(t))||!ex){(cur||novo()).itens.push({id:plId(),tipo:'titulo',nome:t.replace(/:$/,'')});continue}}
-    if(!ex)continue;
+    if(PL_TOTAL_RE.test(PL_NORM(ex||filled[0])))continue;
+    // linha sem nome logo abaixo de um exercício: outra faixa de séries/carga do mesmo exercício (comum em LPO)
+    if(!ex){const prev=cur&&cur.itens[cur.itens.length-1];
+      if(prev&&prev.tipo==='ex'&&(get(r,'series')||get(r,'reps')||get(r,'carga')||get(r,'pct'))){let se=get(r,'series'),re=get(r,'reps');const sr=plSetsReps(se)||plSetsReps(re);if(sr){se=sr.series;re=sr.reps}
+        prev.grupos.push({series:se,reps:re,carga:get(r,'carga'),pct:plPct(get(r,'pct'))})}
+      continue}
     // coluna Treino/Dia separa os treinos
     const tn=get(r,'treino');
     if(tn){if(!byName[tn]){byName[tn]=novo(tn)}cur=byName[tn]}else if(!cur)novo();
@@ -2955,7 +2978,8 @@ function plParseRows(rows,sheetName){
     if(bl&&cur._bl!==bl){cur._bl=bl;cur.itens.push({id:plId(),tipo:'titulo',nome:bl})}
     let series=get(r,'series'),reps=get(r,'reps');
     const sr=plSetsReps(series)||plSetsReps(reps);if(sr){series=sr.series;reps=reps&&!plSetsReps(reps)?reps:sr.reps}
-    cur.itens.push({id:plId(),tipo:'ex',nome:ex,series,reps,carga:get(r,'carga'),desc:get(r,'desc'),obs:get(r,'obs'),metodo:get(r,'metodo'),rpe:get(r,'rpe'),cad:get(r,'cad'),video:get(r,'video')});
+    const carga=get(r,'carga'),pct=plPct(get(r,'pct'));
+    cur.itens.push({id:plId(),tipo:'ex',nome:ex,grupos:[{series,reps,carga,pct}],series,reps,carga,pct,desc:get(r,'desc'),obs:get(r,'obs'),metodo:get(r,'metodo'),rpe:get(r,'rpe'),cad:get(r,'cad'),video:get(r,'video')});
   }
   treinos.forEach(t=>delete t._bl);
   return treinos.filter(t=>t.itens.some(x=>x.tipo==='ex'));
@@ -2967,16 +2991,40 @@ function plParseText(txt){
   const split=l=>{if(sep==='\t')return l.split('\t');const out=[];let cur='',q=false;for(const ch of l){if(ch==='"'){q=!q;continue}if(ch===sep&&!q){out.push(cur);cur=''}else cur+=ch}out.push(cur);return out};
   return plParseRows(lines.map(split),'Treino');
 }
+// 1RM no topo da planilha ("Snatch 1RM | 75 | kg") e base de exercícios com a referência de cada um
+const plKey=s=>PL_NORM(s).replace(/clean\s*(&|and|e)\s*jerk/g,'c&j').replace(/arremesso/g,'c&j').replace(/arranco/g,'snatch').replace(/\s+/g,' ').trim();
+function plFindRM(rows){const rm={};
+  rows.slice(0,15).forEach(r=>r.forEach((c,i)=>{const m=String(c||'').match(/^(.+?)\s*\(?1\s*rm\)?\s*:?$/i);if(m){const v=parseFloat(String(r[i+1]||'').replace(',','.'));if(v>0)rm[m[1].trim()]=v}}));
+  return rm}
+function plFindRefs(rows){const refs={};let h=-1,ci={};
+  for(let i=0;i<Math.min(rows.length,10);i++){const r=rows[i].map(PL_NORM);const ref=r.findIndex(c=>/1 ?rm ref|^ref(erencia)?$|^base$/.test(c));if(ref>=0){h=i;ci.ref=ref;ci.names=r.map((c,j)=>/^(name|nome|exercise|exercicio)/.test(c)?j:-1).filter(j=>j>=0);break}}
+  if(h<0)return null;const pt=rows[h].map(PL_NORM).findIndex(c=>/nome ?\(?pt|portugu/.test(c));refs._pt={};
+  rows.slice(h+1).forEach(r=>{const ref=String(r[ci.ref]||'').trim();const ptn=pt>=0?String(r[pt]||'').trim():'';ci.names.forEach(j=>{const n=String(r[j]||'').trim();if(n){if(ref&&ref!=='—')refs[plKey(n)]=ref;if(ptn&&plKey(ptn)!==plKey(n))refs._pt[plKey(n)]=ptn}})});
+  return refs}
+// referência pelo nome do exercício quando a planilha não diz
+function plGuessRef(nome,rm){const n=plKey(nome),ks=Object.keys(rm),has=k=>ks.find(x=>plKey(x)===k);
+  if(/snatch/.test(n))return has('snatch');
+  if(/front squat/.test(n))return has('front squat')||has('back squat');
+  if(/squat/.test(n))return has('back squat')||has('agachamento');
+  if(/clean|jerk|c&j|dip & drive|dip and drive/.test(n))return has('c&j')||has('clean');
+  return null}
+function plApplyRefs(treinos,rm,refs){const rmk={};Object.keys(rm).forEach(k=>rmk[plKey(k)]=k);
+  treinos.forEach(t=>t.itens.forEach(it=>{if(it.tipo!=='ex')return;const pt=refs&&refs._pt&&refs._pt[plKey(it.nome)];if(pt)it.pt=pt;let ref=refs&&refs[plKey(it.nome)];
+    ref=ref&&rmk[plKey(ref)]||plGuessRef(it.nome,rm);if(ref&&(it.grupos||[]).some(g=>g.pct))it.ref=ref}))}
 async function plParseFile(file){
-  const name=file.name.replace(/\.[^.]+$/,'');
+  const name=file.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').replace(/\s*\(?(copy|c[oó]pia)\)?$/i,'').trim();
   if(/\.(csv|tsv|txt)$/i.test(file.name)){return {nome:name,treinos:plParseText(await file.text())}}
   await loadXlsx();
   const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
-  let treinos=[];
-  wb.SheetNames.forEach(sn=>{const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:false,defval:''});const ts=plParseRows(rows,sn);
-    // aba com um treino só: usa o nome da aba
+  const sheets=wb.SheetNames.map(sn=>({sn,rows:XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:false,defval:''}).map(r=>r.map(plCell))}));
+  let treinos=[],rm={},refs=null;
+  sheets.forEach(({sn,rows})=>{Object.assign(rm,plFindRM(rows));refs=refs||plFindRefs(rows);
+    const ts=plParseRows(rows,sn,true);
     if(ts.length===1&&!PL_TREINO_RE.test(PL_NORM(ts[0].nome)))ts[0].nome=sn;treinos=treinos.concat(ts)});
-  return {nome:name,treinos};
+  // nenhuma aba com cabeçalho reconhecível: lê a primeira do jeito simples
+  if(!treinos.length&&sheets.length){const ts=plParseRows(sheets[0].rows,sheets[0].sn,false);if(ts.length===1)ts[0].nome=sheets[0].sn;treinos=ts}
+  if(Object.keys(rm).length)plApplyRefs(treinos,rm,refs);
+  return {nome:name,treinos,rm:Object.keys(rm).length?rm:null};
 }
 
 /* ---------- armazenamento: aparelho + área privada da conta ---------- */
@@ -3001,7 +3049,16 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
   const last=(tid,iid)=>{const L=(P().log||[]).filter(l=>l.treino===tid&&l.sets&&l.sets[iid]);return L.length?L[L.length-1]:null};
   function lastTxt(tid,iid){const l=last(tid,iid);if(!l)return '';const s=l.sets[iid].filter(x=>x.ok);if(!s.length)return '';
     const kgs=s.map(x=>x.kg).filter(Boolean);return `Última vez (${new Date(l.data).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}): ${s.length} série${s.length>1?'s':''}${kgs.length?' · '+[...new Set(kgs)].join(' / ')+' kg':''}`}
-  const nSeries=it=>{const n=parseInt(String(it.series).match(/\d+/)?.[0]||'0',10);return Math.max(1,Math.min(12,n||1))};
+  const nInt=v=>parseInt(String(v||'').match(/\d+/)?.[0]||'0',10);
+  const repsN=r=>String(r||'').split('+').reduce((a,x)=>a+nInt(x),0); // "2+2" = 4 reps
+  const grupos=it=>{if(!it.grupos||!it.grupos.length)it.grupos=[{series:it.series||'',reps:it.reps||'',carga:it.carga||'',pct:it.pct||''}];return it.grupos};
+  const nSeries=it=>Math.max(1,Math.min(30,grupos(it).reduce((a,g)=>a+(nInt(g.series)||1),0)));
+  const plano=it=>grupos(it).flatMap((g,gi)=>Array.from({length:Math.max(1,Math.min(12,nInt(g.series)||1))},()=>({gi,kg:kgOf(g.carga)})));
+  const num=v=>parseFloat(String(v||'').replace(',','.'))||0;
+  const gLabel=g=>[g.series&&g.reps?`${g.series} × ${g.reps}`:g.series?g.series+' séries':g.reps?g.reps+' reps':'',g.pct?g.pct+'%':'',g.carga?g.carga+(/\d$/.test(g.carga)?' kg':''):''].filter(Boolean).join(' · ');
+  // 1RM: recalcula as cargas que estão em % (arredonda para 1 kg)
+  function recalc(){const rm=P().rm||{};P().treinos.forEach(t=>t.itens.forEach(it=>{if(it.tipo!=='ex'||!it.ref||!rm[it.ref])return;
+    grupos(it).forEach(g=>{const pc=num(g.pct);if(pc)g.carga=String(Math.round(pc/100*rm[it.ref]))})}))}
   const kgOf=s=>String(s||'').match(/\d+(?:[.,]\d+)?/)?.[0]?.replace('.',',')||'';
   // ---- tela vazia: anexar ----
   function renderEmpty(msg){
@@ -3026,7 +3083,7 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
   }
   function accept(r){
     if(!r.treinos.length){byId('pl-msg').textContent='Não encontrei exercícios. Confira se existe uma coluna "Exercício" (ou se a primeira coluna tem os nomes dos exercícios).';return}
-    PL.d={nome:r.nome,treinos:r.treinos,log:(PL.d&&PL.d.log)||[],criado:new Date().toISOString()};ti=0;sess={};touch();render();
+    PL.d={nome:r.nome,treinos:r.treinos,rm:r.rm||null,log:(PL.d&&PL.d.log)||[],criado:new Date().toISOString()};ti=0;sess={};touch();render();
   }
   // ---- treino ----
   function render(){
@@ -3034,12 +3091,15 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
     const ts=P().treinos;ti=Math.min(ti,ts.length-1);const t=ts[ti];
     const nEx=t.itens.filter(x=>x.tipo==='ex').length,s=sess[t.id]||{};
     const doneSets=Object.values(s).reduce((a,v)=>a+v.filter(x=>x.ok).length,0),totSets=t.itens.filter(x=>x.tipo==='ex').reduce((a,x)=>a+nSeries(x),0);
+    let vol=0,ton=0;t.itens.forEach(it=>{if(it.tipo!=='ex')return;grupos(it).forEach(g=>{const r=(nInt(g.series)||1)*repsN(g.reps);vol+=r;ton+=r*num(g.carga)})});
+    const rm=P().rm,rmBox=rm&&Object.keys(rm).length?`<details class="pl-rm"${edit?' open':''}><summary>Seus 1RM <span>as cargas em % se recalculam</span></summary><div class="pl-rmg">${Object.entries(rm).map(([k,v])=>`<label><span>${esc(k)}</span><input inputmode="decimal" data-rm="${esc(k)}" value="${esc(String(v).replace('.',','))}"></label>`).join('')}</div></details>`:'';
     root.innerHTML=`<div class="pl-top"><div><p class="eyebrow">Minha planilha</p><h4 class="pl-name">${esc(P().nome)}</h4></div>
        <div class="pl-acts"><button class="chip" type="button" id="pl-edit" aria-pressed="${edit}">${edit?'Concluir edição':'Editar'}</button><button class="chip" type="button" id="pl-more" aria-haspopup="true">Mais</button></div></div>
       <div class="pl-menu" id="pl-menu" hidden><button type="button" data-m="nova">Anexar outra planilha</button><button type="button" data-m="baixar">Baixar como planilha</button><button type="button" data-m="hist">Histórico de treinos</button><button type="button" data-m="apagar">Remover planilha</button></div>
+      ${rmBox}
       <div class="pl-tabs" role="tablist">${ts.map((x,i)=>`<button type="button" role="tab" class="chip" data-ti="${i}" aria-pressed="${i===ti}">${esc(x.nome)}</button>`).join('')}${edit?'<button type="button" class="chip" id="pl-addt">+ Treino</button>':''}</div>
       ${edit?`<div class="pl-tname"><input id="pl-tn" value="${esc(t.nome)}" aria-label="Nome do treino">${ts.length>1?'<button class="chip" type="button" id="pl-delt">Excluir treino</button>':''}</div>`:''}
-      <div class="pl-prog"><span>${nEx} exercício${nEx!==1?'s':''} · ${doneSets}/${totSets} séries feitas</span><div class="track"><i style="width:${totSets?Math.round(doneSets/totSets*100):0}%"></i></div></div>
+      <div class="pl-prog"><span>${nEx} exercício${nEx!==1?'s':''} · ${doneSets}/${totSets} séries feitas${vol?` · volume ${vol} reps`:''}${ton?` · ${Math.round(ton).toLocaleString('pt-BR')} kg`:''}</span><div class="track"><i style="width:${totSets?Math.round(doneSets/totSets*100):0}%"></i></div></div>
       <div class="pl-list">${t.itens.map((it,i)=>it.tipo==='titulo'?titulo(it,i):card(t,it,i)).join('')}</div>
       ${edit?`<div class="pl-add"><button class="btn ghost" type="button" id="pl-addex">+ Exercício</button><button class="btn ghost" type="button" id="pl-addti">+ Título de bloco</button></div>`:
         `<button class="btn" type="button" id="pl-fim" ${doneSets?'':'disabled'}>Concluir treino</button><p class="hint">${esc(PL.where())}</p>`}
@@ -3048,39 +3108,56 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
   }
   const titulo=(it,i)=>edit?`<div class="pl-ti"><input data-f="nome" data-i="${i}" value="${esc(it.nome)}" aria-label="Título do bloco">${ctl(i)}</div>`:`<p class="pl-ti">${esc(it.nome)}</p>`;
   const ctl=i=>`<span class="pl-ctl"><button type="button" class="chip" data-up="${i}" aria-label="Subir">↑</button><button type="button" class="chip" data-dn="${i}" aria-label="Descer">↓</button><button type="button" class="chip" data-del="${i}" aria-label="Excluir">✕</button></span>`;
-  const F=[['series','Séries'],['reps','Reps'],['carga','Carga'],['desc','Descanso'],['metodo','Método'],['rpe','RPE/RIR'],['cad','Cadência'],['obs','Observação'],['video','Link do vídeo']];
+  const F=[['desc','Descanso'],['metodo','Método'],['rpe','RPE/RIR'],['cad','Cadência'],['obs','Observação'],['video','Link do vídeo']];
   function card(t,it,i){
-    if(edit)return `<div class="pl-card ed"><div class="pl-ch"><input class="pl-en" data-f="nome" data-i="${i}" value="${esc(it.nome)}" aria-label="Exercício">${ctl(i)}</div>
-      <div class="pl-eg">${F.map(([k,l])=>`<label><span>${l}</span><input data-f="${k}" data-i="${i}" value="${esc(it[k]||'')}"></label>`).join('')}</div></div>`;
-    const n=nSeries(it),st=((sess[t.id]||{})[it.id])||Array.from({length:n},()=>({ok:false,kg:kgOf(it.carga)}));
-    const chips=[it.series&&it.reps?`${esc(it.series)} × ${esc(it.reps)}`:it.series?esc(it.series)+' séries':it.reps?esc(it.reps)+' reps':'',it.carga?esc(it.carga)+(/\d$/.test(it.carga)?' kg':''):'',it.desc?'⏱ '+esc(it.desc):'',it.metodo?esc(it.metodo):'',it.rpe?'RPE/RIR '+esc(it.rpe):'',it.cad?'Cadência '+esc(it.cad):''].filter(Boolean);
+    const gs=grupos(it);
+    if(edit){const refs=Object.keys(P().rm||{});
+      return `<div class="pl-card ed"><div class="pl-ch"><input class="pl-en" data-f="nome" data-i="${i}" value="${esc(it.nome)}" aria-label="Exercício">${ctl(i)}</div>
+      <div class="pl-gred">${gs.map((g,gi)=>`<div class="pl-grow">${[['series','Séries'],['reps','Reps'],['pct','% 1RM'],['carga','Carga']].map(([k,l])=>`<label><span>${l}</span><input data-g="${i}:${gi}:${k}" value="${esc(g[k]||'')}"></label>`).join('')}${gs.length>1?`<button type="button" class="chip" data-gdel="${i}:${gi}" aria-label="Excluir faixa">✕</button>`:''}</div>`).join('')}
+        <button type="button" class="chip" data-gadd="${i}">+ Faixa de carga</button></div>
+      ${refs.length?`<label class="pl-refsel"><span>% calculado sobre</span><select data-f="ref" data-i="${i}"><option value="">—</option>${refs.map(r=>`<option${it.ref===r?' selected':''}>${esc(r)}</option>`).join('')}</select></label>`:''}
+      <div class="pl-eg">${F.map(([k,l])=>`<label><span>${l}</span><input data-f="${k}" data-i="${i}" value="${esc(it[k]||'')}"></label>`).join('')}</div></div>`}
+    const pl=plano(it),st=((sess[t.id]||{})[it.id])||pl.map(x=>({ok:false,kg:x.kg}));
+    const extra=[it.desc?'⏱ '+esc(it.desc):'',it.metodo?esc(it.metodo):'',it.rpe?'RPE/RIR '+esc(it.rpe):'',it.cad?'Cadência '+esc(it.cad):'',it.ref?'% de '+esc(it.ref):''].filter(Boolean);
     const vid=/^https:\/\//i.test(it.video||'')?`<a class="chip" href="${esc(it.video)}" target="_blank" rel="noopener">Ver vídeo</a>`:'';
-    const lt=lastTxt(t.id,it.id);
-    return `<div class="pl-card${st.every(x=>x.ok)?' done':''}"><div class="pl-ch"><b>${esc(it.nome)}</b>${vid}</div>
-      ${chips.length?`<div class="pl-tags">${chips.map(c=>`<span>${c}</span>`).join('')}</div>`:''}
+    const lt=lastTxt(t.id,it.id);let j=0;
+    const setBtn=(x,k)=>`<div class="pl-set${x.ok?' ok':''}"><button type="button" class="pl-chk" data-set="${i}:${k}" aria-pressed="${x.ok}" aria-label="Série ${k+1}">${x.ok?'✓':k+1}</button><input inputmode="decimal" data-kg="${i}:${k}" value="${esc(x.kg)}" placeholder="kg" aria-label="Carga da série ${k+1}"></div>`;
+    const blocos=gs.map((g,gi)=>{const idx=pl.map((p,k)=>p.gi===gi?k:-1).filter(k=>k>=0);
+      return `<div class="pl-gs">${gs.length>1||g.pct?`<span class="pl-gl">${esc(gLabel(g))}</span>`:''}<div class="pl-sets">${idx.map(k=>setBtn(st[k]||{ok:false,kg:pl[k].kg},k)).join('')}</div></div>`}).join('');
+    const tags=gs.length===1&&!gs[0].pct?[gLabel(gs[0])].filter(Boolean).map(esc).concat(extra):extra;
+    return `<div class="pl-card${st.every(x=>x.ok)?' done':''}"><div class="pl-ch"><b>${esc(it.nome)}${it.pt?`<small class="pl-pt">${esc(it.pt)}</small>`:''}</b>${vid}</div>
+      ${tags.length?`<div class="pl-tags">${tags.map(c=>`<span>${c}</span>`).join('')}</div>`:''}
       ${it.obs?`<p class="pl-obs">${esc(it.obs)}</p>`:''}
-      <div class="pl-sets">${st.map((x,j)=>`<div class="pl-set${x.ok?' ok':''}"><button type="button" class="pl-chk" data-set="${i}:${j}" aria-pressed="${x.ok}" aria-label="Série ${j+1}">${x.ok?'✓':j+1}</button><input inputmode="decimal" data-kg="${i}:${j}" value="${esc(x.kg)}" placeholder="kg" aria-label="Carga da série ${j+1}"></div>`).join('')}</div>
+      ${blocos}
       ${lt?`<p class="hint" style="margin:0">${esc(lt)}</p>`:''}</div>`;
   }
   function bind(t){
     root.querySelectorAll('[data-ti]').forEach(b=>b.onclick=()=>{ti=+b.dataset.ti;render()});
     byId('pl-edit').onclick=()=>{edit=!edit;render()};
     byId('pl-more').onclick=()=>{byId('pl-menu').hidden=!byId('pl-menu').hidden};
+    root.querySelectorAll('[data-rm]').forEach(inp=>inp.onchange=()=>{const v=num(inp.value);if(v>0){P().rm[inp.dataset.rm]=v;recalc();
+      // cargas das séries ainda não feitas acompanham o novo 1RM
+      Object.keys(sess).forEach(tid=>{const tt=P().treinos.find(x=>x.id===tid);if(!tt)return;Object.keys(sess[tid]).forEach(iid=>{const it=tt.itens.find(x=>x.id===iid);if(!it)return;const pl=plano(it);sess[tid][iid].forEach((x,k)=>{if(!x.ok&&pl[k])x.kg=pl[k].kg})})});
+      touch();render();const d=root.querySelector('.pl-rm');if(d)d.open=true}});
     root.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>menu(b.dataset.m));
     if(edit){
-      root.querySelectorAll('input[data-f]').forEach(inp=>inp.onchange=()=>{t.itens[+inp.dataset.i][inp.dataset.f]=inp.value.trim();touch()});
+      root.querySelectorAll('input[data-f],select[data-f]').forEach(inp=>inp.onchange=()=>{const it=t.itens[+inp.dataset.i];it[inp.dataset.f]=inp.value.trim();if(inp.dataset.f==='ref'){recalc();render()}touch()});
+      root.querySelectorAll('[data-g]').forEach(inp=>inp.onchange=()=>{const [i,gi,k]=inp.dataset.g.split(':');const it=t.itens[+i];const g=grupos(it)[+gi];g[k]=k==='pct'?plPct(inp.value):inp.value.trim();
+        if(k==='pct'&&it.ref){recalc();render()}if(+gi===0){it[k]=g[k]}touch()});
+      root.querySelectorAll('[data-gadd]').forEach(b=>b.onclick=()=>{const it=t.itens[+b.dataset.gadd];const gs=grupos(it);gs.push({...gs[gs.length-1]});touch();render()});
+      root.querySelectorAll('[data-gdel]').forEach(b=>b.onclick=()=>{const [i,gi]=b.dataset.gdel.split(':').map(Number);grupos(t.itens[i]).splice(gi,1);touch();render()});
       byId('pl-tn').onchange=e=>{t.nome=e.target.value.trim()||t.nome;touch();render()};
       const mv=(i,d)=>{const j=i+d;if(j<0||j>=t.itens.length)return;[t.itens[i],t.itens[j]]=[t.itens[j],t.itens[i]];touch();render()};
       root.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>mv(+b.dataset.up,-1));
       root.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>mv(+b.dataset.dn,1));
       root.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(confirm('Excluir este item?')){t.itens.splice(+b.dataset.del,1);touch();render()}});
-      byId('pl-addex').onclick=()=>{t.itens.push({id:plId(),tipo:'ex',nome:'Novo exercício',series:'3',reps:'10',carga:'',desc:'60s'});touch();render()};
+      byId('pl-addex').onclick=()=>{t.itens.push({id:plId(),tipo:'ex',nome:'Novo exercício',series:'3',reps:'10',carga:'',desc:'60s',grupos:[{series:'3',reps:'10',carga:'',pct:''}]});touch();render()};
       byId('pl-addti').onclick=()=>{t.itens.push({id:plId(),tipo:'titulo',nome:'Novo bloco'});touch();render()};
       byId('pl-addt').onclick=()=>{P().treinos.push({id:plId(),nome:'Treino '+String.fromCharCode(65+P().treinos.length),itens:[]});ti=P().treinos.length-1;touch();render()};
       const dt=byId('pl-delt');if(dt)dt.onclick=()=>{if(confirm('Excluir o treino "'+t.nome+'"?')){P().treinos.splice(ti,1);ti=0;touch();render()}};
       return}
     const S=()=>{sess[t.id]=sess[t.id]||{};return sess[t.id]};
-    const ensure=(i)=>{const it=t.itens[i];const s=S();if(!s[it.id])s[it.id]=Array.from({length:nSeries(it)},()=>({ok:false,kg:kgOf(it.carga)}));return s[it.id]};
+    const ensure=(i)=>{const it=t.itens[i];const s=S();if(!s[it.id])s[it.id]=plano(it).map(x=>({ok:false,kg:x.kg}));return s[it.id]};
     root.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{const [i,j]=b.dataset.set.split(':').map(Number);const st=ensure(i);st[j].ok=!st[j].ok;
       if(st[j].ok){const r=plRest(t.itens[i].desc);if(r)rest(r)}render()});
     root.querySelectorAll('[data-kg]').forEach(inp=>inp.onchange=()=>{const [i,j]=inp.dataset.kg.split(':').map(Number);ensure(i)[j].kg=inp.value.trim()});
@@ -3108,27 +3185,29 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
       ${L.length?`<div class="table-wrap"><table class="splits"><thead><tr><th>Data</th><th>Treino</th><th>Séries</th></tr></thead><tbody>${L.map(l=>`<tr><td>${new Date(l.data).toLocaleDateString('pt-BR')}</td><td>${esc(l.nome)}</td><td class="num">${Object.values(l.sets||{}).reduce((a,v)=>a+v.filter(x=>x.ok).length,0)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">Nenhum treino concluído ainda.</p>'}`;
     byId('pl-back').onclick=render}
   // ---- exportar ----
-  const ROWHEAD=['Treino','Exercício','Séries','Repetições','Carga','Descanso','Método','RPE/RIR','Cadência','Observações','Vídeo'];
+  const ROWHEAD=['Treino','Exercício','Séries','Repetições','% 1RM','Carga','Descanso','Método','RPE/RIR','Cadência','Observações','Vídeo'];
   async function saveFile(name,blob){let dl=null;try{dl=window.claude?.use?await claude.use('downloads'):null}catch(e){}
     if(dl){try{await dl.save({filename:name,data:blob});return}catch(e){}}
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
-  async function toXlsx(rows,name){await loadXlsx();const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=rows[0].map((h,i)=>({wch:i===1?28:i===9?32:12}));
+  async function toXlsx(rows,name){await loadXlsx();const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=ROWHEAD.map((h,i)=>({wch:i===1?28:i===10?32:12}));
     const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Treinos');
     const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});return new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
-  async function baixar(){const rows=[ROWHEAD];P().treinos.forEach(t=>{let bl='';t.itens.forEach(it=>{if(it.tipo==='titulo'){rows.push([t.nome,it.nome]);return}
-      rows.push([t.nome,it.nome,it.series,it.reps,it.carga,it.desc,it.metodo,it.rpe,it.cad,it.obs,it.video])})});
+  async function baixar(){const rows=[];const rm=P().rm||{};
+    if(Object.keys(rm).length){rows.push(Object.entries(rm).flatMap(([k,v])=>[k+' 1RM',v]));rows.push([])}
+    rows.push(ROWHEAD);P().treinos.forEach(t=>{t.itens.forEach(it=>{if(it.tipo==='titulo'){rows.push([t.nome,it.nome]);return}
+      grupos(it).forEach((g,gi)=>rows.push(gi?[t.nome,'',g.series,g.reps,g.pct,g.carga]:[t.nome,it.nome,g.series,g.reps,g.pct,g.carga,it.desc,it.metodo,it.rpe,it.cad,it.obs,it.video]))})});
     try{await saveFile((P().nome||'treino').replace(/[^\w\- ]+/g,'')+'.xlsx',await toXlsx(rows))}catch(e){alert('Não foi possível gerar o arquivo agora.')}}
   async function baixarModelo(){const rows=[ROWHEAD,
-      ['Treino A','Agachamento livre','4','8-10','60','90s','','RIR 2','3-0-1','Desça até abaixo do paralelo',''],
-      ['Treino A','Leg press','3','12','140','60s','Drop-set na última','','','',''],
-      ['Treino A','Cadeira extensora','3','15','40','45s','','RPE 8','','',''],
-      ['Treino B','Supino reto','4','6-8','70','2 min','','RIR 1','','',''],
-      ['Treino B','Remada curvada','4','10','50','90s','','','','Coluna neutra',''],
-      ['Treino B','Desenvolvimento com halteres','3','12','16','60s','Bi-set com elevação lateral','','','','']];
+      ['Treino A','Agachamento livre','4','8-10','','60','90s','','RIR 2','3-0-1','Desça até abaixo do paralelo',''],
+      ['Treino A','Leg press','3','12','','140','60s','Drop-set na última','','','',''],
+      ['Treino A','Cadeira extensora','3','15','','40','45s','','RPE 8','','',''],
+      ['Treino B','Supino reto','4','6-8','','70','2 min','','RIR 1','','',''],
+      ['Treino B','Remada curvada','4','10','','50','90s','','','','Coluna neutra',''],
+      ['Treino B','Desenvolvimento com halteres','3','12','','16','60s','Bi-set com elevação lateral','','','','']];
     try{await saveFile('modelo-planilha-dan-malta-tools.xlsx',await toXlsx(rows))}catch(e){alert('Não foi possível gerar o modelo agora.')}}
   render();
  }};
-window.DMplParse={plParseRows,plParseText,plRest,plSetsReps};
+window.DMplParse={plParseRows,plParseText,plRest,plSetsReps,plParseFile};
 
 
 /* ================= início ================= */
