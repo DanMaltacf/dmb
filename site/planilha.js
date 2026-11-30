@@ -5,7 +5,10 @@
    treino, uma coluna "Treino/Dia" ou linhas de título como "Treino A"). Tudo fica salvo na conta
    da pessoa (área privada) e no aparelho. */
 const XLSX_URL='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
-let xlsxP=null;
+let xlsxP=null,pdfP=null;
+const PDF_URL='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',PDFW_URL='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+// o worker do pdf.js roda na própria página (script carregado antes), sem depender de Worker de outro domínio
+const loadPdf=()=>{if(!pdfP)pdfP=(window.pdfjsLib?Promise.resolve():loadScript(PDF_URL)).then(()=>window.pdfjsWorker?null:loadScript(PDFW_URL)).then(()=>{pdfjsLib.GlobalWorkerOptions.workerSrc=PDFW_URL});return pdfP};
 const loadXlsx=()=>{if(!xlsxP)xlsxP=window.XLSX?Promise.resolve():loadScript(XLSX_URL);return xlsxP};
 const PL_NORM=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
 const PL_COLS=[ // ordem importa: o primeiro que casar fica com a coluna
@@ -91,8 +94,9 @@ function plParseText(txt){
 }
 // 1RM no topo da planilha ("Snatch 1RM | 75 | kg") e base de exercícios com a referência de cada um
 const plKey=s=>PL_NORM(s).replace(/clean\s*(&|and|e)\s*jerk/g,'c&j').replace(/arremesso/g,'c&j').replace(/arranco/g,'snatch').replace(/\s+/g,' ').trim();
-function plFindRM(rows){const rm={};
-  rows.slice(0,15).forEach(r=>r.forEach((c,i)=>{const m=String(c||'').match(/^(.+?)\s*\(?1\s*rm\)?\s*:?$/i);if(m){const v=parseFloat(String(r[i+1]||'').replace(',','.'));if(v>0)rm[m[1].trim()]=v}}));
+function plFindRM(rows,all){const rm={};
+  (all?rows:rows.slice(0,15)).forEach(r=>{r.forEach((c,i)=>{const m=String(c||'').match(/^(.+?)\s*\(?1\s*rm\)?\s*:?$/i);if(m){const v=parseFloat(String(r[i+1]||'').replace(',','.'));if(v>0)rm[m[1].trim()]=v}});
+    const txt=r.join('  ');for(const m of txt.matchAll(/([A-Za-zÀ-ú&][A-Za-zÀ-ú &/]*?)\s*\(?1\s*RM\)?\s*:?\s*(\d+(?:[.,]\d+)?)/gi)){const k=m[1].trim().replace(/^(kg|lbs?)\s+/i,'');const v=parseFloat(m[2].replace(',','.'));if(k&&v>0&&rm[k]==null)rm[k]=v}});
   return rm}
 function plFindRefs(rows){const refs={};let h=-1,ci={};
   for(let i=0;i<Math.min(rows.length,10);i++){const r=rows[i].map(PL_NORM);const ref=r.findIndex(c=>/1 ?rm ref|^ref(erencia)?$|^base$/.test(c));if(ref>=0){h=i;ci.ref=ref;ci.names=r.map((c,j)=>/^(name|nome|exercise|exercicio)/.test(c)?j:-1).filter(j=>j>=0);break}}
@@ -102,16 +106,101 @@ function plFindRefs(rows){const refs={};let h=-1,ci={};
 // referência pelo nome do exercício quando a planilha não diz
 function plGuessRef(nome,rm){const n=plKey(nome),ks=Object.keys(rm),has=k=>ks.find(x=>plKey(x)===k);
   if(/snatch/.test(n))return has('snatch');
-  if(/front squat/.test(n))return has('front squat')||has('back squat');
+  if(/front squat/.test(n))return has('front squat');
   if(/squat/.test(n))return has('back squat')||has('agachamento');
   if(/clean|jerk|c&j|dip & drive|dip and drive/.test(n))return has('c&j')||has('clean');
   return null}
 function plApplyRefs(treinos,rm,refs){const rmk={};Object.keys(rm).forEach(k=>rmk[plKey(k)]=k);
   treinos.forEach(t=>t.itens.forEach(it=>{if(it.tipo!=='ex')return;const pt=refs&&refs._pt&&refs._pt[plKey(it.nome)];if(pt)it.pt=pt;let ref=refs&&refs[plKey(it.nome)];
-    ref=ref&&rmk[plKey(ref)]||plGuessRef(it.nome,rm);if(ref&&(it.grupos||[]).some(g=>g.pct))it.ref=ref}))}
+    ref=ref&&rmk[plKey(ref)]||plGuessRef(it.nome,rm);if(!ref||!(it.grupos||[]).some(g=>g.pct))return;
+    // só liga ao 1RM se as cargas da planilha baterem com o % (evita recalcular errado depois)
+    const ok=it.grupos.every(g=>{const pc=parseFloat(String(g.pct).replace(',','.')),kg=parseFloat(String(g.carga||'').replace(',','.'));if(!pc||!kg)return true;const calc=pc/100*rm[ref];return Math.abs(calc-kg)<=Math.max(1.5,kg*.03)});
+    if(ok)it.ref=ref}))}
+
+/* ---------- PDF ---------- */
+// texto do PDF em linhas e colunas, pela posição de cada trecho na página
+async function plPdfRows(buf){
+  await loadPdf();
+  const doc=await pdfjsLib.getDocument({data:buf,isEvalSupported:false}).promise;const rows=[];let chars=0;
+  for(let pn=1;pn<=Math.min(doc.numPages,40);pn++){const pg=await doc.getPage(pn);const tc=await pg.getTextContent();
+    const its=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width||0,h:Math.abs(i.transform[3])||10}));
+    chars+=its.reduce((a,i)=>a+i.s.trim().length,0);
+    its.sort((a,b)=>b.y-a.y||a.x-b.x);
+    const lines=[];its.forEach(i=>{const L=lines.find(l=>Math.abs(l.y-i.y)<=Math.max(2.5,i.h*.35));if(L)L.it.push(i);else lines.push({y:i.y,it:[i]})});
+    lines.sort((a,b)=>b.y-a.y).forEach(l=>{l.it.sort((a,b)=>a.x-b.x);const cells=[];let cur=null;
+      l.it.forEach(i=>{const gap=cur?i.x-(cur.x+cur.w):1e9,cw=i.w/Math.max(1,i.s.length)||5;
+        const dig=cur&&(/\d$/.test(cur.s.trim())||/^\d/.test(i.s.trim()));
+        const cont=cur&&(/^[a-zà-ú.,;:)\]\-–]/.test(i.s)||/[\s\-–(]$/.test(cur.s));
+        if(cur&&cont&&!dig&&gap>-.5&&gap<Math.max(cw*.6,1.2)){cur.s+=(gap>cw*.25&&!/\s$/.test(cur.s)?' ':'')+i.s;cur.w=i.x+i.w-cur.x}else{cur={s:i.s,x:i.x,w:i.w};cells.push(cur)}});
+      rows.push({cells:cells.map(c=>c.s.trim()),xs:cells.map(c=>c.x),page:pn,y:l.y,h:Math.max(...l.it.map(i=>i.h))})});
+    rows.push({cells:[],xs:[]}); // linha em branco entre páginas
+  }
+  return {rows,chars};
+}
+// alinha as células às colunas do cabeçalho (PDF não tem colunas de verdade, só posições)
+function plPdfTable(rows){
+  let hi=-1;for(let i=0;i<rows.length;i++){const h=plHeaderMap(rows[i].cells);if(h.hits>=2&&h.map.ex!=null){hi=i;break}}
+  if(hi<0)return null;
+  let hx=rows[hi].xs,map=plHeaderMap(rows[hi].cells).map;const R=[];
+  const col=x=>{let j=0;hx.forEach((v,k)=>{if(x>=v-6)j=k});return j};
+  // páginas seguintes só contam se continuarem a mesma tabela (colunas nas mesmas posições)
+  const okPage={};const pages=[...new Set(rows.map(r=>r.page).filter(Boolean))];
+  pages.forEach(pg=>{const rs=rows.filter(r=>r.page===pg&&r.cells.length);if(!rs.length)return;
+    if(rs.some(r=>{const h=plHeaderMap(r.cells);return h.hits>=2&&h.map.ex!=null})){okPage[pg]=true;return}
+    const good=rs.filter(r=>r.cells.length>=2&&new Set(r.xs.map(col)).size>=2&&r.xs[0]<hx[Math.min(1,hx.length-1)]-6).length;okPage[pg]=good/rs.length>=.4});
+  let fim=false;
+  rows.forEach((r,i)=>{if(fim)return;if(i<hi||!r.cells.length){R.push({arr:r.cells,raw:1});return}
+    if(r.page&&!okPage[r.page]){fim=true;return}
+    if(PL_TOTAL_RE.test(PL_NORM(r.cells[0]))){fim=true;return}
+    const hh=plHeaderMap(r.cells);if(hh.hits>=2&&hh.map.ex!=null){hx=r.xs;map=hh.map;R.push({arr:r.cells,raw:1});return}
+    if(r.cells.length===1&&(PL_TREINO_RE.test(PL_NORM(r.cells[0]))||PL_BLOCO_RE.test(PL_NORM(r.cells[0])))){R.push({arr:r.cells,raw:1});return}
+    const arr=new Array(hx.length).fill('');
+    r.cells.forEach((c,k)=>{const j=col(r.xs[k]);arr[j]=arr[j]?arr[j]+' '+c:c});
+    const numCols=['series','reps','carga','pct'].map(k=>map[k]).filter(j=>j!=null);
+    R.push({arr,y:r.y,h:r.h,page:r.page,num:numCols.some(j=>arr[j])})});
+  // texto que quebrou em mais de uma linha dentro da célula: junta à linha da tabela mais próxima
+  R.forEach((r,i)=>{if(r.raw||r.num||r.gone)return;let best=null,bd=1e9;
+    for(const d of [-2,-1,1,2]){const o=R[i+d];if(!o||o.raw||!o.num||o.page!==r.page)continue;const dy=Math.abs(o.y-r.y);if(dy<bd){bd=dy;best={o,above:d>0}}}
+    if(best&&bd<Math.max(1.7*r.h,14)){r.arr.forEach((c,j)=>{if(!c)return;const cur=best.o.arr[j]||'';best.o.arr[j]=best.above?(c+' '+cur).trim():(cur+' '+c).trim()});r.gone=true}});
+  return R.filter(r=>!r.gone).map(r=>r.arr);
+}
+// treino escrito em texto corrido: "Agachamento 4x10 60kg 90s", "Supino - 3 séries de 12", "TREINO A"
+function plParseLines(lines,nome){
+  const treinos=[];let cur=null;const novo=n=>{cur={id:plId(),nome:n||nome||'Treino',itens:[]};treinos.push(cur);return cur};
+  const limpa=t=>t.replace(/^\s*(\d{1,2}[.)]\s+|[•\-–*·▪►]\s*)/,'').trim();
+  for(const raw of lines){const t=String(raw||'').replace(/\s+/g,' ').trim();if(!t)continue;const n=PL_NORM(t);
+    let m=t.match(/^(.*?)[\s:–\-|]+(\d{1,2})\s*[x×X]\s*(\d+(?:[\-–+]\d+|\s+a\s+\d+)?(?:\s*(?:reps?|repeti\w*))?|m[aá]x\w*|falha)(.*)$/)
+       ||t.match(/^(.*?)[\s:–\-|]+(\d{1,2})\s*s[ée]ries?\s*(?:de|x|com)?\s*(\d+(?:[\-–]\d+|\s+a\s+\d+)?)\s*(?:reps?|repeti\w*)?(.*)$/i);
+    if(m&&limpa(m[1]).length>1){const resto=m[4]||'';
+      const carga=(resto.match(/(\d+(?:[.,]\d+)?)\s*kg/i)||[])[1]||'',pct=(resto.match(/(\d+(?:[.,]\d+)?)\s*%/)||[])[1]||'';
+      const desc=(resto.match(/(?:desc\w*|interv\w*|pausa|rest)\s*:?\s*(\d+\s*(?:[:'´]\s*\d+|s|seg\w*|min\w*|")?)/i)||resto.match(/\b(\d+\s*(?:s|seg|segundos|min|minutos|")|\d+\s*[:'´]\s*\d{2})\b/i)||[])[1]||'';
+      const rpe=(resto.match(/\b(R[PI][ER]\s*\d+(?:[.,]\d)?)/i)||[])[1]||'';
+      const obs=resto.replace(/(\d+(?:[.,]\d+)?)\s*kg/i,'').replace(/(\d+(?:[.,]\d+)?)\s*%/,'').replace(desc,'').replace(rpe,'').replace(/(desc\w*|interv\w*|carga|peso)\s*:?/ig,'').replace(/\(\s*\)/g,'').replace(/\s[–\-|,;]\s/g,' ').replace(/^[\s,;–\-|@]+|[\s,;–\-|]+$/g,'').replace(/\s+/g,' ').trim();
+      const series=m[2],reps=m[3].replace(/\s*(reps?|repeti\w*)$/i,'').trim();
+      (cur||novo()).itens.push({id:plId(),tipo:'ex',nome:limpa(m[1]).replace(/[\s:–\-|]+$/,''),series,reps,carga,pct:plPct(pct),desc:desc.trim(),rpe,obs,grupos:[{series,reps,carga,pct:plPct(pct)}]});continue}
+    if(t.length<=60&&PL_TREINO_RE.test(n)){novo(t.replace(/:$/,''));continue}
+    if(t.length<=50&&(PL_BLOCO_RE.test(n)||/:$/.test(t)||(t===t.toUpperCase()&&/[A-ZÀ-Ú]{3}/.test(t)))){(cur||novo()).itens.push({id:plId(),tipo:'titulo',nome:t.replace(/:$/,'')});continue}
+    if(/^\s*(\d{1,2}[.)]\s+|[•\-–*·▪►]\s*)\S/.test(t)&&limpa(t).length>2&&!/^(obs|nota)/i.test(limpa(t))){(cur||novo()).itens.push({id:plId(),tipo:'ex',nome:limpa(t),series:'',reps:'',carga:'',grupos:[{series:'',reps:'',carga:'',pct:''}]});continue}
+    // observação logo depois de um exercício
+    const prev=cur&&cur.itens[cur.itens.length-1];
+    if(prev&&prev.tipo==='ex'&&(/^(obs|nota|dica|\*|→|-)/i.test(t)||/^[a-zà-ú]/.test(t))&&t.length<160){prev.obs=(prev.obs?prev.obs+' ':'')+t.replace(/^(obs\.?|nota|dica)\s*:?\s*/i,'');continue}
+  }
+  treinos.forEach(t=>{const tt=t.itens;while(tt.length&&tt[tt.length-1].tipo==='titulo')tt.pop()});
+  return treinos.filter(t=>t.itens.some(x=>x.tipo==='ex'));
+}
+async function plParsePdf(file,name){
+  const {rows,chars}=await plPdfRows(await file.arrayBuffer());
+  if(chars<15)throw Object.assign(new Error('scan'),{code:'scan'});
+  const tab=plPdfTable(rows);let treinos=[],rm={};
+  rm=plFindRM(rows.filter(r=>r.cells.some(c=>/1\s*rm/i.test(c))).map(r=>r.cells),true);
+  if(tab){treinos=plParseRows(tab,name,true);if(Object.keys(rm).length)plApplyRefs(treinos,rm,null)}
+  if(!treinos.length)treinos=plParseLines(rows.map(r=>r.cells.join(' ')),name);
+  return {nome:name,treinos,rm:Object.keys(rm).length?rm:null};
+}
 async function plParseFile(file){
   const name=file.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').replace(/\s*\(?(copy|c[oó]pia)\)?$/i,'').trim();
   if(/\.(csv|tsv|txt)$/i.test(file.name)){return {nome:name,treinos:plParseText(await file.text())}}
+  if(/\.pdf$/i.test(file.name)||file.type==='application/pdf')return plParsePdf(file,name);
   await loadXlsx();
   const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
   const sheets=wb.SheetNames.map(sn=>({sn,rows:XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:false,defval:''}).map(r=>r.map(plCell))}));
@@ -170,23 +259,23 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
   function renderEmpty(msg,trocar){
     root.innerHTML=`${trocar?`<div class="pl-top"><div><p class="eyebrow">Anexar outra planilha</p><p class="hint" style="margin:.4rem 0 0">A nova planilha substitui "${esc(P().nome)}". O histórico de treinos continua.</p></div><div class="pl-acts"><button class="chip" type="button" id="pl-cancel">← Voltar</button></div></div>`:''}<div class="pl-drop" id="pl-drop">
       <b>Anexe a sua planilha de treino</b>
-      <span>Excel (.xlsx, .xls), CSV ou OpenDocument. Pode ter uma aba por treino, uma coluna "Treino" ou títulos como "Treino A".</span>
-      <label class="btn" for="pl-file">Escolher arquivo</label><input type="file" id="pl-file" accept=".xlsx,.xls,.xlsm,.ods,.csv,.tsv,.txt" hidden>
+      <span>Excel (.xlsx, .xls), PDF, CSV ou OpenDocument. Pode ter uma aba por treino, uma coluna "Treino" ou títulos como "Treino A". Em PDF, também lê treino escrito em texto, como "Agachamento 4x10 60 kg 90s".</span>
+      <label class="btn" for="pl-file">Escolher arquivo</label><input type="file" id="pl-file" accept=".xlsx,.xls,.xlsm,.ods,.csv,.tsv,.txt,.pdf,application/pdf" hidden>
       <button class="btn ghost" type="button" id="pl-paste-btn">Colar do Google Sheets ou Excel</button>
     </div>
     <div class="field" id="pl-paste" hidden><label for="pl-txt">Selecione as células na planilha, copie e cole aqui (inclua a linha de títulos)</label><textarea id="pl-txt" placeholder="Exercício	Séries	Reps	Carga	Descanso"></textarea><button class="btn" type="button" id="pl-paste-go">Montar treino</button></div>
     <p class="hint" id="pl-msg">${msg?esc(msg):''}</p>
-    <div class="verdict"><b>Como a planilha é lida</b><span>Colunas reconhecidas pelo nome: Exercício, Séries, Repetições (ou "3x10"), Carga, Descanso, Método, RPE/RIR, Cadência, Observações e Vídeo. A ordem não importa e colunas a mais são ignoradas.</span><span>Depois de montar, dá para editar tudo aqui mesmo.</span>
+    <div class="verdict"><b>Como a planilha é lida</b><span>Colunas reconhecidas pelo nome: Exercício, Séries, Repetições (ou "3x10"), Carga, Descanso, Método, RPE/RIR, Cadência, Observações e Vídeo. A ordem não importa e colunas a mais são ignoradas.</span><span>PDF: funciona com PDF gerado pelo Excel, Google Sheets, Word ou outro programa. PDF de foto ou escaneado não tem texto para ler.</span><span>Depois de montar, dá para editar tudo aqui mesmo.</span>
       <button class="btn ghost" type="button" id="pl-model">Baixar planilha modelo</button></div>`;
     const cb=byId('pl-cancel');if(cb)cb.onclick=()=>render();
     byId('pl-file').onchange=async e=>{const f=e.target.files[0];if(!f)return;byId('pl-msg').textContent='Lendo a planilha…';
-      try{const r=await plParseFile(f);accept(r)}catch(err){byId('pl-msg').textContent='Não consegui ler este arquivo. Tente salvar como .xlsx ou .csv, ou cole as células.'}};
+      try{const r=await plParseFile(f);accept(r)}catch(err){byId('pl-msg').textContent=err&&err.code==='scan'?'Este PDF é uma imagem (foto ou escaneado) e não tem texto para ler. Use o PDF original exportado da planilha, o próprio arquivo do Excel, ou cole as células.':'Não consegui ler este arquivo. Tente salvar como .xlsx ou .csv, ou cole as células.'}};
     byId('pl-paste-btn').onclick=()=>{byId('pl-paste').hidden=false;byId('pl-txt').focus()};
     byId('pl-paste-go').onclick=()=>accept({nome:'Minha planilha',treinos:plParseText(val('pl-txt'))});
     byId('pl-model').onclick=baixarModelo;
     const dz=byId('pl-drop');['dragover','dragenter'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('on')}));
     ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,()=>dz.classList.remove('on')));
-    dz.addEventListener('drop',async e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f){try{accept(await plParseFile(f))}catch(err){byId('pl-msg').textContent='Não consegui ler este arquivo.'}}});
+    dz.addEventListener('drop',async e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f){byId('pl-msg').textContent='Lendo…';try{accept(await plParseFile(f))}catch(err){byId('pl-msg').textContent=err&&err.code==='scan'?'Este PDF é uma imagem (escaneado) e não tem texto para ler.':'Não consegui ler este arquivo.'}}});
   }
   function accept(r){
     if(!r.treinos.length){byId('pl-msg').textContent='Não encontrei exercícios. Confira se existe uma coluna "Exercício" (ou se a primeira coluna tem os nomes dos exercícios).';return}
@@ -330,4 +419,4 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
     try{await saveFile('modelo-planilha-dan-malta-tools.xlsx',await toXlsx(rows));byId('pl-msg').textContent='Modelo salvo. Preencha e anexe aqui.'}catch(e){byId('pl-msg').textContent=e&&e.code==='declined'?'Download cancelado.':'Não foi possível salvar o modelo agora. Tente de novo em instantes.'}}
   render();
  }};
-window.DMplParse={plParseRows,plParseText,plRest,plSetsReps,plParseFile};
+window.DMplParse={plParseRows,plParseText,plRest,plSetsReps,plParseFile,plParseLines,plPdfRows,plPdfTable};
