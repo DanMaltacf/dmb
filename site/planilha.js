@@ -90,7 +90,11 @@ function plParseText(txt){
   const lines=txt.replace(/\r/g,'').split('\n');
   const sep=lines.some(l=>l.includes('\t'))?'\t':(lines.filter(l=>l.includes(';')).length>lines.filter(l=>l.includes(',')).length?';':',');
   const split=l=>{if(sep==='\t')return l.split('\t');const out=[];let cur='',q=false;for(const ch of l){if(ch==='"'){q=!q;continue}if(ch===sep&&!q){out.push(cur);cur=''}else cur+=ch}out.push(cur);return out};
-  return plParseRows(lines.map(split),'Treino');
+  const tab=plParseRows(lines.map(split),'Treino');
+  // texto corrido ("Back Squat 4x5 @75%"): usa o leitor de linhas se ele achar mais séries
+  const sc=ts=>ts.reduce((a,t)=>a+t.itens.filter(i=>i.tipo==='ex'&&(i.grupos||[{}]).some(g=>g.series||g.reps)).length,0);
+  if(sep!=='\t'){try{const ln=plParseLines(lines.map(l=>l.trim()).filter(Boolean),'Treino');if(sc(ln)>sc(tab))return ln}catch(e){}}
+  return tab;
 }
 // 1RM no topo da planilha ("Snatch 1RM | 75 | kg") e base de exercícios com a referência de cada um
 const plKey=s=>PL_NORM(s).replace(/clean\s*(&|and|e)\s*jerk/g,'c&j').replace(/arremesso/g,'c&j').replace(/arranco/g,'snatch').replace(/\s+/g,' ').trim();
@@ -340,7 +344,20 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
   const gLabel=g=>[g.series&&g.reps?`${g.series} × ${g.reps}`:g.series?g.series+' séries':g.reps?g.reps+(/[a-z]/i.test(g.reps)?'':' reps'):'',g.pct?g.pct+'%':'',g.carga?g.carga+(/\d$/.test(g.carga)?' kg':''):''].filter(Boolean).join(' · ');
   // 1RM: recalcula as cargas que estão em % (arredonda para 1 kg)
   function recalc(){const rm=P().rm||{};P().treinos.forEach(t=>t.itens.forEach(it=>{if(it.tipo!=='ex'||!it.ref||!rm[it.ref])return;
-    grupos(it).forEach(g=>{const pc=num(g.pct);if(pc)g.carga=String(Math.round(pc/100*rm[it.ref]))})}))}
+    grupos(it).forEach(g=>{const ps=(String(g.pct||'').match(/\d+(?:[.,]\d+)?/g)||[]).map(num).filter(x=>x>0).slice(0,2),kg=x=>Math.round(x/100*rm[it.ref]);
+      if(ps.length)g.carga=ps.length>1&&ps[1]!==ps[0]?kg(ps[0])+'–'+kg(ps[1]):String(kg(ps[0]))})}))}
+  // % sem carga: cria o campo de 1RM do exercício (o mesmo exercício em outros treinos usa o mesmo 1RM)
+  function linkPct(){const d=P();if(!d||!d.treinos)return 0;let n=0;
+    d.treinos.forEach(t=>t.itens.forEach(it=>{if(it.tipo!=='ex'||it.noref)return;const gs=grupos(it);
+      if(!gs.some(g=>num(g.pct)>0))return;
+      if(it.ref&&d.rm&&d.rm[it.ref]!=null){if(!num(d.rm[it.ref]))n++;return}
+      if(!gs.some(g=>num(g.pct)>0&&!num(g.carga)))return;
+      d.rm=d.rm||{};const ks=Object.keys(d.rm);
+      let ref=plGuessRef(it.nome,d.rm);
+      if(!ref){const base=it.nome.replace(/\(.*?\)/g,'').replace(/[*\s]+$/,'').replace(/\s+/g,' ').trim()||it.nome;
+        ref=ks.find(k=>plKey(k)===plKey(base))||(base===base.toUpperCase()?base.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()):base.charAt(0).toUpperCase()+base.slice(1));if(d.rm[ref]==null)d.rm[ref]=''}
+      it.ref=ref;if(!num(d.rm[ref]))n++}));
+    return n}
   const kgOf=s=>String(s||'').match(/\d+(?:[.,]\d+)?/)?.[0]?.replace('.',',')||'';
   // ---- tela vazia: anexar ----
   function renderEmpty(msg,trocar){
@@ -367,16 +384,17 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
   function accept(r){
     if(!r.treinos.length){byId('pl-msg').textContent='Não encontrei exercícios. Confira se existe uma coluna "Exercício" (ou se a primeira coluna tem os nomes dos exercícios).';return}
     const troca=!!(PL.d&&PL.d.treinos&&PL.d.treinos.length);
-    PL.d={nome:r.nome,treinos:r.treinos,rm:r.rm||null,log:(PL.d&&PL.d.log)||[],criado:new Date().toISOString()};ti=0;sess={};edit=false;stopRest();touch();note=troca?'Planilha substituída. O histórico anterior continua em Mais › Histórico.':'';render();
+    PL.d={nome:r.nome,treinos:r.treinos,rm:r.rm||null,log:(PL.d&&PL.d.log)||[],criado:new Date().toISOString()};ti=0;sess={};edit=false;stopRest();linkPct();touch();note=troca?'Planilha substituída. O histórico anterior continua em Mais › Histórico.':'';const nf=linkPct();if(nf)note=(note?note+' ':'')+'A planilha tem cargas em % sem o seu 1RM. Informe o 1RM no exercício (ou em “Seus 1RM”) e as cargas são calculadas em todos os treinos.';render();
   }
   // ---- treino ----
   function render(){
     if(!P()||!P().treinos||!P().treinos.length)return renderEmpty(note);
+    const falta1rm=linkPct();
     const ts=P().treinos;ti=Math.min(ti,ts.length-1);const t=ts[ti];
     const nEx=t.itens.filter(x=>x.tipo==='ex').length,s=sess[t.id]||{};
     const doneSets=Object.values(s).reduce((a,v)=>a+v.filter(x=>x.ok).length,0),totSets=t.itens.filter(x=>x.tipo==='ex').reduce((a,x)=>a+nSeries(x),0);
     let vol=0,ton=0;t.itens.forEach(it=>{if(it.tipo!=='ex')return;grupos(it).forEach(g=>{const r=(nInt(g.series)||1)*repsN(g.reps);vol+=r;ton+=r*num(g.carga)})});
-    const rm=P().rm,rmBox=rm&&Object.keys(rm).length?`<details class="pl-rm"${edit?' open':''}><summary>Seus 1RM <span>as cargas em % se recalculam</span></summary><div class="pl-rmg">${Object.entries(rm).map(([k,v])=>`<label><span>${esc(k)}</span><input inputmode="decimal" data-rm="${esc(k)}" value="${esc(String(v).replace('.',','))}"></label>`).join('')}</div></details>`:'';
+    const rm=P().rm,rmBox=rm&&Object.keys(rm).length?`<details class="pl-rm"${edit||falta1rm?' open':''}><summary>Seus 1RM <span>${falta1rm?'informe para calcular as cargas em %':'as cargas em % se recalculam'}</span></summary><div class="pl-rmg">${Object.entries(rm).map(([k,v])=>`<label><span>${esc(k)}</span><input inputmode="decimal" data-rm="${esc(k)}" value="${esc(String(v).replace('.',','))}" placeholder="kg"></label>`).join('')}</div></details>`:'';
     root.innerHTML=`<div class="pl-top"><div><p class="eyebrow">Minha planilha</p><h4 class="pl-name">${esc(P().nome)}</h4></div>
        <div class="pl-acts"><button class="chip" type="button" id="pl-edit" aria-pressed="${edit}">${edit?'Concluir edição':'Editar'}</button><button class="chip" type="button" id="pl-more" aria-haspopup="true">Mais</button></div></div>
       <p class="pl-note" id="pl-note" role="status"${note?'':' hidden'}>${esc(note)}</p>
@@ -414,6 +432,7 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
     return `<div class="pl-card${st.every(x=>x.ok)?' done':''}"><div class="pl-ch"><b>${esc(it.nome)}${it.pt?`<small class="pl-pt">${esc(it.pt)}</small>`:''}</b>${vid}</div>
       ${tags.length?`<div class="pl-tags">${tags.map(c=>`<span>${c}</span>`).join('')}</div>`:''}
       ${it.obs?`<p class="pl-obs">${esc(it.obs)}</p>`:''}
+      ${it.ref&&!num((P().rm||{})[it.ref])&&gs.some(g=>num(g.pct)>0)?`<label class="pl-rmin"><span>Seu 1RM em <b>${esc(it.ref)}</b> para calcular as cargas</span><input inputmode="decimal" data-rm="${esc(it.ref)}" placeholder="kg" aria-label="1RM em ${esc(it.ref)} (kg)"></label>`:''}
       ${blocos}
       ${lt?`<p class="hint" style="margin:0">${esc(lt)}</p>`:''}</div>`;
   }
@@ -424,13 +443,13 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
     mb.onclick=e=>{e.stopPropagation();mn.hidden=!mn.hidden;mb.setAttribute('aria-expanded',String(!mn.hidden))};
     if(!root._fecha){root._fecha=true;document.addEventListener('click',e=>{const m=byId('pl-menu');if(m&&!m.hidden&&!e.target.closest('#pl-menu,#pl-more')){m.hidden=true;byId('pl-more')?.setAttribute('aria-expanded','false')}});
       document.addEventListener('keydown',e=>{const m=byId('pl-menu');if(e.key==='Escape'&&m&&!m.hidden){m.hidden=true;byId('pl-more')?.focus()}})}
-    root.querySelectorAll('[data-rm]').forEach(inp=>inp.onchange=()=>{const v=num(inp.value);if(v>0){P().rm[inp.dataset.rm]=v;recalc();
+    root.querySelectorAll('[data-rm]').forEach(inp=>inp.onchange=()=>{const v=num(inp.value);if(v>0){P().rm=P().rm||{};P().rm[inp.dataset.rm]=v;recalc();const doCard=!!inp.closest('.pl-rmin');
       // cargas das séries ainda não feitas acompanham o novo 1RM
       Object.keys(sess).forEach(tid=>{const tt=P().treinos.find(x=>x.id===tid);if(!tt)return;Object.keys(sess[tid]).forEach(iid=>{const it=tt.itens.find(x=>x.id===iid);if(!it)return;const pl=plano(it);sess[tid][iid].forEach((x,k)=>{if(!x.ok&&pl[k])x.kg=pl[k].kg})})});
-      touch();render();const d=root.querySelector('.pl-rm');if(d)d.open=true}});
+      touch();render();const d=root.querySelector('.pl-rm');if(d&&!doCard)d.open=true;if(doCard){note=`Cargas calculadas com seu 1RM de ${String(v).replace('.',',')} kg em ${inp.dataset.rm}. Para mudar, use “Seus 1RM” no topo.`;const nt=byId('pl-note');if(nt){nt.textContent=note;nt.hidden=false}}}});
     root.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>menu(b.dataset.m));
     if(edit){
-      root.querySelectorAll('input[data-f],select[data-f]').forEach(inp=>inp.onchange=()=>{const it=t.itens[+inp.dataset.i];it[inp.dataset.f]=inp.value.trim();if(inp.dataset.f==='ref'){recalc();render()}touch()});
+      root.querySelectorAll('input[data-f],select[data-f]').forEach(inp=>inp.onchange=()=>{const it=t.itens[+inp.dataset.i];it[inp.dataset.f]=inp.value.trim();if(inp.dataset.f==='ref'){it.noref=!it.ref;recalc();render()}touch()});
       root.querySelectorAll('[data-g]').forEach(inp=>inp.onchange=()=>{const [i,gi,k]=inp.dataset.g.split(':');const it=t.itens[+i];const g=grupos(it)[+gi];g[k]=k==='pct'?plPct(inp.value):inp.value.trim();
         if(k==='pct'&&it.ref){recalc();render()}if(+gi===0){it[k]=g[k]}touch()});
       root.querySelectorAll('[data-gadd]').forEach(b=>b.onclick=()=>{const it=t.itens[+b.dataset.gadd];const gs=grupos(it);gs.push({...gs[gs.length-1]});touch();render()});
@@ -493,7 +512,7 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
     const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Treinos');
     const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});return new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
   async function baixar(){const rows=[];const rm=P().rm||{};
-    if(Object.keys(rm).length){rows.push(Object.entries(rm).flatMap(([k,v])=>[k+' 1RM',v]));rows.push([])}
+    const rmOk=Object.entries(rm).filter(([k,v])=>num(v)>0);if(rmOk.length){rows.push(rmOk.flatMap(([k,v])=>[k+' 1RM',v]));rows.push([])}
     rows.push(ROWHEAD);P().treinos.forEach(t=>{t.itens.forEach(it=>{if(it.tipo==='titulo'){rows.push([t.nome,it.nome]);return}if(it.tipo==='nota'){rows.push([t.nome,'','','','','','','','','',it.nome]);return}
       grupos(it).forEach((g,gi)=>rows.push(gi?[t.nome,'',g.series,g.reps,g.pct,g.carga]:[t.nome,it.nome,g.series,g.reps,g.pct,g.carga,it.desc,it.metodo,it.rpe,it.cad,it.obs,it.video]))})});
     try{await saveFile((P().nome||'treino').replace(/[^\w\- ]+/g,'').trim()+'.xlsx',await toXlsx(rows));return 'ok'}catch(e){return e&&e.code||'erro'}}

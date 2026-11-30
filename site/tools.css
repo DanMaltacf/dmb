@@ -276,3 +276,6 @@ body.app .pl-rest{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 
 .pl-nt{margin:.15rem 0 .5rem;padding:.5rem .7rem;border-left:3px solid var(--accent,#c8a24a);background:color-mix(in srgb,currentColor 5%,transparent);border-radius:0 8px 8px 0;font-size:.88rem;line-height:1.4;opacity:.9}
 .pl-ti.pl-nt input{font-weight:400;font-size:.88rem}
+.pl-rmin{display:grid;gap:.3rem;margin:.1rem 0 .55rem;padding:.55rem .7rem;border:1px dashed var(--accent);border-radius:10px;font-size:.82rem;color:var(--muted)}
+.pl-rmin b{color:var(--fg)}
+.pl-rmin input{max-width:9rem}
