@@ -327,7 +327,7 @@ function plAsk(msg,ok='Confirmar',danger=true){return new Promise(res=>{const m=
   document.body.appendChild(m);m.querySelector('[data-a="0"]').focus()})}
 T.planilha={html:`<div class="pl" id="pl-root"></div>`,
  init(el){
-  const root=byId('pl-root');let ti=0,edit=false,sess={},restT=null;
+  const root=byId('pl-root');let ti=0,edit=false,sess={},restT=null;const aberto={},fechado={},wres={};
   const P=()=>PL.d;
   const touch=()=>{P().atualizado=new Date().toISOString();PL.save()};
   let note='';const flash=msg=>{note=msg;const n=byId('pl-note');if(n){n.textContent=msg;n.hidden=!msg}};
@@ -392,23 +392,74 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
     const falta1rm=linkPct();
     const ts=P().treinos;ti=Math.min(ti,ts.length-1);const t=ts[ti];
     const nEx=t.itens.filter(x=>x.tipo==='ex').length,s=sess[t.id]||{};
-    const doneSets=Object.values(s).reduce((a,v)=>a+v.filter(x=>x.ok).length,0),totSets=t.itens.filter(x=>x.tipo==='ex').reduce((a,x)=>a+nSeries(x),0);
+    const secs=secoes(t),wr=wres[t.id]||{},nWod=secs.filter(x=>x.kind==='wod').length,wDone=secs.filter(x=>x.kind==='wod'&&wr[x.key]).length;
+    const doneSets=Object.values(s).reduce((a,v)=>a+v.filter(x=>x.ok).length,0)+wDone,totSets=secs.filter(x=>x.kind!=='wod').reduce((a,x)=>a+x.ex.reduce((b,i)=>b+nSeries(t.itens[i]),0),0)+nWod;
     let vol=0,ton=0;t.itens.forEach(it=>{if(it.tipo!=='ex')return;grupos(it).forEach(g=>{const r=(nInt(g.series)||1)*repsN(g.reps);vol+=r;ton+=r*num(g.carga)})});
-    const rm=P().rm,rmBox=rm&&Object.keys(rm).length?`<details class="pl-rm"${edit||falta1rm?' open':''}><summary>Seus 1RM <span>${falta1rm?'informe para calcular as cargas em %':'as cargas em % se recalculam'}</span></summary><div class="pl-rmg">${Object.entries(rm).map(([k,v])=>`<label><span>${esc(k)}</span><input inputmode="decimal" data-rm="${esc(k)}" value="${esc(String(v).replace('.',','))}" placeholder="kg"></label>`).join('')}</div></details>`:'';
+    const rm=P().rm,rmBox=rm&&Object.keys(rm).length?`<details class="pl-rm${falta1rm||edit?'':' mini'}"${edit||falta1rm?' open':''}><summary>Seus 1RM <span>${falta1rm?'informe para calcular as cargas em %':'as cargas em % se recalculam'}</span></summary><div class="pl-rmg">${Object.entries(rm).map(([k,v])=>`<label><span>${esc(k)}</span><input inputmode="decimal" data-rm="${esc(k)}" value="${esc(String(v).replace('.',','))}" placeholder="kg"></label>`).join('')}</div></details>`:'';
     root.innerHTML=`<div class="pl-top"><div><p class="eyebrow">Minha planilha</p><h4 class="pl-name">${esc(P().nome)}</h4></div>
        <div class="pl-acts"><button class="chip" type="button" id="pl-edit" aria-pressed="${edit}">${edit?'Concluir edição':'Editar'}</button><button class="chip" type="button" id="pl-more" aria-haspopup="true">Mais</button></div></div>
       <p class="pl-note" id="pl-note" role="status"${note?'':' hidden'}>${esc(note)}</p>
       <div class="pl-menu" id="pl-menu" hidden><button type="button" data-m="nova">Anexar outra planilha</button><button type="button" data-m="baixar">Baixar como planilha</button><button type="button" data-m="hist">Histórico de treinos</button><button type="button" data-m="apagar">Remover planilha</button></div>
       ${rmBox}
-      <div class="pl-tabs" role="tablist">${ts.map((x,i)=>`<button type="button" role="tab" class="chip" data-ti="${i}" aria-pressed="${i===ti}">${esc(x.nome)}</button>`).join('')}${edit?'<button type="button" class="chip" id="pl-addt">+ Treino</button>':''}</div>
+      <div class="pl-stick" id="pl-stick"><div class="pl-tabs" role="tablist">${ts.map((x,i)=>`<button type="button" role="tab" class="chip" data-ti="${i}" aria-pressed="${i===ti}">${esc(x.nome)}</button>`).join('')}${edit?'<button type="button" class="chip" id="pl-addt">+ Treino</button>':''}</div>
       ${edit?`<div class="pl-tname"><input id="pl-tn" value="${esc(t.nome)}" aria-label="Nome do treino">${ts.length>1?'<button class="chip" type="button" id="pl-delt">Excluir treino</button>':''}</div>`:''}
-      <div class="pl-prog"><span>${nEx} exercício${nEx!==1?'s':''} · ${doneSets}/${totSets} séries feitas${vol?` · volume ${vol} reps`:''}${ton?` · ${Math.round(ton).toLocaleString('pt-BR')} kg`:''}</span><div class="track"><i style="width:${totSets?Math.round(doneSets/totSets*100):0}%"></i></div></div>
-      <div class="pl-list">${t.itens.map((it,i)=>it.tipo==='titulo'?titulo(it,i):it.tipo==='nota'?nota(it,i):card(t,it,i)).join('')}</div>
+      <div class="pl-prog"><span>${doneSets}/${totSets} ${nWod?'séries e metcon':'séries'} · ${nEx} exercício${nEx!==1?'s':''}${vol?` · ${vol} reps`:''}${ton?` · ${Math.round(ton).toLocaleString('pt-BR')} kg`:''}</span><div class="track"><i style="width:${totSets?Math.round(doneSets/totSets*100):0}%"></i></div></div>
+      ${!edit&&secs.filter(x=>x.nome).length>1?`<nav class="pl-nav" aria-label="Blocos do treino">${secs.filter(x=>x.nome).map(x=>`<button type="button" class="chip${secDone(t,x)?' ok':''}" data-go="${x.key}">${esc(curto(x.nome))}</button>`).join('')}</nav>`:''}</div>
+      <div class="pl-list">${edit?t.itens.map((it,i)=>it.tipo==='titulo'?titulo(it,i):it.tipo==='nota'?nota(it,i):card(t,it,i)).join(''):secs.map(x=>secao(t,x)).join('')}</div>
       ${edit?`<div class="pl-add"><button class="btn ghost" type="button" id="pl-addex">+ Exercício</button><button class="btn ghost" type="button" id="pl-addti">+ Título de bloco</button></div>`:
         `<button class="btn" type="button" id="pl-fim" ${doneSets?'':'disabled'}>Concluir treino</button><p class="hint">${esc(PL.where())}</p>`}
       <div class="pl-rest" id="pl-rest" hidden><span>Descanso</span><b id="pl-rest-t">0:00</b><button class="chip" type="button" id="pl-rest-x">Pular</button></div>`;
     bind(t);
   }
+  // ---- blocos do treino (visualização) ----
+  const SEC_TOP=/^(warm ?-?up|aquecimento|mobilidade|ativacao|preparacao|strength|forca|acc|acessorio|metabolic|metcon|condicionamento|wod|core|skill|tecnica|cardio|finisher|cool|alongamento|power|olympic|lpo|gymnastics|ginastica|hyrox|conditioning|engine|bloco|parte|principal|main|accessory|parte)/;
+  const FMT=/(for time|amrap|emom|e\d+mom|tabata|every|rft|running clock|buy ?-?in|cash ?-?out|chipper|death by)/;
+  const curto=n=>{const x=n.replace(/\s*·.*$/,'').replace(/\(.*?\)/g,'').replace(/[*:]/g,'').trim();const k=PL_NORM(x);
+    const y=/^metabolic conditioning$/.test(k)?'Metcon':/^acc(essory)? work$/.test(k)?'Acc work':x.length>16?x.slice(0,15)+'…':x;return y===y.toUpperCase()?y.charAt(0)+y.slice(1).toLowerCase():y};
+  function secoes(t){const tops=t.itens.filter(it=>it.tipo==='titulo'&&SEC_TOP.test(PL_NORM(it.nome).replace(/[*:]/g,'').trim()));
+    const out=[];let c=null;
+    t.itens.forEach((it,i)=>{const top=it.tipo==='titulo'&&(tops.length?tops.includes(it):true);
+      if(top||!c){c={key:top?it.id:'pre'+i,nome:top?it.nome:'',itens:[],ex:[]};out.push(c);if(top)return}
+      c.itens.push(i);if(it.tipo==='ex')c.ex.push(i)});
+    out.forEach(x=>{const k=PL_NORM(x.nome),its=x.itens.map(i=>t.itens[i]),forte=its.some(it=>it.tipo==='ex'&&grupos(it).some(g=>num(g.pct)||num(g.carga))||it.ref);
+      x.kind=/warm|aquec|mobil|ativa|prepar|along|cool/.test(k)?'check':/metabolic|metcon|condicion|^wod|conditioning|engine|finisher|hyrox/.test(k)||(!forte&&its.some(it=>it.tipo==='titulo'&&FMT.test(PL_NORM(it.nome))))?'wod':'forca'});
+    return out.filter(x=>x.itens.length||x.nome)}
+  const exDone=(t,i)=>{const st=((sess[t.id]||{})[t.itens[i].id]);return !!st&&st.length>0&&st.every(x=>x.ok)};
+  const secDone=(t,x)=>x.kind==='wod'?!!(wres[t.id]||{})[x.key]:x.ex.length>0&&x.ex.every(i=>exDone(t,i));
+  const precisa1rm=it=>it.ref&&!num((P().rm||{})[it.ref])&&grupos(it).some(g=>num(g.pct)>0);
+  const simples=it=>!precisa1rm(it)&&!it.ref&&!grupos(it).some(g=>num(g.pct)||num(g.carga));
+  // exercícios abertos: o primeiro que falta fazer (e os que pedem 1RM)
+  function abertos(t){if(aberto[t.id])return aberto[t.id];const S=new Set();
+    secoes(t).forEach(x=>{if(x.kind==='wod')return;x.ex.forEach(i=>{const it=t.itens[i];if(precisa1rm(it))S.add(it.id)})});
+    const prox=proxima(t);if(prox)S.add(prox);return aberto[t.id]=S}
+  function proxima(t,depois){let passou=!depois,r=null;secoes(t).forEach(x=>{if(x.kind!=='forca')return;x.ex.forEach(i=>{const it=t.itens[i];if(r)return;if(!passou){if(it.id===depois)passou=true;return}if(!exDone(t,i))r=it.id})});
+    if(!r&&depois)return proxima(t);return r}
+  function secao(t,x){const fe=(fechado[t.id]||new Set()).has(x.key),ok=secDone(t,x);
+    const feitos=x.kind==='wod'?(ok?1:0):x.ex.filter(i=>exDone(t,i)).length,tot=x.kind==='wod'?1:x.ex.length;
+    const corpo=x.kind==='wod'?wod(t,x):x.itens.map(i=>{const it=t.itens[i];
+      if(it.tipo==='titulo')return `<p class="pl-sub">${esc(it.nome)}</p>`;if(it.tipo==='nota')return `<p class="pl-nt">${esc(it.nome)}</p>`;
+      return x.kind==='check'&&simples(it)?linha(t,it,i):card(t,it,i)}).join('');
+    if(!x.nome)return `<div class="pl-sec" id="sec-${x.key}">${corpo}</div>`;
+    return `<section class="pl-sec${ok?' ok':''}" id="sec-${x.key}"><button type="button" class="pl-sh" data-sec="${x.key}" aria-expanded="${!fe}"><span>${esc(x.nome)}</span><small>${ok?'✓ feito':tot?`${feitos}/${tot}`:''}</small><i aria-hidden="true">${fe?'+':'−'}</i></button>
+      <div class="pl-sb"${fe?' hidden':''}>${corpo}</div></section>`}
+  // aquecimento: uma linha para marcar
+  function linha(t,it,i){const ok=exDone(t,i),g=grupos(it)[0]||{},sr=g.series&&g.reps?`${g.series} × ${g.reps}`:g.reps||g.series||'';
+    return `<div class="pl-line${ok?' ok':''}"><button type="button" class="pl-chk" data-all="${i}" aria-pressed="${ok}" aria-label="Marcar ${esc(it.nome)}">${ok?'✓':''}</button><span>${sr?`<b>${esc(sr)}</b> `:''}${esc(it.nome)}${it.obs?` <small>${esc(it.obs)}</small>`:''}${it.desc?` <small>⏱ ${esc(it.desc)}</small>`:''}</span></div>`}
+  // metcon: o WOD inteiro num cartão, com resultado e timer
+  function wodTimer(x,t){const txt=[x.nome].concat(x.itens.map(i=>t.itens[i]).filter(it=>it.tipo==='titulo').map(it=>it.nome)).join(' '),k=PL_NORM(txt);
+    const mins=[...txt.matchAll(/(\d+)\s*(?:'|min)/gi)].map(m=>+m[1]).filter(n=>n>0&&n<=90);const mx=mins.length?Math.max(...mins):0;
+    if(/amrap/.test(k)&&!/for time/.test(k))return ['amrap',{'tm-min':mx||12}];
+    if(/e(\d+)mom|emom/.test(k)){const n=+(k.match(/emom\s*(\d+)/)||[])[1]||mx||10;return ['emom',{'tm-rounds':n,'tm-int':60}]}
+    if(/tabata/.test(k))return ['tabata',{}];
+    return ['fortime',{'tm-cap':mx||20}]}
+  function wodLinhas(t,x){return x.itens.map(i=>{const it=t.itens[i];if(it.tipo==='titulo')return {h:it.nome};if(it.tipo==='nota')return {n:it.nome};
+    const g=grupos(it)[0]||{};return {e:[g.reps,it.nome].filter(Boolean).join(' ')+(g.carga?` · ${g.carga}${/\d$/.test(g.carga)?' kg':''}`:'')+(it.obs?` (${it.obs})`:'')}})}
+  function wod(t,x){const L=wodLinhas(t,x),r=(wres[t.id]||{})[x.key]||'',k=PL_NORM(x.nome+' '+L.map(l=>l.h||'').join(' '));
+    const ph=/amrap/.test(k)&&!/for time/.test(k)?'Rounds + reps (ex.: 5 + 12)':/for time|running clock/.test(k)?'Tempo (ex.: 14:32)':'Seu resultado';
+    const ult=(P().log||[]).slice().reverse().find(l=>l.treino===t.id&&l.wods&&l.wods[x.nome]);
+    return `<div class="pl-wod">${L.map(l=>l.h?`<b>${esc(l.h)}</b>`:l.n?`<p class="pl-wn">${esc(l.n)}</p>`:`<span>${esc(l.e)}</span>`).join('')}</div>
+      <div class="pl-wres"><label><span>Resultado</span><input data-wres="${x.key}" value="${esc(r)}" placeholder="${ph}"></label><button type="button" class="chip" data-wt="${x.key}">Abrir no timer</button></div>
+      ${ult?`<p class="hint" style="margin:0">Última vez (${new Date(ult.data).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}): ${esc(ult.wods[x.nome])}</p>`:''}`}
   const titulo=(it,i)=>edit?`<div class="pl-ti"><input data-f="nome" data-i="${i}" value="${esc(it.nome)}" aria-label="Título do bloco">${ctl(i)}</div>`:`<p class="pl-ti">${esc(it.nome)}</p>`;
   const nota=(it,i)=>edit?`<div class="pl-ti pl-nt"><input data-f="nome" data-i="${i}" value="${esc(it.nome)}" aria-label="Observação">${ctl(i)}</div>`:`<p class="pl-nt">${esc(it.nome)}</p>`;
   const ctl=i=>`<span class="pl-ctl"><button type="button" class="chip" data-up="${i}" aria-label="Subir">↑</button><button type="button" class="chip" data-dn="${i}" aria-label="Descer">↓</button><button type="button" class="chip" data-del="${i}" aria-label="Excluir">✕</button></span>`;
@@ -429,12 +480,17 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
     const blocos=gs.map((g,gi)=>{const idx=pl.map((p,k)=>p.gi===gi?k:-1).filter(k=>k>=0);
       return `<div class="pl-gs">${gs.length>1||g.pct?`<span class="pl-gl">${esc(gLabel(g))}</span>`:''}<div class="pl-sets">${idx.map(k=>setBtn(st[k]||{ok:false,kg:pl[k].kg},k)).join('')}</div></div>`}).join('');
     const tags=gs.length===1&&!gs[0].pct?[gLabel(gs[0])].filter(Boolean).map(esc).concat(extra):extra;
-    return `<div class="pl-card${st.every(x=>x.ok)?' done':''}"><div class="pl-ch"><b>${esc(it.nome)}${it.pt?`<small class="pl-pt">${esc(it.pt)}</small>`:''}</b>${vid}</div>
+    const op=abertos(t).has(it.id),feitas=st.filter(x=>x.ok).length,pend=precisa1rm(it);
+    const pcts=gs.map(g=>String(g.pct||'')).filter(Boolean),kgs=gs.map(g=>String(g.carga||'')).filter(Boolean);
+    const rng=(a,suf)=>{const n=a.flatMap(v=>(v.match(/\d+(?:[.,]\d+)?/g)||[]).map(num));if(!n.length)return '';const lo=Math.min(...n),hi=Math.max(...n);return (lo===hi?String(lo):lo+'–'+hi).replace(/\./g,',')+suf};
+    const resumo=(gs.length===1?gLabel(gs[0]):[`${nSeries(it)} séries`,rng(pcts,'%'),rng(kgs,' kg')].filter(Boolean).join(' · '))+(it.desc?' · ⏱ '+it.desc:'');
+    return `<div class="pl-card c${op?' open':''}${st.every(x=>x.ok)?' done':''}"><button type="button" class="pl-row" data-open="${it.id}" aria-expanded="${op}"><span class="pl-rn">${esc(it.nome)}${it.pt?`<small class="pl-pt">${esc(it.pt)}</small>`:''}</span><span class="pl-rs">${esc(resumo)}${pend?' <em>· falta 1RM</em>':''}</span><span class="pl-rc">${st.every(x=>x.ok)?'✓':`${feitas}/${st.length}`}</span></button>
+      <div class="pl-body"${op?'':' hidden'}>${vid?`<div class="pl-ch">${vid}</div>`:''}
       ${tags.length?`<div class="pl-tags">${tags.map(c=>`<span>${c}</span>`).join('')}</div>`:''}
       ${it.obs?`<p class="pl-obs">${esc(it.obs)}</p>`:''}
       ${it.ref&&!num((P().rm||{})[it.ref])&&gs.some(g=>num(g.pct)>0)?`<label class="pl-rmin"><span>Seu 1RM em <b>${esc(it.ref)}</b> para calcular as cargas</span><input inputmode="decimal" data-rm="${esc(it.ref)}" placeholder="kg" aria-label="1RM em ${esc(it.ref)} (kg)"></label>`:''}
       ${blocos}
-      ${lt?`<p class="hint" style="margin:0">${esc(lt)}</p>`:''}</div>`;
+      ${lt?`<p class="hint" style="margin:0">${esc(lt)}</p>`:''}</div></div>`;
   }
   function bind(t){
     root.querySelectorAll('[data-ti]').forEach(b=>b.onclick=()=>{ti=+b.dataset.ti;render()});
@@ -465,13 +521,25 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
       const dt=byId('pl-delt');if(dt)dt.onclick=async()=>{if(await plAsk(`Excluir o treino "${t.nome}" e todos os exercícios dele?`,'Excluir treino')){P().treinos.splice(ti,1);delete sess[t.id];ti=0;touch();render()}};
       return}
     const S=()=>{sess[t.id]=sess[t.id]||{};return sess[t.id]};
+    const stick=byId('pl-stick'),hd=[...document.querySelectorAll('header.top,.app-top')].find(h=>h.offsetParent!==null&&getComputedStyle(h).position==='sticky');
+    const hh=hd?hd.offsetHeight:0;if(stick){stick.style.top=hh+'px';root.style.setProperty('--pl-off',(hh+stick.offsetHeight+8)+'px')}
+    root.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{const A=abertos(t),id=b.dataset.open;A.has(id)?A.delete(id):A.add(id);render()});
+    root.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>{const F=fechado[t.id]=fechado[t.id]||new Set(),k=b.dataset.sec;F.has(k)?F.delete(k):F.add(k);render()});
+    root.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const k=b.dataset.go;(fechado[t.id]||new Set()).delete(k);render();byId('sec-'+k)?.scrollIntoView({behavior:'smooth',block:'start'})});
+    const fechaFeito=i=>{const x=secoes(t).find(x=>x.ex.includes(i));if(x&&x.nome&&secDone(t,x))(fechado[t.id]=fechado[t.id]||new Set()).add(x.key)};
+    root.querySelectorAll('[data-all]').forEach(b=>b.onclick=()=>{const i=+b.dataset.all,st=ensure(i),v=!st.every(x=>x.ok);st.forEach(x=>x.ok=v);if(v)fechaFeito(i);render()});
+    root.querySelectorAll('[data-wres]').forEach(inp=>inp.onchange=()=>{const W=wres[t.id]=wres[t.id]||{};W[inp.dataset.wres]=inp.value.trim();render()});
+    root.querySelectorAll('[data-wt]').forEach(b=>b.onclick=()=>{const x=secoes(t).find(x=>x.key===b.dataset.wt);if(!x||typeof window.DMloadTimer!=='function')return;const [m,v]=wodTimer(x,t);
+      window.DMloadTimer(x.nome||'WOD',wodLinhas(t,x).map(l=>l.h?'— '+l.h:l.n||l.e),m,v)});
     const ensure=(i)=>{const it=t.itens[i];const s=S();if(!s[it.id])s[it.id]=plano(it).map(x=>({ok:false,kg:x.kg}));return s[it.id]};
     root.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{const [i,j]=b.dataset.set.split(':').map(Number);const st=ensure(i);st[j].ok=!st[j].ok;
-      if(st[j].ok){const r=plRest(t.itens[i].desc);if(r)rest(r)}render()});
+      if(st[j].ok){const r=plRest(t.itens[i].desc);if(r)rest(r);
+        if(st.every(x=>x.ok)){const A=abertos(t),id=t.itens[i].id;A.delete(id);const nx=proxima(t,id);if(nx)A.add(nx);fechaFeito(i)}}render()});
     root.querySelectorAll('[data-kg]').forEach(inp=>inp.onchange=()=>{const [i,j]=inp.dataset.kg.split(':').map(Number);ensure(i)[j].kg=inp.value.trim()});
     const fim=byId('pl-fim');if(fim)fim.onclick=()=>{const s=S(),nomes={};Object.keys(s).forEach(id=>{const it=t.itens.find(x=>x.id===id);if(it)nomes[id]=it.nome});
-      P().log=(P().log||[]).concat([{id:plId(),treino:t.id,nome:t.nome,data:new Date().toISOString(),sets:JSON.parse(JSON.stringify(s)),nomes}]).slice(-120);
-      delete sess[t.id];touch();stopRest();note='Treino concluído e salvo no histórico. '+PL.where();render()};
+      const wods={};secoes(t).forEach(x=>{const r=(wres[t.id]||{})[x.key];if(x.kind==='wod'&&r)wods[x.nome||'WOD']=r});
+      P().log=(P().log||[]).concat([{id:plId(),treino:t.id,nome:t.nome,data:new Date().toISOString(),sets:JSON.parse(JSON.stringify(s)),nomes,...(Object.keys(wods).length?{wods}:{})}]).slice(-120);
+      delete sess[t.id];delete wres[t.id];delete aberto[t.id];delete fechado[t.id];touch();stopRest();note='Treino concluído e salvo no histórico. '+PL.where();render()};
     byId('pl-rest-x').onclick=stopRest;if(restT)byId('pl-rest').hidden=false;
   }
   // ---- descanso entre séries ----
@@ -494,9 +562,9 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
   function hist(){const L=(P().log||[]).slice().reverse();
     const nomeEx=(l,id)=>(l.nomes&&l.nomes[id])||P().treinos.flatMap(t=>t.itens).find(x=>x.id===id)?.nome||'Exercício';
     root.innerHTML=`<div class="pl-top"><div><p class="eyebrow">Histórico</p><h4 class="pl-name">${esc(P().nome)}</h4></div><div class="pl-acts"><button class="chip" type="button" id="pl-back">← Voltar</button></div></div>
-      ${L.length?`<div class="pl-hist">${L.map(l=>{const ex=Object.entries(l.sets||{}).map(([id,v])=>({n:nomeEx(l,id),f:v.filter(x=>x.ok)})).filter(x=>x.f.length);const tot=ex.reduce((a,x)=>a+x.f.length,0);
+      ${L.length?`<div class="pl-hist">${L.map(l=>{const ex=Object.entries(l.sets||{}).map(([id,v])=>({n:nomeEx(l,id),f:v.filter(x=>x.ok)})).filter(x=>x.f.length);const tot=ex.reduce((a,x)=>a+x.f.length,0),wd=Object.entries(l.wods||{});
         return `<details class="pl-h"><summary><span><b>${esc(l.nome)}</b><small>${new Date(l.data).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'})}</small></span><span class="num">${tot} série${tot!==1?'s':''}</span></summary>
-          <ul>${ex.map(x=>`<li><b>${esc(x.n)}</b><span>${x.f.map(y=>y.kg?esc(y.kg)+' kg':'✓').join(' · ')}</span></li>`).join('')||'<li><span>Nenhuma série marcada.</span></li>'}</ul>
+          <ul>${ex.map(x=>`<li><b>${esc(x.n)}</b><span>${x.f.map(y=>y.kg?esc(y.kg)+' kg':'✓').join(' · ')}</span></li>`).join('')}${wd.map(([k,v])=>`<li><b>${esc(k)}</b><span>${esc(v)}</span></li>`).join('')}${ex.length||wd.length?'':'<li><span>Nenhuma série marcada.</span></li>'}</ul>
           <button type="button" class="chip" data-hdel="${esc(l.id||l.data)}">Excluir este registro</button></details>`}).join('')}</div>
         <button type="button" class="btn ghost" id="pl-hclear">Limpar todo o histórico</button>`:'<p class="hint">Nenhum treino concluído ainda. Marque as séries e toque em "Concluir treino".</p>'}`;
     byId('pl-back').onclick=render;
