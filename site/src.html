@@ -214,6 +214,7 @@ body.app #app-home{display:block;padding-block:.4rem 2rem}
 .app-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin-top:.8rem}
 .app-grid button{appearance:none;cursor:pointer;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1rem;color:var(--fg);display:grid;gap:.3rem;align-content:start;font:inherit}
 .app-grid button b{font:700 1rem var(--display)}
+.app-grid .app-feat{grid-column:1/-1;border-color:var(--accent)}
 .app-grid button span{font-size:.82rem;color:var(--muted);line-height:1.3}
 .app-home-h{font:700 .78rem var(--display);letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin-top:1.6rem}
 html:has(body.app){background:var(--bg)}
@@ -270,6 +271,7 @@ body.app{min-height:100vh}
     <button class="app-today" type="button" data-go="treino"><span>Programação gratuita</span><b>Treino de hoje</b><span>Warm up, skill e WOD do dia. Toque para abrir.</span></button>
     <p class="app-home-h">Atalhos</p>
     <div class="app-grid">
+      <button type="button" data-tool="planilha" class="app-feat"><b>Minha planilha</b><span>Anexe a sua planilha e treine por ela.</span></button>
       <button type="button" data-tool="timer"><b>Timer de WOD</b><span>EMOM, AMRAP, Tabata, For Time e estações.</span></button>
       <button type="button" data-go="wods"><b>Girls &amp; Heroes</b><span>Benchmarks com timer e ranking.</span></button>
       <button type="button" data-tool="gerador"><b>Gerador de WOD</b><span>Treino pronto com o seu equipamento.</span></button>
@@ -954,6 +956,7 @@ async function renderRank(){
     <p class="ex-tag">Rascunho: revisar com um advogado antes de publicar</p>
     <p><b>Quem cuida dos dados.</b> Dan Malta<span data-c="on">, profissional de Educação Física (CREF {{CREF}})</span>, Maceió, AL. Contato: maltadaniel8@icloud.com ou WhatsApp (82) 99974-4016.</p>
     <p><b>O que coletamos.</b> Seu nome de usuário e os dados que você mesmo registra: resultados de WODs, box e cidade (opcionais), recordes, registros de prontidão e de carga de treino.</p>
+    <p><b>Minha planilha de treino.</b> A planilha que você anexa e as séries e cargas que você registra ficam na sua área privada da conta (e no seu aparelho). Ninguém mais vê, nem o dono do site.</p>
     <p><b>Retorno do Gerador de WOD.</b> Quando você avalia um treino gerado, guardamos a nota, o resultado (opcional) e o treino, sem o seu nome, só para calibrar o gerador.</p>
     <p><b>Dados de saúde.</b> Prontidão, dor e carga de treino são dados sensíveis pela LGPD. Ficam visíveis só para você e são usados apenas para gerar as recomendações das ferramentas.</p>
     <p><b>O que fica público.</b> No ranking aparecem seu nome, seu resultado, se foi RX ou escalado e o box informado. Nada mais.</p>

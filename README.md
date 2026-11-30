@@ -6,7 +6,7 @@ Utilidades gratuitas para o atleta (musculação, crossfit e Hyrox): timer, WODs
 
 | Pasta | O que tem |
 |---|---|
-| `site/` | Site completo (página única). `src.html` é a página, `tools.js` e `tools.css` as 25 ferramentas, `week.js` o Treino da semana. |
+| `site/` | Site completo (página única). `src.html` é a página, `tools.js` e `tools.css` as ferramentas, `planilha.js` a Minha planilha de treino, `week.js` o Treino da semana. |
 | `site/app.html` | Versão app: o mesmo código do site (`build.py` gera `index.html` e `app.html`), com abas embaixo e layout de celular. |
 | `app-prototipo/` | Protótipo clicável antigo (dados de exemplo, telas da consultoria e do treinador). Guardado como referência; o link do protótipo agora mostra a versão app funcional. |
 | `dados/` | Periodização da programação gratuita e as semanas de treino em JSON. |

@@ -199,3 +199,50 @@ footer{padding-bottom:calc(2.5rem + 60px)}
 .gw-fb{margin-top:1.4rem;padding-top:1.2rem;border-top:1px solid var(--line);display:grid;gap:.7rem}
 .gw-fb .field{margin:0}
 .gw-fb .btn{justify-self:start}
+
+/* minha planilha */
+.pl{display:grid;gap:1rem;max-width:760px}
+.pl-drop{border:2px dashed var(--line);border-radius:12px;padding:1.4rem;display:grid;gap:.7rem;justify-items:start;background:var(--surface-2)}
+.pl-drop.on{border-color:var(--accent)}
+.pl-drop b{font:800 italic 1.2rem var(--display);text-transform:uppercase}
+.pl-drop span{color:var(--muted);font-size:.95rem}
+.pl-top{display:flex;justify-content:space-between;align-items:flex-start;gap:.8rem;flex-wrap:wrap}
+.pl-name{font:800 italic 1.35rem var(--display);text-transform:uppercase;margin-top:.4rem}
+.pl-acts{display:flex;gap:.4rem;flex-wrap:wrap}
+.pl-menu{display:grid;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.pl-menu button{appearance:none;background:none;border:0;border-top:1px solid var(--line);color:var(--fg);text-align:left;padding:.8rem 1rem;font:600 .95rem var(--body);cursor:pointer}
+.pl-menu button:first-child{border-top:0}
+.pl-tabs{display:flex;gap:.4rem;overflow-x:auto;padding-bottom:.2rem;scrollbar-width:none}
+.pl-tabs .chip{flex:none}
+.pl-tabs .chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.pl-tname{display:flex;gap:.5rem;align-items:center}.pl-tname input{flex:1}
+.pl-prog{display:grid;gap:.4rem;font-size:.9rem;color:var(--muted)}
+.pl-prog .track i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .2s}
+.pl-list{display:grid;gap:.7rem}
+.pl-ti{font:700 .8rem var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin:.6rem 0 0;display:flex;gap:.5rem;align-items:center}
+.pl-ti input{flex:1}
+.pl-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:1rem;display:grid;gap:.6rem}
+.pl-card.done{border-color:var(--ok)}
+.pl-ch{display:flex;justify-content:space-between;align-items:center;gap:.6rem}
+.pl-ch b{font:700 1.08rem var(--display)}
+.pl-tags{display:flex;flex-wrap:wrap;gap:.35rem}
+.pl-tags span{font:600 .8rem var(--body);padding:.25rem .55rem;border-radius:99px;background:var(--surface-2);color:var(--fg)}
+.pl-obs{color:var(--muted);font-size:.9rem;margin:0}
+.pl-sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:.45rem}
+.pl-set{display:flex;align-items:center;gap:.35rem;background:var(--surface-2);border-radius:10px;padding:.35rem}
+.pl-set.ok{background:color-mix(in srgb,var(--ok) 18%,var(--surface-2))}
+.pl-chk{appearance:none;flex:none;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);color:var(--fg);font:700 .9rem var(--body);cursor:pointer}
+.pl-set.ok .pl-chk{background:var(--ok);border-color:var(--ok);color:#0A0A0A}
+.pl-set input{width:100%;min-width:0;background:none;border:0;color:var(--fg);font:600 .95rem var(--body);padding:.3rem .2rem}
+.pl-card.ed{gap:.7rem}
+.pl-en{flex:1;font:700 1rem var(--display)}
+.pl-eg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:.5rem}
+.pl-eg label{display:grid;gap:.2rem;font-size:.75rem;color:var(--muted)}
+.pl input:not([type=file]){background:var(--surface-2);border:1px solid var(--line);border-radius:8px;color:var(--fg);padding:.55rem .65rem;font:500 .95rem var(--body);min-width:0}
+.pl-set input{border:0!important;background:none!important}
+.pl-ctl{display:flex;gap:.25rem;flex:none}.pl-ctl .chip{padding:.3rem .55rem}
+.pl-add{display:flex;gap:.5rem;flex-wrap:wrap}
+.pl-rest{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(5.2rem + env(safe-area-inset-bottom,0px));z-index:30;background:var(--accent);color:#0A0A0A;border-radius:99px;padding:.55rem .6rem .55rem 1.1rem;display:flex;align-items:center;gap:.8rem;box-shadow:0 10px 30px rgba(0,0,0,.5);font:700 .9rem var(--body)}
+.pl-rest b{font:900 italic 1.5rem var(--display);font-variant-numeric:tabular-nums}
+.pl-rest .chip{background:#0A0A0A;color:var(--accent);border-color:#0A0A0A}
+body.app .pl-rest{bottom:calc(84px + env(safe-area-inset-bottom,0px))}

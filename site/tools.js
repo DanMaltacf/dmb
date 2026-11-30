@@ -35,8 +35,9 @@ Me.load();
 document.addEventListener('dm-db',()=>Me.connect());
 
 /* ================= catálogo ================= */
-const CATS=[['forca','Força'],['tecnica','Técnica'],['crossfit','Crossfit'],['hyrox','Hyrox'],['cond','Condicionamento'],['retorno','Retorno ao treino'],['comunidade','Comunidade']];
+const CATS=[['meutreino','Meu treino'],['forca','Força'],['tecnica','Técnica'],['crossfit','Crossfit'],['hyrox','Hyrox'],['cond','Condicionamento'],['retorno','Retorno ao treino'],['comunidade','Comunidade']];
 const TOOLS=[
+ {id:'planilha',c:'meutreino',n:'Minha planilha de treino',d:'Anexe a sua planilha (Excel, CSV ou Google Sheets) e treine por ela: séries, cargas e descanso.'},
  {id:'1rm',c:'forca',n:'1RM e % de carga',d:'Estime o seu máximo e monte a tabela de cargas.',p:'p-rm'},
  {id:'anilhas',c:'forca',n:'Calculadora de anilhas',d:'Quais anilhas colocar de cada lado da barra.'},
  {id:'rpe',c:'forca',n:'RPE / RIR → carga',d:'A carga certa para um "3×5 @ RPE 8".'},
@@ -843,6 +844,8 @@ T.recordes={html:`<div class="panel-grid"><div>
 /* ================= ligações com as ferramentas existentes ================= */
 byId('rm-save')?.addEventListener('click',()=>{const ex=byId('rm-ex').value,kg=parseFloat(byId('rm-out').textContent.replace(/\./g,'').replace(',','.'));if(!kg)return;const p={...Me.get('prs',{})};p[ex]={kg,at:today()};Me.set('prs',p);byId('rm-saved').textContent=`${ex}: ${k1(kg)} kg salvo. `+Me.where()});
 byId('wd-share')?.addEventListener('click',()=>{const r=window.lastWod;if(!r)return;const cat={girls:'Girl',heroes:'Hero',desafio:'Desafio do mês'}[Object.keys(W).find(k=>W[k].includes(r.w))]||'';shareCard({kicker:`${cat} · ${TL[r.w.t]}`,title:r.w.n,result:show(r.w,r.e),sub:`${r.e.rx?'RX':'Escalado'} · ${new Date().toLocaleDateString('pt-BR')}`})});
+
+/*PLANILHA_JS*/
 
 /* ================= início ================= */
 byId('tool-back').onclick=()=>closeTool();
