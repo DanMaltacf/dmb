@@ -260,3 +260,16 @@ body.app .pl-rest{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .pl-grow label{display:grid;gap:.2rem;font-size:.72rem;color:var(--muted)}
 .pl-gred>.chip{justify-self:start}
 .pl-pt{display:block;font:500 .82rem var(--body);color:var(--muted);margin-top:.15rem}
+
+.pl-ask .modal-box p{font-size:1rem;color:var(--fg)}
+.pl-ask-b{display:flex;gap:.5rem;flex-wrap:wrap}
+.pl-danger{background:#C9453B;border-color:#C9453B;color:#fff}
+.pl-note{margin:0;background:color-mix(in srgb,var(--ok) 14%,var(--surface-2));border:1px solid color-mix(in srgb,var(--ok) 40%,var(--line));border-radius:10px;padding:.6rem .8rem;font-size:.9rem}
+.pl-hist{display:grid;gap:.5rem}
+.pl-h{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:.7rem .9rem}
+.pl-h summary{display:flex;justify-content:space-between;align-items:center;gap:.6rem;cursor:pointer;list-style:none}
+.pl-h summary::-webkit-details-marker{display:none}
+.pl-h summary span:first-child{display:grid}
+.pl-h summary small{color:var(--muted);font-size:.8rem}
+.pl-h ul{list-style:none;padding:0;margin:.7rem 0;display:grid;gap:.45rem}
+.pl-h li{display:grid;gap:.1rem;font-size:.9rem}.pl-h li span{color:var(--muted)}

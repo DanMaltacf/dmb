@@ -131,18 +131,26 @@ const PL={d:null,db:null,uid:null,t:null,
   save(){try{localStorage.setItem('dm-planilha',JSON.stringify(this.d))}catch(e){}
     if(!this.db||!this.uid)return;clearTimeout(this.t);this.t=setTimeout(()=>{this.db.doc('data/users/'+this.uid+'/planilha').set({json:JSON.stringify(this.d||null),t:new Date().toISOString()}).catch(()=>{})},900)},
   async connect(onChange){if(typeof db==='undefined'||!db||!uid)return;this.db=db;this.uid=uid;
-    try{const s=await db.doc('data/users/'+uid+'/planilha').get();const remote=s.exists?JSON.parse(s.data().json||'null'):null;
+    try{const s=await db.doc('data/users/'+uid+'/planilha').get();const remote=s.exists?JSON.parse(s.data().json||'null'):null,rt=s.exists?s.data().t||'':'';
       if(remote&&(!this.d||(remote.atualizado||'')>(this.d.atualizado||''))){this.d=remote;try{localStorage.setItem('dm-planilha',JSON.stringify(remote))}catch(e){}onChange&&onChange()}
-      else if(this.d&&!remote)this.save()}catch(e){this.db=null}},
+      // removida em outro aparelho depois da última mudança feita aqui: remove aqui também
+      else if(!remote&&rt&&this.d&&(this.d.atualizado||'')<rt){this.d=null;try{localStorage.setItem('dm-planilha','null')}catch(e){}onChange&&onChange()}
+      else if(this.d&&(!remote||(this.d.atualizado||'')>(remote.atualizado||'')))this.save()}catch(e){this.db=null}},
   where(){return this.db?'Salva na sua conta (só você vê).':'Salva neste aparelho.'}
 };
 PL.load();
 
+function plAsk(msg,ok='Confirmar',danger=true){return new Promise(res=>{const m=document.createElement('div');m.className='modal pl-ask';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');
+  m.innerHTML=`<div class="modal-box"><p>${esc(msg)}</p><div class="pl-ask-b"><button type="button" class="btn${danger?' pl-danger':''}" data-a="1">${esc(ok)}</button><button type="button" class="btn ghost" data-a="0">Cancelar</button></div></div>`;
+  const done=v=>{m.remove();document.removeEventListener('keydown',kd);res(v)},kd=e=>{if(e.key==='Escape')done(false)};
+  m.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)done(b.dataset.a==='1');else if(e.target===m)done(false)});document.addEventListener('keydown',kd);
+  document.body.appendChild(m);m.querySelector('[data-a="0"]').focus()})}
 T.planilha={html:`<div class="pl" id="pl-root"></div>`,
  init(el){
   const root=byId('pl-root');let ti=0,edit=false,sess={},restT=null;
   const P=()=>PL.d;
   const touch=()=>{P().atualizado=new Date().toISOString();PL.save()};
+  let note='';const flash=msg=>{note=msg;const n=byId('pl-note');if(n){n.textContent=msg;n.hidden=!msg}};
   document.addEventListener('dm-db',()=>PL.connect(render));if(typeof db!=='undefined'&&db)PL.connect(render);
   const last=(tid,iid)=>{const L=(P().log||[]).filter(l=>l.treino===tid&&l.sets&&l.sets[iid]);return L.length?L[L.length-1]:null};
   function lastTxt(tid,iid){const l=last(tid,iid);if(!l)return '';const s=l.sets[iid].filter(x=>x.ok);if(!s.length)return '';
@@ -159,8 +167,8 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
     grupos(it).forEach(g=>{const pc=num(g.pct);if(pc)g.carga=String(Math.round(pc/100*rm[it.ref]))})}))}
   const kgOf=s=>String(s||'').match(/\d+(?:[.,]\d+)?/)?.[0]?.replace('.',',')||'';
   // ---- tela vazia: anexar ----
-  function renderEmpty(msg){
-    root.innerHTML=`<div class="pl-drop" id="pl-drop">
+  function renderEmpty(msg,trocar){
+    root.innerHTML=`${trocar?`<div class="pl-top"><div><p class="eyebrow">Anexar outra planilha</p><p class="hint" style="margin:.4rem 0 0">A nova planilha substitui "${esc(P().nome)}". O histórico de treinos continua.</p></div><div class="pl-acts"><button class="chip" type="button" id="pl-cancel">← Voltar</button></div></div>`:''}<div class="pl-drop" id="pl-drop">
       <b>Anexe a sua planilha de treino</b>
       <span>Excel (.xlsx, .xls), CSV ou OpenDocument. Pode ter uma aba por treino, uma coluna "Treino" ou títulos como "Treino A".</span>
       <label class="btn" for="pl-file">Escolher arquivo</label><input type="file" id="pl-file" accept=".xlsx,.xls,.xlsm,.ods,.csv,.tsv,.txt" hidden>
@@ -170,6 +178,7 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
     <p class="hint" id="pl-msg">${msg?esc(msg):''}</p>
     <div class="verdict"><b>Como a planilha é lida</b><span>Colunas reconhecidas pelo nome: Exercício, Séries, Repetições (ou "3x10"), Carga, Descanso, Método, RPE/RIR, Cadência, Observações e Vídeo. A ordem não importa e colunas a mais são ignoradas.</span><span>Depois de montar, dá para editar tudo aqui mesmo.</span>
       <button class="btn ghost" type="button" id="pl-model">Baixar planilha modelo</button></div>`;
+    const cb=byId('pl-cancel');if(cb)cb.onclick=()=>render();
     byId('pl-file').onchange=async e=>{const f=e.target.files[0];if(!f)return;byId('pl-msg').textContent='Lendo a planilha…';
       try{const r=await plParseFile(f);accept(r)}catch(err){byId('pl-msg').textContent='Não consegui ler este arquivo. Tente salvar como .xlsx ou .csv, ou cole as células.'}};
     byId('pl-paste-btn').onclick=()=>{byId('pl-paste').hidden=false;byId('pl-txt').focus()};
@@ -181,11 +190,12 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
   }
   function accept(r){
     if(!r.treinos.length){byId('pl-msg').textContent='Não encontrei exercícios. Confira se existe uma coluna "Exercício" (ou se a primeira coluna tem os nomes dos exercícios).';return}
-    PL.d={nome:r.nome,treinos:r.treinos,rm:r.rm||null,log:(PL.d&&PL.d.log)||[],criado:new Date().toISOString()};ti=0;sess={};touch();render();
+    const troca=!!(PL.d&&PL.d.treinos&&PL.d.treinos.length);
+    PL.d={nome:r.nome,treinos:r.treinos,rm:r.rm||null,log:(PL.d&&PL.d.log)||[],criado:new Date().toISOString()};ti=0;sess={};edit=false;stopRest();touch();note=troca?'Planilha substituída. O histórico anterior continua em Mais › Histórico.':'';render();
   }
   // ---- treino ----
   function render(){
-    if(!P()||!P().treinos||!P().treinos.length)return renderEmpty();
+    if(!P()||!P().treinos||!P().treinos.length)return renderEmpty(note);
     const ts=P().treinos;ti=Math.min(ti,ts.length-1);const t=ts[ti];
     const nEx=t.itens.filter(x=>x.tipo==='ex').length,s=sess[t.id]||{};
     const doneSets=Object.values(s).reduce((a,v)=>a+v.filter(x=>x.ok).length,0),totSets=t.itens.filter(x=>x.tipo==='ex').reduce((a,x)=>a+nSeries(x),0);
@@ -193,6 +203,7 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
     const rm=P().rm,rmBox=rm&&Object.keys(rm).length?`<details class="pl-rm"${edit?' open':''}><summary>Seus 1RM <span>as cargas em % se recalculam</span></summary><div class="pl-rmg">${Object.entries(rm).map(([k,v])=>`<label><span>${esc(k)}</span><input inputmode="decimal" data-rm="${esc(k)}" value="${esc(String(v).replace('.',','))}"></label>`).join('')}</div></details>`:'';
     root.innerHTML=`<div class="pl-top"><div><p class="eyebrow">Minha planilha</p><h4 class="pl-name">${esc(P().nome)}</h4></div>
        <div class="pl-acts"><button class="chip" type="button" id="pl-edit" aria-pressed="${edit}">${edit?'Concluir edição':'Editar'}</button><button class="chip" type="button" id="pl-more" aria-haspopup="true">Mais</button></div></div>
+      <p class="pl-note" id="pl-note" role="status"${note?'':' hidden'}>${esc(note)}</p>
       <div class="pl-menu" id="pl-menu" hidden><button type="button" data-m="nova">Anexar outra planilha</button><button type="button" data-m="baixar">Baixar como planilha</button><button type="button" data-m="hist">Histórico de treinos</button><button type="button" data-m="apagar">Remover planilha</button></div>
       ${rmBox}
       <div class="pl-tabs" role="tablist">${ts.map((x,i)=>`<button type="button" role="tab" class="chip" data-ti="${i}" aria-pressed="${i===ti}">${esc(x.nome)}</button>`).join('')}${edit?'<button type="button" class="chip" id="pl-addt">+ Treino</button>':''}</div>
@@ -232,7 +243,10 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
   function bind(t){
     root.querySelectorAll('[data-ti]').forEach(b=>b.onclick=()=>{ti=+b.dataset.ti;render()});
     byId('pl-edit').onclick=()=>{edit=!edit;render()};
-    byId('pl-more').onclick=()=>{byId('pl-menu').hidden=!byId('pl-menu').hidden};
+    const mn=byId('pl-menu'),mb=byId('pl-more');mb.setAttribute('aria-expanded','false');
+    mb.onclick=e=>{e.stopPropagation();mn.hidden=!mn.hidden;mb.setAttribute('aria-expanded',String(!mn.hidden))};
+    if(!root._fecha){root._fecha=true;document.addEventListener('click',e=>{const m=byId('pl-menu');if(m&&!m.hidden&&!e.target.closest('#pl-menu,#pl-more')){m.hidden=true;byId('pl-more')?.setAttribute('aria-expanded','false')}});
+      document.addEventListener('keydown',e=>{const m=byId('pl-menu');if(e.key==='Escape'&&m&&!m.hidden){m.hidden=true;byId('pl-more')?.focus()}})}
     root.querySelectorAll('[data-rm]').forEach(inp=>inp.onchange=()=>{const v=num(inp.value);if(v>0){P().rm[inp.dataset.rm]=v;recalc();
       // cargas das séries ainda não feitas acompanham o novo 1RM
       Object.keys(sess).forEach(tid=>{const tt=P().treinos.find(x=>x.id===tid);if(!tt)return;Object.keys(sess[tid]).forEach(iid=>{const it=tt.itens.find(x=>x.id===iid);if(!it)return;const pl=plano(it);sess[tid][iid].forEach((x,k)=>{if(!x.ok&&pl[k])x.kg=pl[k].kg})})});
@@ -248,19 +262,20 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
       const mv=(i,d)=>{const j=i+d;if(j<0||j>=t.itens.length)return;[t.itens[i],t.itens[j]]=[t.itens[j],t.itens[i]];touch();render()};
       root.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>mv(+b.dataset.up,-1));
       root.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>mv(+b.dataset.dn,1));
-      root.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(confirm('Excluir este item?')){t.itens.splice(+b.dataset.del,1);touch();render()}});
+      root.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const it=t.itens[+b.dataset.del];if(await plAsk(`Excluir "${it.nome}"?`,'Excluir')){t.itens.splice(t.itens.indexOf(it),1);touch();render()}});
       byId('pl-addex').onclick=()=>{t.itens.push({id:plId(),tipo:'ex',nome:'Novo exercício',series:'3',reps:'10',carga:'',desc:'60s',grupos:[{series:'3',reps:'10',carga:'',pct:''}]});touch();render()};
       byId('pl-addti').onclick=()=>{t.itens.push({id:plId(),tipo:'titulo',nome:'Novo bloco'});touch();render()};
       byId('pl-addt').onclick=()=>{P().treinos.push({id:plId(),nome:'Treino '+String.fromCharCode(65+P().treinos.length),itens:[]});ti=P().treinos.length-1;touch();render()};
-      const dt=byId('pl-delt');if(dt)dt.onclick=()=>{if(confirm('Excluir o treino "'+t.nome+'"?')){P().treinos.splice(ti,1);ti=0;touch();render()}};
+      const dt=byId('pl-delt');if(dt)dt.onclick=async()=>{if(await plAsk(`Excluir o treino "${t.nome}" e todos os exercícios dele?`,'Excluir treino')){P().treinos.splice(ti,1);delete sess[t.id];ti=0;touch();render()}};
       return}
     const S=()=>{sess[t.id]=sess[t.id]||{};return sess[t.id]};
     const ensure=(i)=>{const it=t.itens[i];const s=S();if(!s[it.id])s[it.id]=plano(it).map(x=>({ok:false,kg:x.kg}));return s[it.id]};
     root.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{const [i,j]=b.dataset.set.split(':').map(Number);const st=ensure(i);st[j].ok=!st[j].ok;
       if(st[j].ok){const r=plRest(t.itens[i].desc);if(r)rest(r)}render()});
     root.querySelectorAll('[data-kg]').forEach(inp=>inp.onchange=()=>{const [i,j]=inp.dataset.kg.split(':').map(Number);ensure(i)[j].kg=inp.value.trim()});
-    const fim=byId('pl-fim');if(fim)fim.onclick=()=>{const s=S();P().log=(P().log||[]).concat([{treino:t.id,nome:t.nome,data:new Date().toISOString(),sets:JSON.parse(JSON.stringify(s))}]).slice(-120);
-      delete sess[t.id];touch();stopRest();render();const h=root.querySelector('.hint');if(h)h.textContent='Treino concluído e salvo no histórico. '+PL.where()};
+    const fim=byId('pl-fim');if(fim)fim.onclick=()=>{const s=S(),nomes={};Object.keys(s).forEach(id=>{const it=t.itens.find(x=>x.id===id);if(it)nomes[id]=it.nome});
+      P().log=(P().log||[]).concat([{id:plId(),treino:t.id,nome:t.nome,data:new Date().toISOString(),sets:JSON.parse(JSON.stringify(s)),nomes}]).slice(-120);
+      delete sess[t.id];touch();stopRest();note='Treino concluído e salvo no histórico. '+PL.where();render()};
     byId('pl-rest-x').onclick=stopRest;if(restT)byId('pl-rest').hidden=false;
   }
   // ---- descanso entre séries ----
@@ -273,19 +288,29 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
   function stopRest(){clearInterval(restT);restT=null;const b=byId('pl-rest');if(b)b.hidden=true}
   // ---- menu ----
   async function menu(m){byId('pl-menu').hidden=true;
-    if(m==='nova'){if(confirm('Anexar outra planilha substitui a atual (o histórico continua). Continuar?')){PL.d={...P(),treinos:[]};renderEmpty()}}
-    else if(m==='apagar'){if(confirm('Remover a planilha e o histórico deste treino?')){PL.d=null;PL.save();renderEmpty('Planilha removida.')}}
-    else if(m==='baixar')baixar();
+    if(m==='nova'){stopRest();renderEmpty('',true)}
+    else if(m==='apagar'){const n=(P().log||[]).length;
+      if(await plAsk(`Remover a planilha "${P().nome}"${n?` e o histórico de ${n} treino${n>1?'s':''}`:''}? Isso não pode ser desfeito.`,'Remover')){stopRest();sess={};edit=false;ti=0;PL.d=null;PL.save();renderEmpty('Planilha removida.')}}
+    else if(m==='baixar'){flash('Gerando o arquivo…');const r=await baixar();
+      flash(({ok:'Planilha salva no seu aparelho (.xlsx). Dá para editar no Excel ou Google Sheets e anexar de novo.',declined:'Download cancelado.',rate_limited:'Já existe um download aberto. Conclua ou feche e tente de novo.'})[r]||'Não foi possível salvar o arquivo aqui. Tente de novo em instantes.')}
     else if(m==='hist')hist();
   }
   function hist(){const L=(P().log||[]).slice().reverse();
+    const nomeEx=(l,id)=>(l.nomes&&l.nomes[id])||P().treinos.flatMap(t=>t.itens).find(x=>x.id===id)?.nome||'Exercício';
     root.innerHTML=`<div class="pl-top"><div><p class="eyebrow">Histórico</p><h4 class="pl-name">${esc(P().nome)}</h4></div><div class="pl-acts"><button class="chip" type="button" id="pl-back">← Voltar</button></div></div>
-      ${L.length?`<div class="table-wrap"><table class="splits"><thead><tr><th>Data</th><th>Treino</th><th>Séries</th></tr></thead><tbody>${L.map(l=>`<tr><td>${new Date(l.data).toLocaleDateString('pt-BR')}</td><td>${esc(l.nome)}</td><td class="num">${Object.values(l.sets||{}).reduce((a,v)=>a+v.filter(x=>x.ok).length,0)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">Nenhum treino concluído ainda.</p>'}`;
-    byId('pl-back').onclick=render}
+      ${L.length?`<div class="pl-hist">${L.map(l=>{const ex=Object.entries(l.sets||{}).map(([id,v])=>({n:nomeEx(l,id),f:v.filter(x=>x.ok)})).filter(x=>x.f.length);const tot=ex.reduce((a,x)=>a+x.f.length,0);
+        return `<details class="pl-h"><summary><span><b>${esc(l.nome)}</b><small>${new Date(l.data).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'})}</small></span><span class="num">${tot} série${tot!==1?'s':''}</span></summary>
+          <ul>${ex.map(x=>`<li><b>${esc(x.n)}</b><span>${x.f.map(y=>y.kg?esc(y.kg)+' kg':'✓').join(' · ')}</span></li>`).join('')||'<li><span>Nenhuma série marcada.</span></li>'}</ul>
+          <button type="button" class="chip" data-hdel="${esc(l.id||l.data)}">Excluir este registro</button></details>`}).join('')}</div>
+        <button type="button" class="btn ghost" id="pl-hclear">Limpar todo o histórico</button>`:'<p class="hint">Nenhum treino concluído ainda. Marque as séries e toque em "Concluir treino".</p>'}`;
+    byId('pl-back').onclick=render;
+    root.querySelectorAll('[data-hdel]').forEach(b=>b.onclick=async()=>{if(await plAsk('Excluir este registro do histórico?','Excluir')){P().log=(P().log||[]).filter(l=>(l.id||l.data)!==b.dataset.hdel);touch();hist()}});
+    const hc=byId('pl-hclear');if(hc)hc.onclick=async()=>{if(await plAsk(`Apagar os ${L.length} registros do histórico? A planilha continua.`,'Apagar histórico')){P().log=[];touch();hist()}};
+  }
   // ---- exportar ----
   const ROWHEAD=['Treino','Exercício','Séries','Repetições','% 1RM','Carga','Descanso','Método','RPE/RIR','Cadência','Observações','Vídeo'];
   async function saveFile(name,blob){let dl=null;try{dl=window.claude?.use?await claude.use('downloads'):null}catch(e){}
-    if(dl){try{await dl.save({filename:name,data:blob});return}catch(e){}}
+    if(dl){await dl.save({filename:name,data:blob});return} // rejeita com {code} se a pessoa recusar ou não der
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
   async function toXlsx(rows,name){await loadXlsx();const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=ROWHEAD.map((h,i)=>({wch:i===1?28:i===10?32:12}));
     const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Treinos');
@@ -294,7 +319,7 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
     if(Object.keys(rm).length){rows.push(Object.entries(rm).flatMap(([k,v])=>[k+' 1RM',v]));rows.push([])}
     rows.push(ROWHEAD);P().treinos.forEach(t=>{t.itens.forEach(it=>{if(it.tipo==='titulo'){rows.push([t.nome,it.nome]);return}
       grupos(it).forEach((g,gi)=>rows.push(gi?[t.nome,'',g.series,g.reps,g.pct,g.carga]:[t.nome,it.nome,g.series,g.reps,g.pct,g.carga,it.desc,it.metodo,it.rpe,it.cad,it.obs,it.video]))})});
-    try{await saveFile((P().nome||'treino').replace(/[^\w\- ]+/g,'')+'.xlsx',await toXlsx(rows))}catch(e){alert('Não foi possível gerar o arquivo agora.')}}
+    try{await saveFile((P().nome||'treino').replace(/[^\w\- ]+/g,'').trim()+'.xlsx',await toXlsx(rows));return 'ok'}catch(e){return e&&e.code||'erro'}}
   async function baixarModelo(){const rows=[ROWHEAD,
       ['Treino A','Agachamento livre','4','8-10','','60','90s','','RIR 2','3-0-1','Desça até abaixo do paralelo',''],
       ['Treino A','Leg press','3','12','','140','60s','Drop-set na última','','','',''],
@@ -302,7 +327,7 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
       ['Treino B','Supino reto','4','6-8','','70','2 min','','RIR 1','','',''],
       ['Treino B','Remada curvada','4','10','','50','90s','','','','Coluna neutra',''],
       ['Treino B','Desenvolvimento com halteres','3','12','','16','60s','Bi-set com elevação lateral','','','','']];
-    try{await saveFile('modelo-planilha-dan-malta-tools.xlsx',await toXlsx(rows))}catch(e){alert('Não foi possível gerar o modelo agora.')}}
+    try{await saveFile('modelo-planilha-dan-malta-tools.xlsx',await toXlsx(rows));byId('pl-msg').textContent='Modelo salvo. Preencha e anexe aqui.'}catch(e){byId('pl-msg').textContent=e&&e.code==='declined'?'Download cancelado.':'Não foi possível salvar o modelo agora. Tente de novo em instantes.'}}
   render();
  }};
 window.DMplParse={plParseRows,plParseText,plRest,plSetsReps,plParseFile};
