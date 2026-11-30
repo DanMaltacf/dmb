@@ -121,10 +121,10 @@ function plApplyRefs(treinos,rm,refs){const rmk={};Object.keys(rm).forEach(k=>rm
 // texto do PDF em linhas e colunas, pela posição de cada trecho na página
 async function plPdfRows(buf){
   await loadPdf();
-  const doc=await pdfjsLib.getDocument({data:buf,isEvalSupported:false}).promise;const rows=[];let chars=0;
+  const doc=await pdfjsLib.getDocument({data:buf,isEvalSupported:false}).promise;const rows=[],pages=[];let chars=0;
   for(let pn=1;pn<=Math.min(doc.numPages,40);pn++){const pg=await doc.getPage(pn);const tc=await pg.getTextContent();
     const its=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width||0,h:Math.abs(i.transform[3])||10}));
-    chars+=its.reduce((a,i)=>a+i.s.trim().length,0);
+    chars+=its.reduce((a,i)=>a+i.s.trim().length,0);pages.push({n:pn,W:pg.getViewport({scale:1}).width,items:its.map(i=>({...i}))});
     its.sort((a,b)=>b.y-a.y||a.x-b.x);
     const lines=[];its.forEach(i=>{const L=lines.find(l=>Math.abs(l.y-i.y)<=Math.max(2.5,i.h*.35));if(L)L.it.push(i);else lines.push({y:i.y,it:[i]})});
     lines.sort((a,b)=>b.y-a.y).forEach(l=>{l.it.sort((a,b)=>a.x-b.x);const cells=[];let cur=null;
@@ -135,7 +135,7 @@ async function plPdfRows(buf){
       rows.push({cells:cells.map(c=>c.s.trim()),xs:cells.map(c=>c.x),page:pn,y:l.y,h:Math.max(...l.it.map(i=>i.h))})});
     rows.push({cells:[],xs:[]}); // linha em branco entre páginas
   }
-  return {rows,chars};
+  return {rows,chars,pages};
 }
 // alinha as células às colunas do cabeçalho (PDF não tem colunas de verdade, só posições)
 function plPdfTable(rows){
@@ -188,12 +188,99 @@ function plParseLines(lines,nome){
   treinos.forEach(t=>{const tt=t.itens;while(tt.length&&tt[tt.length-1].tipo==='titulo')tt.pop()});
   return treinos.filter(t=>t.itens.some(x=>x.tipo==='ex'));
 }
+
+/* ---------- PDF diagramado (blocos lado a lado: WARM UP | STRENGTH | ACC WORK, METCON...) ---------- */
+const PL_SEC_RE=/^(warm ?-?up|aquecimento|mobilidade|ativacao|preparacao|strength|forca|acc(essory)? ?work|acessorios?|metabolic conditioning|metcon|condicionamento|wod|core|skill|tecnica|cardio|finisher|cool ?-?down|alongamento|power|olympic lifting|lpo|gymnastics|ginastica|hyrox|conditioning|engine|bloco [a-z0-9])\b/;
+function plPdfLayout(pages,nome){
+  const treinos=[];let cur=null;
+  const novo=n=>{cur={id:plId(),nome:n,itens:[]};treinos.push(cur);return cur};
+  pages.forEach(pg=>{
+    // remove texto repetido no mesmo lugar (efeito de sombra)
+    const its=[];pg.items.forEach(i=>{if(!its.some(o=>o.s===i.s&&Math.abs(o.x-i.x)<i.h*.3&&Math.abs(o.y-i.y)<i.h*.3))its.push(i)});
+    if(!its.length)return;
+    const hs=its.map(i=>i.h).sort((a,b)=>a-b),med=hs[Math.floor(hs.length/2)],W=pg.W||Math.max(...its.map(i=>i.x+i.w));
+    const N=i=>PL_NORM(i.s).replace(/[*:]/g,'').trim();
+    const heads=its.filter(i=>PL_SEC_RE.test(N(i))&&i.h>=med*1.15);
+    const tit=its.find(i=>PL_TREINO_RE.test(N(i))&&!heads.includes(i)&&i.h>=med);
+    if(!heads.length)return;
+    if(tit||!cur)novo(tit?tit.s.trim():(nome||'Treino'));
+    // títulos grandes do topo (nome do programa, semana) ficam de fora
+    const topHead=Math.max(...heads.map(h=>h.y));
+    const body=its.filter(i=>!heads.includes(i)&&i!==tit&&!(i.y>topHead+i.h*.2&&i.h>med*1.15));
+    // linhas de títulos de bloco (mesma altura na página)
+    const rowsH=[];heads.slice().sort((a,b)=>b.y-a.y).forEach(h=>{const r=rowsH.find(r=>Math.abs(r.y-h.y)<h.h*.6);if(r)r.h.push(h);else rowsH.push({y:h.y,h:[h]})});
+    rowsH.forEach((r,ri)=>{const yBot=ri+1<rowsH.length?rowsH[ri+1].y+rowsH[ri+1].h[0].h*.5:-1e9;
+      const hsx=r.h.sort((a,b)=>a.x-b.x),cx=hsx.map(h=>h.x+h.w/2);
+      hsx.forEach((h,k)=>{const L=k?(cx[k-1]+cx[k])/2:-1e9,Rr=k<hsx.length-1?(cx[k]+cx[k+1])/2:1e9;
+        const bi=body.filter(i=>{const c=i.x+i.w/2;return c>=L&&c<Rr&&i.y<h.y-h.h*.2&&i.y>yBot});
+        // título do bloco + o que estiver na mesma linha dele (ex.: "(20')")
+        const extra=body.filter(i=>Math.abs(i.y-h.y)<h.h*.6&&i.x>h.x&&(i.x+i.w/2)<Rr&&!bi.includes(i));
+        cur.itens.push({id:plId(),tipo:'titulo',nome:[h.s.trim()].concat(extra.map(e=>e.s.trim())).join(' ')});
+        const larg=Rr-L>W*.55||hsx.length===1;
+        plParseBlock(plBlockLines(bi,larg?W:0),cur)})})});
+  return treinos.filter(t=>t.itens.some(x=>x.tipo==='ex'));
+}
+// junta os textos do bloco em linhas; blocos largos são lidos coluna por coluna (esquerda → direita)
+function plBlockLines(its,W){
+  if(!its.length)return [];
+  let cols=[its];
+  if(W){const sorted=its.slice().sort((a,b)=>(a.x+a.w/2)-(b.x+b.w/2));cols=[];let c=null,last=-1e9;
+    // colunas pela posição central; itens da mesma linha ficam juntos
+    const lines=[];its.slice().sort((a,b)=>b.y-a.y||a.x-b.x).forEach(i=>{const l=lines.find(l=>Math.abs(l.y-i.y)<i.h*.5&&(i.x-(l.x1))<i.h*1.2&&i.x>=l.x0-i.h);if(l){l.it.push(i);l.x1=Math.max(l.x1,i.x+i.w)}else lines.push({y:i.y,x0:i.x,x1:i.x+i.w,it:[i]})});
+    lines.forEach(l=>l.c=(l.x0+l.x1)/2);lines.sort((a,b)=>a.c-b.c);
+    lines.forEach(l=>{if(!c||l.c-last>W*.13){c=[];cols.push(c)}c.push(...l.it.map(i=>Object.assign(i,{_l:l})));last=l.c});}
+  const out=[];
+  cols.forEach(col=>{const ls=[];col.slice().sort((a,b)=>b.y-a.y||a.x-b.x).forEach(i=>{const l=ls.find(l=>Math.abs(l.y-i.y)<i.h*.5);if(l)l.it.push(i);else ls.push({y:i.y,it:[i]})});
+    ls.forEach(l=>{l.it.sort((a,b)=>a.x-b.x);let t=l.it.map(i=>i.s.trim()).join(' ').replace(/\s+/g,' ').trim();
+      const prev=out[out.length-1];
+      // continuação da linha anterior: parêntese aberto ou começa em minúscula sem número
+      if(prev&&((prev.split('(').length>prev.split(')').length)||(/^[a-zà-ú)]/.test(t)&&!/^(rest|descanso|cal |m |x |m[aá]x)/i.test(t)&&/^\(?\d/.test(prev))))out[out.length-1]=prev+' '+t;else out.push(t)})});
+  return out;
+}
+// lê as linhas de um bloco: "(3x)", "10/10 Exercício", "BACK SQUAT*" + "1x8 @70%", "400m run", "3 deadlift #135", "rest 1'"
+function plParseBlock(lines,cur){
+  let rounds='',pend=null,last=null;const ini=cur.itens.length;
+  const add=it=>{cur.itens.push(it);last=it;return it};
+  const SET=/^(\d{1,2})\s*x\s*(\d+(?:\s*[\-–~\/]\s*\d+)?|m[aá]x\w*)\s*(?:@\s*([\d.,]+(?:\s*[~\-–]\s*[\d.,]+)?)\s*%)?\s*(.*)$/i;
+  const lb=t=>{const m=t.match(/#\s*(\d+(?:[.,]\d+)?)/);return m?{kg:String(Math.round(parseFloat(m[1].replace(',','.'))*.4536)),lb:m[1]+' lb',t:t.replace(m[0],'').trim()}:null};
+  const mkEx=(nome,reps,obs)=>{const L=lb(nome);if(L)nome=L.t;const carga=L?L.kg:((nome.match(/(\d+(?:[.,]\d+)?)\s*kg\b/i)||[])[1]||'');if(carga&&!L)nome=nome.replace(/(\d+(?:[.,]\d+)?)\s*kg\b/i,'').trim();
+    nome=nome.replace(/\s+/g,' ').trim();nome=nome.charAt(0).toUpperCase()+nome.slice(1);
+    return add({id:plId(),tipo:'ex',nome,series:rounds,reps,carga,pct:'',desc:'',obs:[obs,L?L.lb:''].filter(Boolean).join(' · '),grupos:[{series:rounds,reps,carga,pct:''}]})};
+  lines.forEach((t,k)=>{const n=PL_NORM(t).replace(/\*/g,'');let m;
+    if((m=t.match(/^\(?\s*(\d{1,2})\s*(x|rounds?|rodadas?|voltas?|sets?|series)\s*\)?\s*(.*)$/i))&&!/^\d+\s*x\s*\d/i.test(t)){rounds=m[1];const resto=m[3].trim();
+      const tl=cur.itens[cur.itens.length-1];
+      if(!resto){if(tl&&tl.tipo==='titulo'&&cur.itens.length-1>=ini-1&&!/\d+ ?(x|rounds?)/i.test(tl.nome))tl.nome+=` · ${rounds} rounds`;else add({id:plId(),tipo:'titulo',nome:`${rounds} ${/round/i.test(m[2])?'rounds':'rounds'}`});return}
+      if(/^(super ?set|bi-?set|tri-?set|circuito|giant ?set)/i.test(resto)){add({id:plId(),tipo:'titulo',nome:`${resto} · ${rounds}x`});return}
+      t=resto}
+    if((m=t.match(SET))){const nm=pend||(last&&last.tipo==='ex'&&last._fromName?null:null);
+      const g={series:m[1],reps:m[2].replace(/\s+/g,''),carga:'',pct:m[3]?m[3].replace(/\s+/g,'').replace('~','–'):''};const obs=(m[4]||'').replace(/^[(\s]+|[)\s]+$/g,'');
+      if(pend){const it=mkEx(pend,g.reps,obs);it.series=g.series;it.pct=g.pct;it.grupos=[g];it._n=true;pend=null}
+      else if(last&&last.tipo==='ex'&&last._n){last.grupos.push(g);if(obs)last.obs=[last.obs,obs].filter(Boolean).join(' · ')}
+      else{const it=mkEx('Série',g.reps,obs);it.series=g.series;it.grupos=[g]}
+      return}
+    if(/^(rest|descanso|realizar|intervalo)\b/i.test(n)||/descanso/i.test(n)){const tm=(t.match(/(\d+(?:\s*[~\-–]\s*\d+)?\s*(?:'|min|s\b|seg|"))/i)||[])[1]||'';
+      add({id:plId(),tipo:'nota',nome:t});if(/entre (todas as )?s[eé]ries|between (sets|rounds)/i.test(t)&&tm)cur.itens.slice(ini).forEach(x=>{if(x.tipo==='ex'&&!x.desc)x.desc=tm.replace(/\s+/g,'').replace('~','-')});return}
+    if(/^(buy ?-?in|cash ?-?out|running clock)\b/i.test(n)||/^\(?\s*(for time|amrap|emom|e\d+mom|every|tabata|rft|\d+\s*rounds? for time)\b/i.test(n)||/^\(?\d+\s*[-–]\s*\d+\s*'?\s*(for time|amrap|emom)/i.test(t)||/^\(?\s*amrap/i.test(n)){
+      rounds='';add({id:plId(),tipo:'titulo',nome:t.replace(/:$/,'').replace(/^\((.*)\)$/,'$1')});return}
+    if(/^\*|^(explica|obs|nota|dica)/i.test(n)){add({id:plId(),tipo:'nota',nome:t.replace(/^\*|\*$/g,'').trim()});return}
+    // linha toda em maiúsculas sem número: nome do exercício (se vier série depois) ou subtítulo
+    if(t===t.toUpperCase()&&/[A-Z]{3}/.test(t)&&!/\d/.test(t.replace(/\(.*?\)/g,''))){const nx=lines[k+1]||'';if(SET.test(nx)){pend=t.replace(/\*+$/,'').trim();return}add({id:plId(),tipo:'titulo',nome:t});return}
+    // "10/10 Exercício", "8-10 RDL", "máx wallball", "400m run", "15 cal row", "3 deadlift #135"
+    if((m=t.match(/^(\d+(?:[.,]\d+)?\s*(?:m|km|cal|kcal|s|seg|min)\b|\d+(?:\s*[\/\-–]\s*\d+)?|m[aá]x\.?|max)\s+(.+)$/i))){mkEx(m[2],m[1].replace(/\s+/g,'').replace(/(\d)(m|km|cal|kcal)$/i,'$1 $2'),'');return}
+    if(last&&last.tipo==='ex'&&/^\(.*\)$/.test(t)){last.obs=[last.obs,t.replace(/^\(|\)$/g,'')].filter(Boolean).join(' · ');return}
+    if(last&&last.tipo==='nota'&&/^[a-zà-ú]/.test(t)&&!/[.!:]$/.test(last.nome)){last.nome+=' '+t;return}
+    add({id:plId(),tipo:'nota',nome:t});
+  });
+  // tira títulos vazios no fim
+  while(cur.itens.length>ini&&cur.itens[cur.itens.length-1].tipo==='titulo')cur.itens.pop();
+}
 async function plParsePdf(file,name){
-  const {rows,chars}=await plPdfRows(await file.arrayBuffer());
+  const {rows,chars,pages}=await plPdfRows(await file.arrayBuffer());
   if(chars<15)throw Object.assign(new Error('scan'),{code:'scan'});
   const tab=plPdfTable(rows);let treinos=[],rm={};
   rm=plFindRM(rows.filter(r=>r.cells.some(c=>/1\s*rm/i.test(c))).map(r=>r.cells),true);
   if(tab){treinos=plParseRows(tab,name,true);if(Object.keys(rm).length)plApplyRefs(treinos,rm,null)}
+  if(!treinos.length){const lay=plPdfLayout(pages,name);if(lay.reduce((a,t)=>a+t.itens.filter(x=>x.tipo==='ex').length,0)>=3)treinos=lay}
   if(!treinos.length)treinos=plParseLines(rows.map(r=>r.cells.join(' ')),name);
   return {nome:name,treinos,rm:Object.keys(rm).length?rm:null};
 }
@@ -245,12 +332,12 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
   function lastTxt(tid,iid){const l=last(tid,iid);if(!l)return '';const s=l.sets[iid].filter(x=>x.ok);if(!s.length)return '';
     const kgs=s.map(x=>x.kg).filter(Boolean);return `Última vez (${new Date(l.data).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}): ${s.length} série${s.length>1?'s':''}${kgs.length?' · '+[...new Set(kgs)].join(' / ')+' kg':''}`}
   const nInt=v=>parseInt(String(v||'').match(/\d+/)?.[0]||'0',10);
-  const repsN=r=>String(r||'').split('+').reduce((a,x)=>a+nInt(x),0); // "2+2" = 4 reps
+  const repsN=r=>/[a-z]/i.test(String(r||'').replace(/m[aá]x/i,''))?0:String(r||'').split('+').reduce((a,x)=>a+nInt(x),0); // "2+2" = 4 reps
   const grupos=it=>{if(!it.grupos||!it.grupos.length)it.grupos=[{series:it.series||'',reps:it.reps||'',carga:it.carga||'',pct:it.pct||''}];return it.grupos};
   const nSeries=it=>Math.max(1,Math.min(30,grupos(it).reduce((a,g)=>a+(nInt(g.series)||1),0)));
   const plano=it=>grupos(it).flatMap((g,gi)=>Array.from({length:Math.max(1,Math.min(12,nInt(g.series)||1))},()=>({gi,kg:kgOf(g.carga)})));
   const num=v=>parseFloat(String(v||'').replace(',','.'))||0;
-  const gLabel=g=>[g.series&&g.reps?`${g.series} × ${g.reps}`:g.series?g.series+' séries':g.reps?g.reps+' reps':'',g.pct?g.pct+'%':'',g.carga?g.carga+(/\d$/.test(g.carga)?' kg':''):''].filter(Boolean).join(' · ');
+  const gLabel=g=>[g.series&&g.reps?`${g.series} × ${g.reps}`:g.series?g.series+' séries':g.reps?g.reps+(/[a-z]/i.test(g.reps)?'':' reps'):'',g.pct?g.pct+'%':'',g.carga?g.carga+(/\d$/.test(g.carga)?' kg':''):''].filter(Boolean).join(' · ');
   // 1RM: recalcula as cargas que estão em % (arredonda para 1 kg)
   function recalc(){const rm=P().rm||{};P().treinos.forEach(t=>t.itens.forEach(it=>{if(it.tipo!=='ex'||!it.ref||!rm[it.ref])return;
     grupos(it).forEach(g=>{const pc=num(g.pct);if(pc)g.carga=String(Math.round(pc/100*rm[it.ref]))})}))}
@@ -298,13 +385,14 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
       <div class="pl-tabs" role="tablist">${ts.map((x,i)=>`<button type="button" role="tab" class="chip" data-ti="${i}" aria-pressed="${i===ti}">${esc(x.nome)}</button>`).join('')}${edit?'<button type="button" class="chip" id="pl-addt">+ Treino</button>':''}</div>
       ${edit?`<div class="pl-tname"><input id="pl-tn" value="${esc(t.nome)}" aria-label="Nome do treino">${ts.length>1?'<button class="chip" type="button" id="pl-delt">Excluir treino</button>':''}</div>`:''}
       <div class="pl-prog"><span>${nEx} exercício${nEx!==1?'s':''} · ${doneSets}/${totSets} séries feitas${vol?` · volume ${vol} reps`:''}${ton?` · ${Math.round(ton).toLocaleString('pt-BR')} kg`:''}</span><div class="track"><i style="width:${totSets?Math.round(doneSets/totSets*100):0}%"></i></div></div>
-      <div class="pl-list">${t.itens.map((it,i)=>it.tipo==='titulo'?titulo(it,i):card(t,it,i)).join('')}</div>
+      <div class="pl-list">${t.itens.map((it,i)=>it.tipo==='titulo'?titulo(it,i):it.tipo==='nota'?nota(it,i):card(t,it,i)).join('')}</div>
       ${edit?`<div class="pl-add"><button class="btn ghost" type="button" id="pl-addex">+ Exercício</button><button class="btn ghost" type="button" id="pl-addti">+ Título de bloco</button></div>`:
         `<button class="btn" type="button" id="pl-fim" ${doneSets?'':'disabled'}>Concluir treino</button><p class="hint">${esc(PL.where())}</p>`}
       <div class="pl-rest" id="pl-rest" hidden><span>Descanso</span><b id="pl-rest-t">0:00</b><button class="chip" type="button" id="pl-rest-x">Pular</button></div>`;
     bind(t);
   }
   const titulo=(it,i)=>edit?`<div class="pl-ti"><input data-f="nome" data-i="${i}" value="${esc(it.nome)}" aria-label="Título do bloco">${ctl(i)}</div>`:`<p class="pl-ti">${esc(it.nome)}</p>`;
+  const nota=(it,i)=>edit?`<div class="pl-ti pl-nt"><input data-f="nome" data-i="${i}" value="${esc(it.nome)}" aria-label="Observação">${ctl(i)}</div>`:`<p class="pl-nt">${esc(it.nome)}</p>`;
   const ctl=i=>`<span class="pl-ctl"><button type="button" class="chip" data-up="${i}" aria-label="Subir">↑</button><button type="button" class="chip" data-dn="${i}" aria-label="Descer">↓</button><button type="button" class="chip" data-del="${i}" aria-label="Excluir">✕</button></span>`;
   const F=[['desc','Descanso'],['metodo','Método'],['rpe','RPE/RIR'],['cad','Cadência'],['obs','Observação'],['video','Link do vídeo']];
   function card(t,it,i){
@@ -406,7 +494,7 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
     const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});return new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
   async function baixar(){const rows=[];const rm=P().rm||{};
     if(Object.keys(rm).length){rows.push(Object.entries(rm).flatMap(([k,v])=>[k+' 1RM',v]));rows.push([])}
-    rows.push(ROWHEAD);P().treinos.forEach(t=>{t.itens.forEach(it=>{if(it.tipo==='titulo'){rows.push([t.nome,it.nome]);return}
+    rows.push(ROWHEAD);P().treinos.forEach(t=>{t.itens.forEach(it=>{if(it.tipo==='titulo'){rows.push([t.nome,it.nome]);return}if(it.tipo==='nota'){rows.push([t.nome,'','','','','','','','','',it.nome]);return}
       grupos(it).forEach((g,gi)=>rows.push(gi?[t.nome,'',g.series,g.reps,g.pct,g.carga]:[t.nome,it.nome,g.series,g.reps,g.pct,g.carga,it.desc,it.metodo,it.rpe,it.cad,it.obs,it.video]))})});
     try{await saveFile((P().nome||'treino').replace(/[^\w\- ]+/g,'').trim()+'.xlsx',await toXlsx(rows));return 'ok'}catch(e){return e&&e.code||'erro'}}
   async function baixarModelo(){const rows=[ROWHEAD,
