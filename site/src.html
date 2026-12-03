@@ -1034,6 +1034,8 @@ const BC=(()=>{
     }finally{busy=false}
     window.scrollTo(0,0);try{localStorage.setItem('dm-app-tab',t)}catch(e){}
   }
+  new MutationObserver(()=>{try{localStorage.setItem('dm-app-tool',toolOpen()?curTool()||'':'')}catch(e){}}).observe(document.getElementById('tool-bar'),{attributes:true,attributeFilter:['hidden']});
+  addEventListener('hashchange',()=>{try{if(toolOpen())localStorage.setItem('dm-app-tool',curTool()||'')}catch(e){}});
   document.querySelectorAll('#app-tabs [data-tab]').forEach(b=>b.onclick=()=>go(b.dataset.tab,{hub:b.dataset.tab==='ferramentas'&&tab==='ferramentas'}));
   document.querySelectorAll('#app-home [data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
   document.querySelectorAll('#app-home [data-tool]').forEach(b=>b.onclick=()=>{go('ferramentas',{keep:1});busy=true;DMopenTool(b.dataset.tool);busy=false;window.scrollTo(0,0)});
@@ -1047,6 +1049,8 @@ const BC=(()=>{
   let t0='inicio';try{t0=localStorage.getItem('dm-app-tab')||'inicio'}catch(e){}
   if(/^#f-/.test(location.hash))t0=curTool()==='wod'?'wods':'ferramentas';
   go(SC[t0]?t0:'inicio',{keep:1});
+  // volta para a ferramenta que estava aberta (o iPhone recarrega a página quando ela fica muito tempo em segundo plano)
+  try{const ft=localStorage.getItem('dm-app-tool');if(t0==='ferramentas'&&ft&&!toolOpen()){busy=true;DMopenTool(ft);busy=false;window.scrollTo(0,0)}}catch(e){busy=false}
 })();
 </script>
 

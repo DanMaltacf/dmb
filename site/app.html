@@ -3273,16 +3273,18 @@ async function plParseFile(file){
 const PL={d:null,db:null,uid:null,t:null,
   load(){try{this.d=JSON.parse(localStorage.getItem('dm-planilha')||'null')}catch(e){this.d=null}},
   save(){try{localStorage.setItem('dm-planilha',JSON.stringify(this.d))}catch(e){}
-    if(!this.db||!this.uid)return;clearTimeout(this.t);this.t=setTimeout(()=>{this.db.doc('data/users/'+this.uid+'/planilha').set({json:JSON.stringify(this.d||null),t:new Date().toISOString()}).catch(()=>{})},900)},
+    if(!this.db||!this.uid)return;clearTimeout(this.t);this.t=setTimeout(()=>{this.t=null;this.db.doc('data/users/'+this.uid+'/planilha').set({json:JSON.stringify(this.d||null),t:new Date().toISOString()}).catch(()=>{})},900)},
   async connect(onChange){if(typeof db==='undefined'||!db||!uid)return;this.db=db;this.uid=uid;
     try{const s=await db.doc('data/users/'+uid+'/planilha').get();const remote=s.exists?JSON.parse(s.data().json||'null'):null,rt=s.exists?s.data().t||'':'';
       if(remote&&(!this.d||(remote.atualizado||'')>(this.d.atualizado||''))){this.d=remote;try{localStorage.setItem('dm-planilha',JSON.stringify(remote))}catch(e){}onChange&&onChange()}
       // removida em outro aparelho depois da última mudança feita aqui: remove aqui também
       else if(!remote&&rt&&this.d&&(this.d.atualizado||'')<rt){this.d=null;try{localStorage.setItem('dm-planilha','null')}catch(e){}onChange&&onChange()}
       else if(this.d&&(!remote||(this.d.atualizado||'')>(remote.atualizado||'')))this.save()}catch(e){this.db=null}},
+  flush(){if(!this.t||!this.db||!this.uid)return;clearTimeout(this.t);this.t=null;try{this.db.doc('data/users/'+this.uid+'/planilha').set({json:JSON.stringify(this.d||null),t:new Date().toISOString()}).catch(()=>{})}catch(e){}},
   where(){return this.db?'Salva na sua conta (só você vê).':'Salva neste aparelho.'}
 };
 PL.load();
+addEventListener('pagehide',()=>PL.flush());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')PL.flush()});
 
 function plAsk(msg,ok='Confirmar',danger=true){return new Promise(res=>{const m=document.createElement('div');m.className='modal pl-ask';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');
   m.innerHTML=`<div class="modal-box"><p>${esc(msg)}</p><div class="pl-ask-b"><button type="button" class="btn${danger?' pl-danger':''}" data-a="1">${esc(ok)}</button><button type="button" class="btn ghost" data-a="0">Cancelar</button></div></div>`;
@@ -3292,7 +3294,10 @@ function plAsk(msg,ok='Confirmar',danger=true){return new Promise(res=>{const m=
 T.planilha={html:`<div class="pl" id="pl-root"></div>`,
  init(el){
   const root=byId('pl-root');let ti=0,edit=false,sess={},restT=null;const aberto={},fechado={},wres={};
-  const P=()=>PL.d;
+  const P=()=>PL.d;let dRef;
+  const guardaSessao=()=>{if(!P())return;P().sessao={ti,sess,wres,t:new Date().toISOString()};touch()};
+  const lerSessao=()=>{dRef=P();const S=dRef&&dRef.sessao;sess={};Object.keys(wres).forEach(k=>delete wres[k]);
+    if(S){ti=+S.ti||0;sess=S.sess||{};Object.assign(wres,S.wres||{})}};
   const touch=()=>{P().atualizado=new Date().toISOString();PL.save()};
   let note='';const flash=msg=>{note=msg;const n=byId('pl-note');if(n){n.textContent=msg;n.hidden=!msg}};
   document.addEventListener('dm-db',()=>PL.connect(render));if(typeof db!=='undefined'&&db)PL.connect(render);
@@ -3348,11 +3353,12 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
   function accept(r){
     if(!r.treinos.length){byId('pl-msg').textContent='Não encontrei exercícios. Confira se existe uma coluna "Exercício" (ou se a primeira coluna tem os nomes dos exercícios).';return}
     const troca=!!(PL.d&&PL.d.treinos&&PL.d.treinos.length);
-    PL.d={nome:r.nome,treinos:r.treinos,rm:r.rm||null,log:(PL.d&&PL.d.log)||[],criado:new Date().toISOString()};ti=0;sess={};edit=false;stopRest();linkPct();touch();note=troca?'Planilha substituída. O histórico anterior continua em Mais › Histórico.':'';const nf=linkPct();if(nf)note=(note?note+' ':'')+'A planilha tem cargas em % sem o seu 1RM. Informe o 1RM no exercício (ou em “Seus 1RM”) e as cargas são calculadas em todos os treinos.';render();
+    PL.d={nome:r.nome,treinos:r.treinos,rm:r.rm||null,log:(PL.d&&PL.d.log)||[],criado:new Date().toISOString()};dRef=PL.d;ti=0;sess={};Object.keys(wres).forEach(k=>delete wres[k]);edit=false;stopRest();linkPct();touch();note=troca?'Planilha substituída. O histórico anterior continua em Mais › Histórico.':'';const nf=linkPct();if(nf)note=(note?note+' ':'')+'A planilha tem cargas em % sem o seu 1RM. Informe o 1RM no exercício (ou em “Seus 1RM”) e as cargas são calculadas em todos os treinos.';render();
   }
   // ---- treino ----
   function render(){
     if(!P()||!P().treinos||!P().treinos.length)return renderEmpty(note);
+    if(P()!==dRef)lerSessao();
     const falta1rm=linkPct();
     const ts=P().treinos;ti=Math.min(ti,ts.length-1);const t=ts[ti];
     const nEx=t.itens.filter(x=>x.tipo==='ex').length,s=sess[t.id]||{};
@@ -3457,7 +3463,7 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
       ${lt?`<p class="hint" style="margin:0">${esc(lt)}</p>`:''}</div></div>`;
   }
   function bind(t){
-    root.querySelectorAll('[data-ti]').forEach(b=>b.onclick=()=>{ti=+b.dataset.ti;render()});
+    root.querySelectorAll('[data-ti]').forEach(b=>b.onclick=()=>{ti=+b.dataset.ti;if(!edit)guardaSessao();render()});
     byId('pl-edit').onclick=()=>{edit=!edit;render()};
     const mn=byId('pl-menu'),mb=byId('pl-more');mb.setAttribute('aria-expanded','false');
     mb.onclick=e=>{e.stopPropagation();mn.hidden=!mn.hidden;mb.setAttribute('aria-expanded',String(!mn.hidden))};
@@ -3491,19 +3497,19 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
     root.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>{const F=fechado[t.id]=fechado[t.id]||new Set(),k=b.dataset.sec;F.has(k)?F.delete(k):F.add(k);render()});
     root.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const k=b.dataset.go;(fechado[t.id]||new Set()).delete(k);render();byId('sec-'+k)?.scrollIntoView({behavior:'smooth',block:'start'})});
     const fechaFeito=i=>{const x=secoes(t).find(x=>x.ex.includes(i));if(x&&x.nome&&secDone(t,x))(fechado[t.id]=fechado[t.id]||new Set()).add(x.key)};
-    root.querySelectorAll('[data-all]').forEach(b=>b.onclick=()=>{const i=+b.dataset.all,st=ensure(i),v=!st.every(x=>x.ok);st.forEach(x=>x.ok=v);if(v)fechaFeito(i);render()});
-    root.querySelectorAll('[data-wres]').forEach(inp=>inp.onchange=()=>{const W=wres[t.id]=wres[t.id]||{};W[inp.dataset.wres]=inp.value.trim();render()});
+    root.querySelectorAll('[data-all]').forEach(b=>b.onclick=()=>{const i=+b.dataset.all,st=ensure(i),v=!st.every(x=>x.ok);st.forEach(x=>x.ok=v);if(v)fechaFeito(i);guardaSessao();render()});
+    root.querySelectorAll('[data-wres]').forEach(inp=>{inp.oninput=()=>{const W=wres[t.id]=wres[t.id]||{};W[inp.dataset.wres]=inp.value.trim();guardaSessao()};inp.onchange=()=>{inp.oninput();render()}});
     root.querySelectorAll('[data-wt]').forEach(b=>b.onclick=()=>{const x=secoes(t).find(x=>x.key===b.dataset.wt);if(!x||typeof window.DMloadTimer!=='function')return;const [m,v]=wodTimer(x,t);
       window.DMloadTimer(x.nome||'WOD',wodLinhas(t,x).map(l=>l.h?'— '+l.h:l.n||l.e),m,v)});
     const ensure=(i)=>{const it=t.itens[i];const s=S();if(!s[it.id])s[it.id]=plano(it).map(x=>({ok:false,kg:x.kg}));return s[it.id]};
     root.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{const [i,j]=b.dataset.set.split(':').map(Number);const st=ensure(i);st[j].ok=!st[j].ok;
       if(st[j].ok){const r=plRest(t.itens[i].desc);if(r)rest(r);
-        if(st.every(x=>x.ok)){const A=abertos(t),id=t.itens[i].id;A.delete(id);const nx=proxima(t,id);if(nx)A.add(nx);fechaFeito(i)}}render()});
-    root.querySelectorAll('[data-kg]').forEach(inp=>inp.onchange=()=>{const [i,j]=inp.dataset.kg.split(':').map(Number);ensure(i)[j].kg=inp.value.trim()});
+        if(st.every(x=>x.ok)){const A=abertos(t),id=t.itens[i].id;A.delete(id);const nx=proxima(t,id);if(nx)A.add(nx);fechaFeito(i)}}guardaSessao();render()});
+    root.querySelectorAll('[data-kg]').forEach(inp=>inp.oninput=inp.onchange=()=>{const [i,j]=inp.dataset.kg.split(':').map(Number);ensure(i)[j].kg=inp.value.trim();guardaSessao()});
     const fim=byId('pl-fim');if(fim)fim.onclick=()=>{const s=S(),nomes={};Object.keys(s).forEach(id=>{const it=t.itens.find(x=>x.id===id);if(it)nomes[id]=it.nome});
       const wods={};secoes(t).forEach(x=>{const r=(wres[t.id]||{})[x.key];if(x.kind==='wod'&&r)wods[x.nome||'WOD']=r});
       P().log=(P().log||[]).concat([{id:plId(),treino:t.id,nome:t.nome,data:new Date().toISOString(),sets:JSON.parse(JSON.stringify(s)),nomes,...(Object.keys(wods).length?{wods}:{})}]).slice(-120);
-      delete sess[t.id];delete wres[t.id];delete aberto[t.id];delete fechado[t.id];touch();stopRest();note='Treino concluído e salvo no histórico. '+PL.where();render()};
+      delete sess[t.id];delete wres[t.id];delete aberto[t.id];delete fechado[t.id];P().sessao={ti,sess,wres,t:new Date().toISOString()};touch();stopRest();note='Treino concluído e salvo no histórico. '+PL.where();render()};
     byId('pl-rest-x').onclick=stopRest;if(restT)byId('pl-rest').hidden=false;
   }
   // ---- descanso entre séries ----
@@ -3754,6 +3760,8 @@ const BC=(()=>{
     }finally{busy=false}
     window.scrollTo(0,0);try{localStorage.setItem('dm-app-tab',t)}catch(e){}
   }
+  new MutationObserver(()=>{try{localStorage.setItem('dm-app-tool',toolOpen()?curTool()||'':'')}catch(e){}}).observe(document.getElementById('tool-bar'),{attributes:true,attributeFilter:['hidden']});
+  addEventListener('hashchange',()=>{try{if(toolOpen())localStorage.setItem('dm-app-tool',curTool()||'')}catch(e){}});
   document.querySelectorAll('#app-tabs [data-tab]').forEach(b=>b.onclick=()=>go(b.dataset.tab,{hub:b.dataset.tab==='ferramentas'&&tab==='ferramentas'}));
   document.querySelectorAll('#app-home [data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
   document.querySelectorAll('#app-home [data-tool]').forEach(b=>b.onclick=()=>{go('ferramentas',{keep:1});busy=true;DMopenTool(b.dataset.tool);busy=false;window.scrollTo(0,0)});
@@ -3767,6 +3775,8 @@ const BC=(()=>{
   let t0='inicio';try{t0=localStorage.getItem('dm-app-tab')||'inicio'}catch(e){}
   if(/^#f-/.test(location.hash))t0=curTool()==='wod'?'wods':'ferramentas';
   go(SC[t0]?t0:'inicio',{keep:1});
+  // volta para a ferramenta que estava aberta (o iPhone recarrega a página quando ela fica muito tempo em segundo plano)
+  try{const ft=localStorage.getItem('dm-app-tool');if(t0==='ferramentas'&&ft&&!toolOpen()){busy=true;DMopenTool(ft);busy=false;window.scrollTo(0,0)}}catch(e){busy=false}
 })();
 </script>
 
