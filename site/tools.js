@@ -37,6 +37,7 @@ document.addEventListener('dm-db',()=>Me.connect());
 /* ================= catálogo ================= */
 const CATS=[['meutreino','Meu treino'],['forca','Força'],['tecnica','Técnica'],['crossfit','Crossfit'],['hyrox','Hyrox'],['cond','Condicionamento'],['retorno','Retorno ao treino'],['comunidade','Comunidade']];
 const TOOLS=[
+ {id:'meudia',c:'meutreino',n:'Meu dia: dieta, calorias e rotina',d:'A dieta do nutricionista, calorias consumidas e gastas, água, sono, suplementos e treino do dia.'},
  {id:'planilha',c:'meutreino',n:'Minha planilha de treino',d:'Anexe a sua planilha (Excel, CSV ou Google Sheets) e treine por ela: séries, cargas e descanso.'},
  {id:'1rm',c:'forca',n:'1RM e % de carga',d:'Estime o seu máximo e monte a tabela de cargas.',p:'p-rm'},
  {id:'anilhas',c:'forca',n:'Calculadora de anilhas',d:'Quais anilhas colocar de cada lado da barra.'},
@@ -846,6 +847,7 @@ byId('rm-save')?.addEventListener('click',()=>{const ex=byId('rm-ex').value,kg=p
 byId('wd-share')?.addEventListener('click',()=>{const r=window.lastWod;if(!r)return;const cat={girls:'Girl',heroes:'Hero',desafio:'Desafio do mês'}[Object.keys(W).find(k=>W[k].includes(r.w))]||'';shareCard({kicker:`${cat} · ${TL[r.w.t]}`,title:r.w.n,result:show(r.w,r.e),sub:`${r.e.rx?'RX':'Escalado'} · ${new Date().toLocaleDateString('pt-BR')}`})});
 
 /*PLANILHA_JS*/
+/*MEUDIA_JS*/
 
 /* ================= início ================= */
 byId('tool-back').onclick=()=>closeTool();

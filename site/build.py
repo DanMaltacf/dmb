@@ -14,7 +14,7 @@ s = s.replace('/*CONSULT_ON*/false', 'true' if on else 'false').replace('{{CREF}
 s = s.replace('LOGO_SRC', 'data:image/jpeg;base64,' + logo)
 s = s.replace('/*TOOLS_CSS*/', (d / 'tools.css').read_text())
 gdados = json.dumps(json.loads((d / 'gerador_dados.json').read_text()), ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
-s = s.replace('/*TOOLS_JS*/', (d / 'tools.js').read_text().replace('/*PLANILHA_JS*/', (d / 'planilha.js').read_text()).replace('/*GERADOR_DADOS*/null', gdados).replace('/*PADRAO_JS*/', (d / 'humano_mesh.js').read_text() + '\n' + (d / 'humano3d.js').read_text() + '\n' + (d / 'padrao.js').read_text()))
+s = s.replace('/*TOOLS_JS*/', (d / 'tools.js').read_text().replace('/*PLANILHA_JS*/', (d / 'planilha.js').read_text()).replace('/*MEUDIA_JS*/', (d / 'meudia.js').read_text().replace('/*TACO_JSON*/{f:[],m:{}}', (d / 'taco.json').read_text().replace('<', '\\u003c'))).replace('/*GERADOR_DADOS*/null', gdados).replace('/*PADRAO_JS*/', (d / 'humano_mesh.js').read_text() + '\n' + (d / 'humano3d.js').read_text() + '\n' + (d / 'padrao.js').read_text()))
 s = s.replace('/*WEEK_JS*/', (d / 'week.js').read_text())
 
 import re
