@@ -2,11 +2,17 @@
 
 Utilidades gratuitas para o atleta (musculação, crossfit e Hyrox): timer, WODs com ranking, gerador de WOD, calculadoras, padrão de movimento em 3D e treino da semana. A consultoria está desligada até a chegada do CREF (`site/config.json`).
 
+## Norte do projeto
+
+Um aplicativo de utilidade para o atleta: tudo o que ele usa no dia a dia de treino, num lugar só (treino, dieta, calorias, rotina, timers, calculadoras, técnica). Cada módulo novo nasce de uma ideia do Dan e segue o mesmo ciclo: construir, testar com o grupo de amigos, ajustar. Site e app sempre com as mesmas funções. Dados pessoais (planilha, dieta, rotina) ficam só na área privada da conta de cada atleta. O app registra e mostra; não prescreve dieta (atribuição do nutricionista).
+
+Módulos: Meu dia (dieta, calorias, rotina), Minha planilha de treino, Treino da semana, Gerador de WOD, Girls & Heroes, timers, calculadoras de força, Hyrox e condicionamento, Padrão de movimento 3D.
+
 ## Estrutura
 
 | Pasta | O que tem |
 |---|---|
-| `site/` | Site completo (página única). `src.html` é a página, `tools.js` e `tools.css` as ferramentas, `planilha.js` a Minha planilha de treino, `week.js` o Treino da semana. |
+| `site/` | Site completo (página única). `src.html` é a página, `tools.js` e `tools.css` as ferramentas, `planilha.js` a Minha planilha de treino, `meudia.js` o Meu dia (com `taco.json`: Tabela TACO e medidas caseiras do IBGE), `week.js` o Treino da semana. |
 | `site/app.html` | Versão app: o mesmo código do site (`build.py` gera `index.html` e `app.html`), com abas embaixo e layout de celular. |
 | `app-prototipo/` | Protótipo clicável antigo (dados de exemplo, telas da consultoria e do treinador). Guardado como referência; o link do protótipo agora mostra a versão app funcional. |
 | `dados/` | Periodização da programação gratuita e as semanas de treino em JSON. |
