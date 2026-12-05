@@ -288,8 +288,9 @@ async function plParsePdf(file,name){
   if(!treinos.length)treinos=plParseLines(rows.map(r=>r.cells.join(' ')),name);
   return {nome:name,treinos,rm:Object.keys(rm).length?rm:null};
 }
+const plNomeArq=file=>file.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').replace(/\s*\(?(copy|c[oó]pia)\)?$/i,'').replace(/\s*\(\d+\)$/,'').trim();
 async function plParseFile(file){
-  const name=file.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').replace(/\s*\(?(copy|c[oó]pia)\)?$/i,'').trim();
+  const name=plNomeArq(file);
   if(/\.(csv|tsv|txt)$/i.test(file.name)){return {nome:name,treinos:plParseText(await file.text())}}
   if(/\.pdf$/i.test(file.name)||file.type==='application/pdf')return plParsePdf(file,name);
   await loadXlsx();
@@ -304,6 +305,54 @@ async function plParseFile(file){
   if(Object.keys(rm).length)plApplyRefs(treinos,rm,refs);
   return {nome:name,treinos,rm:Object.keys(rm).length?rm:null};
 }
+
+/* ---------- leitura com IA: o Claude interpreta o arquivo, na conta de quem usa o app ---------- */
+let dmIAp=null,dmIAsim=false;
+const dmIA=()=>{if(!dmIAp)dmIAp=(window.claude&&window.claude.use?window.claude.use('sample'):Promise.resolve(null)).then(s=>{dmIAsim=!!s;return s}).catch(()=>null);return dmIAp};
+// texto do PDF linha a linha, com " | " entre colunas
+async function dmPdfTexto(buf){const {rows,chars}=await plPdfRows(buf);let pg=0;const L=[];
+  rows.forEach(r=>{if(r.page!==pg){pg=r.page;L.push('--- página '+pg+' ---')}L.push(r.cells.join(' | '))});return {txt:L.join('\n'),chars}}
+// páginas do PDF como imagens (PDF escaneado ou foto)
+async function dmPdfImgs(buf,max){await loadPdf();const doc=await pdfjsLib.getDocument({data:buf,isEvalSupported:false}).promise;const out=[];
+  for(let i=1;i<=Math.min(doc.numPages,max||5);i++){const pg=await doc.getPage(i);const v0=pg.getViewport({scale:1});const v=pg.getViewport({scale:Math.min(2.2,1800/Math.max(v0.width,v0.height))});
+    const c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+    await pg.render({canvasContext:x,viewport:v}).promise;out.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.85)))}
+  return out}
+const dmEhImg=f=>/^image\//.test(f.type||'')||/\.(jpe?g|png|webp|gif|heic|heif)$/i.test(f.name);
+async function dmIAler(file,prompt){const s=await dmIA();if(!s)throw {code:'sem_ia'};
+  const lim=await s.limits().catch(()=>null);let txt='',imgs=null;
+  if(/\.pdf$/i.test(file.name)||file.type==='application/pdf'){const buf=await file.arrayBuffer();const r=await dmPdfTexto(buf.slice(0));
+    if(r.chars>=15)txt=r.txt.slice(0,150000);else{if(!lim||!lim.images)throw {code:'scan'};imgs=await dmPdfImgs(buf.slice(0),lim.images.maxCount)}}
+  else if(dmEhImg(file)){if(!lim||!lim.images)throw {code:'sem_img'};imgs=[file]}
+  else if(/\.(xlsx|xls|xlsm|ods)$/i.test(file.name)){await loadXlsx();const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
+    txt=wb.SheetNames.map(sn=>'--- aba '+sn+' ---\n'+XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:false,defval:''}).map(r=>r.join(' | ').replace(/( \| )+$/,'')).filter(l=>l.replace(/[ |]/g,'')).join('\n')).join('\n').slice(0,150000)}
+  else txt=(await file.text()).slice(0,150000);
+  const input=prompt+(txt?'\n\nCONTEÚDO DO ARQUIVO (cada linha é uma linha do documento; " | " separa colunas):\n<<<\n'+txt+'\n>>>':'\n\nO documento está nas imagens anexadas (uma por página).');
+  return s.json(input,imgs?{images:imgs}:{})}
+const dmIAerro=c=>({not_granted:'Leitura com IA não autorizada.',sampling_disabled:'O Claude não está disponível na sua conta para esta leitura.',rate_limited:'O limite de uso do Claude foi atingido. Tente mais tarde.',session_expired:'Entre de novo na sua conta do Claude.',refused:'O Claude não conseguiu ler este arquivo.',invalid_json:'A leitura com IA veio incompleta.',prompt_too_large:'O arquivo é grande demais para a leitura com IA.',image_rejected:'A imagem não pôde ser lida.',sem_img:'Esta tela não consegue enviar imagens para o Claude.'})[c]||'';
+
+const PL_IA_PROMPT=`Você vai organizar uma planilha ou programa de treino para um app que mostra o treino ao atleta. Transcreva fielmente o que está no documento: não invente exercícios, séries, repetições, cargas nem percentuais, e não dê conselhos.
+Responda somente com JSON neste formato:
+{"treinos":[{"nome":"Treino A","itens":[{"tipo":"bloco","nome":"WARM UP · 2 rounds"},{"tipo":"exercicio","nome":"Back Squat","faixas":[{"series":"1","reps":"8","pct":"70","carga":""},{"series":"1","reps":"8","pct":"75","carga":""}],"descanso":"90s","obs":""},{"tipo":"nota","texto":"Descanso de 2' entre rounds"}]}],"rm":{"Back Squat":150}}
+Regras:
+- Um item em "treinos" para cada dia ou sessão (Treino A, Segunda, Day 1, TREINO 1…), na ordem do documento.
+- "bloco" para títulos de seção (aquecimento, força, acessórios, condicionamento/metcon) e formatos como "AMRAP 12'", "FOR TIME", "EMOM 10'", "Buy in", "Cash out", "Super set".
+- Exercício com várias faixas de carga (ex.: 1x8 @70%, 1x8 @75%) vira um exercício com várias "faixas". "reps" é texto: "8", "10-12", "10/10", "máx", "400 m", "15 cal". "pct" é só o número do % do 1RM ("70" ou "70-80"). "carga" em kg; se estiver em libras (#135, 135 lb), converta (kg = lb × 0,4536, arredondado) e escreva "135 lb" em "obs".
+- Rounds de um bloco ("2 rounds", "(3x)", "5 rounds for time") viram "series" de cada exercício daquele bloco.
+- Observações e explicações viram "nota". "descanso" só se o documento disser.
+- "rm": os 1RM informados (nome do exercício → kg); {} se não houver.
+- Ignore cabeçalho, rodapé, nome do treinador e do aluno, logos e números de página.`;
+function plDeIA(j,nome){const str=v=>v==null?'':String(v).trim();
+  const treinos=(j&&Array.isArray(j.treinos)?j.treinos:[]).map((t,ti)=>({id:plId(),nome:str(t.nome)||'Treino '+String.fromCharCode(65+ti),
+    itens:(Array.isArray(t.itens)?t.itens:[]).map(it=>{const tp=str(it.tipo).toLowerCase();
+      if(tp==='bloco')return str(it.nome)?{id:plId(),tipo:'titulo',nome:str(it.nome)}:null;
+      if(tp==='nota')return str(it.texto||it.nome)?{id:plId(),tipo:'nota',nome:str(it.texto||it.nome)}:null;
+      if(!str(it.nome))return null;
+      const gs=(Array.isArray(it.faixas)&&it.faixas.length?it.faixas:[{}]).map(g=>({series:str(g.series),reps:str(g.reps),pct:str(g.pct).replace(/%/g,'').replace(/\s*[-–~]\s*/,'–'),carga:str(g.carga).replace(/\s*kg$/i,'')}));
+      return {id:plId(),tipo:'ex',nome:str(it.nome),grupos:gs,series:gs[0].series,reps:gs[0].reps,carga:gs[0].carga,pct:gs[0].pct,desc:str(it.descanso),obs:str(it.obs),metodo:'',rpe:'',cad:'',video:''}}).filter(Boolean)}))
+    .filter(t=>t.itens.some(x=>x.tipo==='ex'));
+  const rm={};if(j&&j.rm&&typeof j.rm==='object')Object.entries(j.rm).forEach(([k,v])=>{const n=parseFloat(String(v).replace(',','.'));if(k&&n>0)rm[k]=n});
+  return {nome,treinos,rm:Object.keys(rm).length?rm:null,ia:true}}
 
 /* ---------- armazenamento: aparelho + área privada da conta ---------- */
 const PL={d:null,db:null,uid:null,t:null,
@@ -329,6 +378,7 @@ function plAsk(msg,ok='Confirmar',danger=true){return new Promise(res=>{const m=
   document.body.appendChild(m);m.querySelector('[data-a="0"]').focus()})}
 T.planilha={html:`<div class="pl" id="pl-root"></div>`,
  init(el){
+  dmIA();
   const root=byId('pl-root');let ti=0,edit=false,sess={},restT=null;const aberto={},fechado={},wres={};
   const P=()=>PL.d;let dRef;
   const guardaSessao=()=>{if(!P())return;P().sessao={ti,sess,wres,t:new Date().toISOString()};touch()};
@@ -368,8 +418,8 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
   function renderEmpty(msg,trocar){
     root.innerHTML=`${trocar?`<div class="pl-top"><div><p class="eyebrow">Anexar outra planilha</p><p class="hint" style="margin:.4rem 0 0">A nova planilha substitui "${esc(P().nome)}". O histórico de treinos continua.</p></div><div class="pl-acts"><button class="chip" type="button" id="pl-cancel">← Voltar</button></div></div>`:''}<div class="pl-drop" id="pl-drop">
       <b>Anexe a sua planilha de treino</b>
-      <span>Excel (.xlsx, .xls), PDF, CSV ou OpenDocument. Pode ter uma aba por treino, uma coluna "Treino" ou títulos como "Treino A". Em PDF, também lê treino escrito em texto, como "Agachamento 4x10 60 kg 90s".</span>
-      <label class="btn" for="pl-file">Escolher arquivo</label><input type="file" id="pl-file" accept=".xlsx,.xls,.xlsm,.ods,.csv,.tsv,.txt,.pdf,application/pdf" hidden>
+      <span>Excel (.xlsx, .xls), PDF, CSV ou OpenDocument. Pode ter uma aba por treino, uma coluna "Treino" ou títulos como "Treino A". Em PDF, também lê treino escrito em texto, como "Agachamento 4x10 60 kg 90s". Formatos diferentes, PDF escaneado e foto da planilha são lidos com IA (o Claude, na sua conta).</span>
+      <label class="btn" for="pl-file">Escolher arquivo</label><input type="file" id="pl-file" accept=".xlsx,.xls,.xlsm,.ods,.csv,.tsv,.txt,.pdf,application/pdf,image/*" hidden>
       <button class="btn ghost" type="button" id="pl-paste-btn">Colar do Google Sheets ou Excel</button>
     </div>
     <div class="field" id="pl-paste" hidden><label for="pl-txt">Selecione as células na planilha, copie e cole aqui (inclua a linha de títulos)</label><textarea id="pl-txt" placeholder="Exercício	Séries	Reps	Carga	Descanso"></textarea><button class="btn" type="button" id="pl-paste-go">Montar treino</button></div>
@@ -377,19 +427,30 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
     <div class="verdict"><b>Como a planilha é lida</b><span>Colunas reconhecidas pelo nome: Exercício, Séries, Repetições (ou "3x10"), Carga, Descanso, Método, RPE/RIR, Cadência, Observações e Vídeo. A ordem não importa e colunas a mais são ignoradas.</span><span>PDF: funciona com PDF gerado pelo Excel, Google Sheets, Word ou outro programa. PDF de foto ou escaneado não tem texto para ler.</span><span>Depois de montar, dá para editar tudo aqui mesmo.</span>
       <button class="btn ghost" type="button" id="pl-model">Baixar planilha modelo</button></div>`;
     const cb=byId('pl-cancel');if(cb)cb.onclick=()=>render();
-    byId('pl-file').onchange=async e=>{const f=e.target.files[0];if(!f)return;byId('pl-msg').textContent='Lendo a planilha…';
-      try{const r=await plParseFile(f);accept(r)}catch(err){byId('pl-msg').textContent=err&&err.code==='scan'?'Este PDF é uma imagem (foto ou escaneado) e não tem texto para ler. Use o PDF original exportado da planilha, o próprio arquivo do Excel, ou cole as células.':'Não consegui ler este arquivo. Tente salvar como .xlsx ou .csv, ou cole as células.'}};
+    byId('pl-file').onchange=e=>{const f=e.target.files[0];if(f)lerArq(f)};
     byId('pl-paste-btn').onclick=()=>{byId('pl-paste').hidden=false;byId('pl-txt').focus()};
-    byId('pl-paste-go').onclick=()=>accept({nome:'Minha planilha',treinos:plParseText(val('pl-txt'))});
+    byId('pl-paste-go').onclick=()=>{ultimoArq=null;accept({nome:'Minha planilha',treinos:plParseText(val('pl-txt'))})};
     byId('pl-model').onclick=baixarModelo;
     const dz=byId('pl-drop');['dragover','dragenter'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('on')}));
     ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,()=>dz.classList.remove('on')));
-    dz.addEventListener('drop',async e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f){byId('pl-msg').textContent='Lendo…';try{accept(await plParseFile(f))}catch(err){byId('pl-msg').textContent=err&&err.code==='scan'?'Este PDF é uma imagem (escaneado) e não tem texto para ler.':'Não consegui ler este arquivo.'}}});
+    dz.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)lerArq(f)});
   }
+  // lê o arquivo: leitor próprio primeiro; o Claude quando a leitura sai fraca, é foto/escaneado, ou a pessoa pede
+  let ultimoArq=null,ofertaIA=false;
+  async function lerArq(f,forcaIA){const msg=t=>{const e=byId('pl-msg');if(e)e.textContent=t;else flash(t)};ultimoArq=f;
+    let r=null,erro=null;
+    if(!forcaIA&&!dmEhImg(f)){msg('Lendo a planilha…');try{r=await plParseFile(f)}catch(e){erro=e}}
+    const nEx=r?r.treinos.reduce((a,t)=>a+t.itens.filter(x=>x.tipo==='ex').length,0):0;
+    const ia=await dmIA();
+    if((forcaIA||!r||nEx<3)&&ia){msg('Lendo com o Claude… pode levar até 1 minuto.');
+      try{const ri=plDeIA(await dmIAler(f,PL_IA_PROMPT),plNomeArq(f));if(ri.treinos.length)return accept(ri);if(forcaIA){msg('O Claude não encontrou exercícios neste arquivo.');return}}
+      catch(e){const t=dmIAerro(e&&e.code);if(forcaIA||!r){msg(t||'Não consegui ler este arquivo com IA.');if(!r)return}if(e&&e.code==='scan')erro=e}}
+    if(r&&r.treinos.length)return accept(r);
+    msg(erro&&erro.code==='scan'?'Este PDF é uma imagem (foto ou escaneado) e não tem texto para ler, e a leitura com IA não está disponível aqui. Use o PDF original, o arquivo do Excel, ou cole as células.':dmEhImg(f)?'Foto de planilha é lida com IA, que não está disponível aqui. Use o arquivo do Excel ou o PDF original.':'Não consegui ler este arquivo. Tente salvar como .xlsx ou .csv, ou cole as células.')}
   function accept(r){
     if(!r.treinos.length){byId('pl-msg').textContent='Não encontrei exercícios. Confira se existe uma coluna "Exercício" (ou se a primeira coluna tem os nomes dos exercícios).';return}
     const troca=!!(PL.d&&PL.d.treinos&&PL.d.treinos.length);
-    PL.d={nome:r.nome,treinos:r.treinos,rm:r.rm||null,log:(PL.d&&PL.d.log)||[],criado:new Date().toISOString()};dRef=PL.d;ti=0;sess={};Object.keys(wres).forEach(k=>delete wres[k]);edit=false;stopRest();linkPct();touch();note=troca?'Planilha substituída. O histórico anterior continua em Mais › Histórico.':'';const nf=linkPct();if(nf)note=(note?note+' ':'')+'A planilha tem cargas em % sem o seu 1RM. Informe o 1RM no exercício (ou em “Seus 1RM”) e as cargas são calculadas em todos os treinos.';render();
+    PL.d={nome:r.nome,treinos:r.treinos,rm:r.rm||null,log:(PL.d&&PL.d.log)||[],criado:new Date().toISOString()};dRef=PL.d;ti=0;sess={};Object.keys(wres).forEach(k=>delete wres[k]);edit=false;stopRest();linkPct();touch();note=troca?'Planilha substituída. O histórico anterior continua em Mais › Histórico.':'';if(r.ia)note=(note?note+' ':'')+'Lida com IA (Claude). Confira os exercícios; para corrigir algo, use Editar.';ofertaIA=!r.ia&&!!ultimoArq&&dmIAsim;const nf=linkPct();if(nf)note=(note?note+' ':'')+'A planilha tem cargas em % sem o seu 1RM. Informe o 1RM no exercício (ou em “Seus 1RM”) e as cargas são calculadas em todos os treinos.';render();
   }
   // ---- treino ----
   function render(){
@@ -405,7 +466,8 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
     root.innerHTML=`<div class="pl-top"><div><p class="eyebrow">Minha planilha</p><h4 class="pl-name">${esc(P().nome)}</h4></div>
        <div class="pl-acts"><button class="chip" type="button" id="pl-edit" aria-pressed="${edit}">${edit?'Concluir edição':'Editar'}</button><button class="chip" type="button" id="pl-more" aria-haspopup="true">Mais</button></div></div>
       <p class="pl-note" id="pl-note" role="status"${note?'':' hidden'}>${esc(note)}</p>
-      <div class="pl-menu" id="pl-menu" hidden><button type="button" data-m="nova">Anexar outra planilha</button><button type="button" data-m="baixar">Baixar como planilha</button><button type="button" data-m="hist">Histórico de treinos</button><button type="button" data-m="apagar">Remover planilha</button></div>
+      ${ofertaIA&&!edit?`<div class="pl-iaofe"><span>A leitura não ficou certa?</span><button type="button" class="chip" data-m="ia">Ler de novo com IA</button></div>`:''}
+      <div class="pl-menu" id="pl-menu" hidden><button type="button" data-m="nova">Anexar outra planilha</button>${ultimoArq&&dmIAsim?'<button type="button" data-m="ia">Ler de novo com IA</button>':''}<button type="button" data-m="baixar">Baixar como planilha</button><button type="button" data-m="hist">Histórico de treinos</button><button type="button" data-m="apagar">Remover planilha</button></div>
       ${rmBox}
       <div class="pl-stick" id="pl-stick"><div class="pl-tabs" role="tablist">${ts.map((x,i)=>`<button type="button" role="tab" class="chip" data-ti="${i}" aria-pressed="${i===ti}">${esc(x.nome)}</button>`).join('')}${edit?'<button type="button" class="chip" id="pl-addt">+ Treino</button>':''}</div>
       ${edit?`<div class="pl-tname"><input id="pl-tn" value="${esc(t.nome)}" aria-label="Nome do treino">${ts.length>1?'<button class="chip" type="button" id="pl-delt">Excluir treino</button>':''}</div>`:''}
@@ -559,6 +621,7 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
   // ---- menu ----
   async function menu(m){byId('pl-menu').hidden=true;
     if(m==='nova'){stopRest();renderEmpty('',true)}
+    else if(m==='ia'&&ultimoArq){ofertaIA=false;stopRest();lerArq(ultimoArq,true)}
     else if(m==='apagar'){const n=(P().log||[]).length;
       if(await plAsk(`Remover a planilha "${P().nome}"${n?` e o histórico de ${n} treino${n>1?'s':''}`:''}? Isso não pode ser desfeito.`,'Remover')){stopRest();sess={};edit=false;ti=0;PL.d=null;PL.save();renderEmpty('Planilha removida.')}}
     else if(m==='baixar'){flash('Gerando o arquivo…');const r=await baixar();

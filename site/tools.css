@@ -404,3 +404,4 @@ body.app .pl-rest{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .md-its li>span.md-ig{display:flex;gap:.3rem;align-items:center}
 .md-its li>span.md-ig input{width:4.4rem}
 .md-rh{grid-template-columns:minmax(0,1fr) 6.4rem auto}
+.pl-iaofe{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;font-size:.88rem;color:var(--muted)}

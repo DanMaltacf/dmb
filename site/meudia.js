@@ -15,21 +15,22 @@ const mdTok=s=>PL_NORM(s).replace(/[^a-z0-9 ]+/g,' ').split(/\s+/).filter(w=>w.l
 // sinônimos do dia a dia para o nome da TACO
 const MD_SIN={frango:'frango',peito:'peito',ovo:'ovo',ovos:'ovo',claras:'clara',banana:'banana',aveia:'aveia',arroz:'arroz',feijao:'feijao',batata:'batata',doce:'doce',pao:'pao',frances:'frances',integral:'integral',leite:'leite',desnatado:'desnatado',iogurte:'iogurte',tapioca:'tapioca',mandioca:'mandioca',macaxeira:'mandioca',aipim:'mandioca',cuscuz:'cuscuz',patinho:'patinho',carne:'carne',tilapia:'tilapia',whey:'whey',creatina:'creatina',salmao:'salmao',mexidos:'',mexido:'',atum:'atum',queijo:'queijo',requeijao:'requeijao',azeite:'azeite',mel:'mel',maca:'maca',mamao:'mamao',morango:'morango',abacate:'abacate',amendoim:'amendoim',castanha:'castanha',granola:'granola',macarrao:'macarrao',salada:'alface',alface:'alface',tomate:'tomate',brocolis:'brocolis',cenoura:'cenoura',abobora:'abobora',batatas:'batata',sucos:'suco'};
 // alimentos comuns de atleta que a TACO não tem (fonte indicada no nome)
-const MD_EXTRA=[[9001,'Tilápia, filé, grelhada (USDA)',128,26.2,0,2.7,0],[9002,'Whey protein concentrado (média de rótulos)',400,78,10,6,0],[9003,'Pasta de amendoim integral (USDA)',588,25,20,50,6],[9004,'Goma de tapioca, hidratada (média de rótulos)',240,0,60,0,0],[9005,'Creatina monohidratada',0,0,0,0,0],[9006,'Salmão, grelhado (USDA)',206,22,0,12,0],[9007,'Patinho moído, cozido (TACO patinho grelhado)',219,35.9,0,7.3,0],[9008,'Leite, de vaca, desnatado, UHT (média de rótulos)',34,3.1,4.8,0.2,0],[9009,'Leite, de vaca, integral, UHT (média de rótulos)',60,3,4.6,3.2,0],[9010,'Macarrão, trigo, cozido (USDA)',158,5.8,30.9,0.9,1.8],[9011,'Granola (média de rótulos)',420,10,65,13,7]];
+const MD_EXTRA=[[9001,'Tilápia, filé, grelhada (USDA)',128,26.2,0,2.7,0],[9002,'Whey protein concentrado (média de rótulos)',400,78,10,6,0],[9003,'Pasta de amendoim integral (USDA)',588,25,20,50,6],[9004,'Goma de tapioca, hidratada (média de rótulos)',240,0,60,0,0],[9005,'Creatina monohidratada',0,0,0,0,0],[9006,'Salmão, grelhado (USDA)',206,22,0,12,0],[9007,'Patinho moído, cozido (TACO patinho grelhado)',219,35.9,0,7.3,0],[9008,'Leite, de vaca, desnatado, UHT (média de rótulos)',34,3.1,4.8,0.2,0],[9009,'Leite, de vaca, integral, UHT (média de rótulos)',60,3,4.6,3.2,0],[9010,'Macarrão, trigo, cozido (USDA)',158,5.8,30.9,0.9,1.8],[9011,'Granola (média de rótulos)',420,10,65,13,7],[9012,'Queijo cottage (USDA)',98,11.1,3.4,4.3,0]];
 // quando o nome é genérico, o alimento mais comum na dieta
-const MD_PREF=[[/frango/,/coxa|asa|coracao|figado|moela|inteiro|caipira/,'frango, peito, sem pele, grelhado'],[/carne moida|patinho moido|moido/,null,'acem, moido, cozido'],[/mussarela|mucarela|mozarela/,null,'queijo, mozarela'],[/atum/,/fresco|cru/,'atum, conserva'],[/^cafe|\bcafe\b/,/po\b/,'cafe, infusao'],[/banana/,/nanica|maca|ouro|terra|pacova/,'banana, prata'],[/tapioca/,/manteiga/,'goma de tapioca'],[/cuscuz/,/paulista/,'cuscuz, de milho'],[/macarrao/,/cru|instantaneo/,'macarrao, trigo, cozido'],[/batata(?! doce)/,/doce|frita|crua|saute/,'batata, inglesa, cozida'],[/salmao/,/cru/,'salmao, sem pele, fresco, grelhado']];
+const MD_PREF=[[/frango/,/coxa|asa|coracao|figado|moela|inteiro|caipira|cozid/,'frango, peito, sem pele, grelhado'],[/frango.*cozid/,/coxa|asa|sobrecoxa/,'frango, peito, sem pele, cozido'],[/tomate/,/extrato|molho|pure|seco/,'tomate, com semente, cru'],[/cottage/,null,'queijo cottage'],[/carne moida|patinho moido|moido/,null,'acem, moido, cozido'],[/mussarela|mucarela|mozarela/,null,'queijo, mozarela'],[/atum/,/fresco|cru/,'atum, conserva'],[/^cafe|\bcafe\b/,/po\b/,'cafe, infusao'],[/banana/,/nanica|maca|ouro|terra|pacova/,'banana, prata'],[/tapioca/,/manteiga/,'goma de tapioca'],[/cuscuz/,/paulista/,'cuscuz, de milho'],[/macarrao/,/cru|instantaneo/,'macarrao, trigo, cozido'],[/batata(?! doce)/,/doce|frita|crua|saute/,'batata, inglesa, cozida'],[/salmao/,/cru/,'salmao, sem pele, fresco, grelhado']];
 MD_EXTRA.forEach(r=>{const t={id:r[0],n:r[1],k:r[2],p:r[3],c:r[4],g:r[5],fi:r[6],nn:PL_NORM(r[1])};MD_TACO.push(t);MD_TACO_ID[t.id]=t});
 // palavras do nome da TACO que não mudam o alimento (não penalizam quando faltam na busca)
 const MD_NEUTRO=new Set(['cozido','cozida','cozidos','grelhado','grelhada','cru','crua','inteiro','inteira','natural','tipo','sem','pele','gordura','vaca','galinha','trigo','bovina','carne','uht','fresco','fresca','com','casca','polpa','in','natura','miolo','file','medio','media','10minutos','cozida/10minutos','cozido/10minutos','branco','branca','comum','prata','nanica','carioca','preto','extra','virgem','oliva','flocos','flocos','miudo','graudo']);
 const MD_GEN=/^(frutas?|legumes?|verduras?|hortalicas?|proteinas?|carboidratos?|graos?|cereais?|lanche|refeicao|suplemento|vegetais?)$/;
-function mdBusca(q,lim=8){const ws=mdTok(q).map(w=>MD_SIN[w]??w).filter(Boolean);if(!ws.length||MD_GEN.test(ws[0]))return [];const qn=PL_NORM(q); // palavra genérica: a pessoa escolhe o alimentoconst qn=PL_NORM(q);
+function mdBusca(q,lim=8){const ws=mdTok(q).map(w=>MD_SIN[w]??w).filter(Boolean);if(!ws.length||MD_GEN.test(ws[0]))return [];const qn=PL_NORM(q),qBase=PL_NORM(q.replace(/\s*\((?:[^()]|\([^()]*\))*\)\s*$/,'')).replace(/\s+/g,' ').trim(); // palavra genérica: a pessoa escolhe o alimentoconst qn=PL_NORM(q);
   const r=[];MD_TACO.forEach(t=>{const tw=t.nn.replace(/\(.*?\)/g,'').replace(/[^a-z0-9/ ]+/g,' ').split(/\s+/).filter(w=>w.length>1&&!MD_STOP.has(w));
     const tem=w=>tw.some(x=>x===w||x===w.replace(/s$/,'')||x.replace(/s$/,'')===w||(w.length>4&&x.startsWith(w.slice(0,5))));
     if(!tem(ws[0]))return; // o alimento principal precisa estar no nome
     let sc=tw[0]===ws[0]||tw[0]===ws[0].replace(/s$/,'')?3:1.5;ws.slice(1).forEach(w=>{if(tem(w))sc+=1.2});
     tw.forEach(x=>{if(!ws.some(w=>x===w||x.startsWith(w.slice(0,5)))&&!MD_NEUTRO.has(x))sc-=x.length<=3?.8:.45}); // 'pó' muda muito o alimento
     if(/\bcru|crua/.test(t.nn)&&!/\bcru/.test(qn))sc-=.3;if(/cozid|grelhad/.test(t.nn)&&!/\bcru/.test(qn))sc+=.2;
-    MD_PREF.forEach(([re,nao,alvo])=>{if(re.test(qn)&&!(nao&&nao.test(qn))&&t.nn.includes(alvo))sc+=2.5});
+    if(t.nn===qBase||t.nn.replace(/\s*\(.*?\)/g,'')===qBase)sc+=10; // nome exato da TACO (os programas de nutrição usam)
+    else MD_PREF.forEach(([re,nao,alvo])=>{if(re.test(qn)&&!(nao&&nao.test(qn))&&t.nn.includes(alvo))sc+=2.5});
     r.push([sc,t])});
   return r.sort((a,b)=>b[0]-a[0]).slice(0,lim).map(x=>x[1])}
 // quantidade em gramas a partir do texto ("150g", "2 colheres de sopa", "1 unidade média")
@@ -44,9 +45,17 @@ function mdQtd(txt,t){const s=PL_NORM(txt);let m=s.match(/(\d+(?:[.,]\d+)?)\s*(g
       return g?{g:Math.round(q*g),src:`${String(q).replace('.',',')} ${nome}`}:null}}
   if(m&&t){const k=Object.keys(MD_UNI).find(k=>t.nn.startsWith(k));const q=nW[m[1]]??mdN(m[1]);if(k&&q&&q<20)return {g:Math.round(q*MD_UNI[k]),src:`${String(q).replace('.',',')} unidade`}}
   return null}
+// "(150 Grama )", "(2 Unidade Comercial )", "(1 Colher de Sopa (8g) )", "(Colher de Sobremesa (5g): 1)", "(1 Pote (170g) )"
+function mdQtdPar(txt){const m=txt.match(/\(((?:[^()]|\([^()]*\))*)\)\s*$/);if(!m)return null;const inn=m[1].trim();if(!/\d/.test(inn))return null;
+  const per=inn.match(/\((\d+(?:[.,]\d+)?)\s*(g|gr|ml)\)/i),resto=(per?inn.replace(per[0],''):inn).trim();
+  const qn=resto.match(/(\d+(?:[.,]\d+)?)/);if(!qn)return null;const q=mdN(qn[1]);const un=PL_NORM(resto.replace(qn[0],'').replace(/[:()]/g,'')).trim();
+  if(!un||/^(g|gr|grama|gramas|ml|mililitros?)$/.test(un))return {g:q,un:'',q,nome:txt.slice(0,m.index).trim()};
+  return {g:per?q*mdN(per[1]):null,un,q,nome:txt.slice(0,m.index).trim()}}
+const mdAchou=(nome,t)=>t&&mdTok(nome).some(w=>t.nn.includes((MD_SIN[w]||w).slice(0,5)));
 function mdItem(txt){const it={id:mdId(),txt:txt.trim()};const k=PL_NORM(txt).match(/(\d+(?:[.,]\d+)?)\s*kcal/);if(k)it.kcal=mdN(k[1]);
-  const nome=txt.replace(/\(.*?kcal.*?\)|\d+(?:[.,]\d+)?\s*kcal/ig,'').trim();const t=mdBusca(nome,1)[0];
-  if(t&&mdTok(nome).some(w=>t.nn.includes((MD_SIN[w]||w).slice(0,5)))){it.tid=t.id;const q=mdQtd(nome,t);if(q){it.g=q.g;if(q.src)it.med=q.src}}
+  let nome=txt.replace(/\(.*?kcal.*?\)|\d+(?:[.,]\d+)?\s*kcal/ig,'').trim();const qp=mdQtdPar(nome);if(qp)nome=qp.nome||nome;
+  const t=mdBusca(nome,1)[0];
+  if(mdAchou(nome,t)){it.tid=t.id;const q=qp&&qp.g?{g:qp.g}:qp?mdQtd(`${qp.q} ${qp.un} ${nome}`,t):mdQtd(nome,t);if(q&&q.g){it.g=Math.round(q.g);if(q.src)it.med=q.src}}
   return it}
 function mdNut(it){if(it.kcal!=null&&!it.tid)return {k:it.kcal,p:it.p||0,c:it.c||0,g:it.gd||0};const t=it.tid&&MD_TACO_ID[it.tid];
   if(!t||!it.g)return {k:it.kcal||0,p:0,c:0,g:0};const f=it.g/100;return {k:it.kcal!=null?it.kcal:t.k*f,p:t.p*f,c:t.c*f,g:t.g*f}}
@@ -55,23 +64,31 @@ const mdSoma=its=>its.reduce((a,it)=>{const n=mdNut(it);a.k+=n.k;a.p+=n.p;a.c+=n
 /* ---------- leitura da dieta (PDF, Excel, texto) ---------- */
 const MD_REF=/^(?:\d{1,2}\s*[:h]\s*\d{0,2}\s*(?:h|hs|horas)?\s*[-–—|·:]?\s*)?(caf[eé] da manh[aã]|desjejum|cola[cç][aã]o|lanche(?: da (?:manh[aã]|tarde|noite))?|lanche \d|almo[cç]o|jantar|janta|ceia|pr[eé][\s-]?treino|p[oó]s[\s-]?treino|intra[\s-]?treino|refei[cç][aã]o\s*\d+|\d+[ªaº]?\s*refei[cç][aã]o|merenda|antes de dormir)(?![a-z0-9à-ú])/i;
 const MD_OPC=/^(op[cç][aã]o|opc\.?)\s*(\d+|[a-e])\b|^substitui[cç](ao|oes|ões)/i;
+const MD_RODAPE=/uso exclusivo|confidencial|reprodu[cç][aã]o|proibid|todos os direitos|copyright|gerado (por|em)|impresso em|www\.|\.com\.br|p[aá]gina \d+ de \d+/i;
 const MD_LIXO=/^(nutricionista|crn|paciente|nome|data|p[aá]gina|plano alimentar|dieta|orienta[cç]|assinatura|telefone|whats|instagram|e-?mail|consulta|retorno|valido|validade|www\.|https?:)/i;
 function mdDietaLinhas(lines,nome){const ref=[];let cur=null,op=0;
   const nova=(n,h)=>{cur={id:mdId(),nome:n,hora:h||'',ops:[[]],obs:''};op=0;ref.push(cur)};
-  lines.map(l=>String(l).replace(/\s+/g,' ').replace(/^[-•*·●○▪➢✓]\s*/,'').trim()).filter(Boolean).forEach(l=>{const n=PL_NORM(l);
+  // junta linhas quebradas no meio de um parêntese: "Frango (35" + "Grama )"
+  const ls=[];lines.map(l=>String(l).replace(/\s+/g,' ').replace(/^[-•*·●○▪➢✓]\s*/,'').trim()).filter(Boolean).forEach(l=>{const pv=ls[ls.length-1];
+    if(pv&&(pv.split('(').length>pv.split(')').length)&&!MD_REF.test(l))ls[ls.length-1]=pv+' '+l;else ls.push(l)});
+  let fim=false;
+  ls.forEach(l=>{const n=PL_NORM(l);if(fim)return;
+    if(MD_RODAPE.test(n)){if(/uso exclusivo|confidencial|proibid/.test(n)&&cur)fim=false;return}
     const hm=l.match(/(\d{1,2})\s*[:h]\s*(\d{2})?\s*(?:h|hs)?\b/);const hora=hm&&+hm[1]<24?String(hm[1]).padStart(2,'0')+':'+(hm[2]||'00'):'';
     const m=l.match(MD_REF);
     if(m&&l.length<70){let nm=m[1].replace(/\s+/g,' ');nm=nm.charAt(0).toUpperCase()+nm.slice(1).toLowerCase();nova(nm,hora);
       const kc=n.match(/(\d{2,4}(?:[.,]\d+)?)\s*kcal/);if(kc)cur.kcal=mdN(kc[1]);return}
     if(!cur){if(MD_LIXO.test(n))return;const kc=n.match(/total.*?(\d{3,5}(?:[.,]\d+)?)\s*kcal/);return}
-    if(MD_OPC.test(n)){if(cur.ops[op].length){cur.ops.push([]);op=cur.ops.length-1}return}
+    if(MD_OPC.test(n)){if(cur.ops[op].length){cur.ops.push([]);op=cur.ops.length-1}const tt=l.replace(/^(op[cç][aã]o|opc\.?)\s*(\d+|[a-e])\s*[:.\-–)]?\s*/i,'').trim();if(tt&&!/^substitui/i.test(n)){cur.opn=cur.opn||[];cur.opn[op]=tt}return}
     if(/^total|^kcal|^(proteinas?|carboidratos?|gorduras?|lipideos?)\b/.test(n)){const kc=n.match(/(\d{2,4}(?:[.,]\d+)?)\s*kcal/);if(kc&&/^total/.test(n))cur.kcal=mdN(kc[1]);return}
     if(MD_LIXO.test(n))return;
     if(/^(obs|observa|dica|importante)/.test(n)||(l.length>90&&!/\d\s*(g|ml)\b/.test(n))){cur.obs=(cur.obs?cur.obs+' ':'')+l.replace(/^obs[a-z]*\.?:?\s*/i,'');return}
     if(/^ou[:.]?$/.test(n))return;
     if(/^ou\b/.test(n)){const prev=cur.ops[op][cur.ops[op].length-1];const alt=mdItem(l.replace(/^ou\s*/i,''));if(prev){(prev.alt=prev.alt||[]).push(alt)}else cur.ops[op].push(alt);return}
-    l.replace(/^[-•*·●○▪➢✓]\s*/,'').split(/\s+\+\s+/).forEach(x=>{if(x.trim())cur.ops[op].push(mdItem(x))})});
-  ref.forEach(r=>{r.ops=r.ops.filter(o=>o.length);if(!r.ops.length)r.ops=[[]]});
+    l.replace(/^[-•*·●○▪➢✓]\s*/,'').split(/\s+\+\s+/).forEach(x=>{if(!x.trim())return;
+      // "A (x) ou B (y) ou C (z)": A com substitutos B e C
+      const ps=x.split(/\s+ou\s+(?=[A-Za-zÀ-ú])/i);const it=mdItem(ps[0]);if(ps.length>1)it.alt=ps.slice(1).map(mdItem);cur.ops[op].push(it)})});
+  ref.forEach(r=>{const keep=r.ops.map((o,i)=>o.length?i:-1).filter(i=>i>=0);if(r.opn)r.opn=keep.map(i=>r.opn[i]||'');r.ops=keep.map(i=>r.ops[i]);if(!r.ops.length)r.ops=[[]]});
   return {nome:nome||'Minha dieta',refeicoes:ref.filter(r=>r.ops[0].length||r.kcal)}}
 async function mdLerDieta(file){const nome=file.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').trim();
   if(/\.pdf$/i.test(file.name)){const {rows,chars}=await plPdfRows(await file.arrayBuffer());if(chars<15){const e=new Error('scan');e.code='scan';throw e}
@@ -80,7 +97,35 @@ async function mdLerDieta(file){const nome=file.name.replace(/\.[^.]+$/,'').repl
     wb.SheetNames.forEach(sn=>XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:false,defval:''}).forEach(r=>{const t=r.map(c=>String(c).trim()).filter(Boolean).join(' ');if(t)L.push(t)}));return mdDietaLinhas(L,nome)}
   return mdDietaLinhas((await file.text()).split(/\r?\n/),nome)}
 
+/* ---------- leitura da dieta com IA (Claude, na conta de quem usa) ---------- */
+const MD_IA_PROMPT=`Você vai organizar um plano alimentar (dieta) passado por nutricionista para um app que mostra as refeições ao paciente ao longo do dia. Transcreva fielmente o que está no documento: não invente alimentos, quantidades nem calorias, não altere a dieta e não dê conselhos.
+Responda somente com JSON neste formato:
+{"refeicoes":[{"nome":"Café da manhã","hora":"07:30","kcal":null,"obs":"","opcoes":[{"titulo":"Panqueca de banana","itens":[{"alimento":"Pão francês","quantidade":"2 unidades","gramas":null,"kcal":null,"substitutos":[{"alimento":"Pão de forma integral","quantidade":"2 fatias","gramas":null}]}]}]}],"orientacoes":""}
+Regras:
+- Uma entrada em "refeicoes" para cada refeição, na ordem do dia. "hora" no formato HH:MM, ou "" se não houver.
+- Se a refeição tem opções ou cardápios alternativos (Opção 1, Opção 2…), cada um vira um item de "opcoes", com o "titulo" da opção quando houver (ex.: "Panqueca de banana"); senão "". Sem opções: uma única opção com "titulo" "".
+- "A ou B ou C" no mesmo alimento: A é o "alimento" e B, C vão em "substitutos".
+- "alimento" com o nome como está no documento (sem a quantidade). "quantidade" como está escrita (ex.: "2 unidades", "1 colher de sopa (8 g)", "150 g", "1 pote (170 g)").
+- "gramas" só quando o documento informa o peso ou volume (ex.: "150 Grama" → 150; "1 Pote (170g)" → 170; "2 Colher de Sopa (8g)" → 16; "200 ml" → 200); senão null.
+- "kcal" só se o documento mostrar as calorias daquele alimento (no item) ou da refeição (na refeição); senão null.
+- "obs": observações e preparo da refeição. "orientacoes": orientações gerais do plano (água, hábitos), em poucas linhas.
+- Ignore cabeçalho, rodapé, nome e dados do paciente e do nutricionista, avisos de confidencialidade, gráficos e números de página.`;
+function mdItemIA(a){const str=v=>v==null?'':String(v).trim();const nm=str(a&&a.alimento),q=str(a&&a.quantidade);if(!nm)return null;
+  const it={id:mdId(),txt:q?`${nm} (${q})`:nm};const t=mdBusca(nm,1)[0],gr=mdN(a.gramas);
+  if(mdAchou(nm,t)){it.tid=t.id;const g=gr||((mdQtd(`${q} ${nm}`,t)||{}).g);if(g)it.g=Math.round(g)}
+  if(a.kcal!=null&&mdN(a.kcal))it.kcal=mdN(a.kcal);
+  const alts=(Array.isArray(a.substitutos)?a.substitutos:[]).map(mdItemIA).filter(Boolean);if(alts.length)it.alt=alts;
+  return it}
+function mdDeIA(j,nome){const str=v=>v==null?'':String(v).trim();
+  const refeicoes=(j&&Array.isArray(j.refeicoes)?j.refeicoes:[]).map(r=>{const ops=(Array.isArray(r.opcoes)&&r.opcoes.length?r.opcoes:[{itens:r.itens||[]}]);
+    const hm=str(r.hora).match(/(\d{1,2})\s*[:h]\s*(\d{2})?/);
+    return {id:mdId(),nome:str(r.nome)||'Refeição',hora:hm&&+hm[1]<24?String(hm[1]).padStart(2,'0')+':'+(hm[2]||'00'):'',kcal:mdN(r.kcal)||undefined,obs:str(r.obs),
+      opn:ops.map(o=>str(o.titulo)),ops:ops.map(o=>(Array.isArray(o.itens)?o.itens:[]).map(mdItemIA).filter(Boolean))}}).filter(r=>r.ops.some(o=>o.length));
+  refeicoes.forEach(r=>{const keep=r.ops.map((o,i)=>o.length?i:-1).filter(i=>i>=0);r.ops=keep.map(i=>r.ops[i]);r.opn=keep.map(i=>r.opn[i]);if(!r.opn.some(Boolean))delete r.opn});
+  return {nome,refeicoes,orient:str(j&&j.orientacoes),ia:true}}
+
 /* ---------- armazenamento: aparelho + área privada da conta ---------- */
+let mdUlt=null;const mdNomeArq=f=>f.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').replace(/\s*\(\d+\)$/,'').trim();
 const MD={d:null,db:null,uid:null,t:null,
   load(){try{this.d=JSON.parse(localStorage.getItem('dm-dia')||'null')}catch(e){this.d=null}if(!this.d)this.d={}},
   save(){this.d.atualizado=new Date().toISOString();const ks=Object.keys(this.d.dias||{}).sort();if(ks.length>120)ks.slice(0,ks.length-120).forEach(k=>delete this.d.dias[k]);
@@ -104,6 +149,7 @@ const MD_DS=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 
 T.meudia={html:`<div class="md" id="md-root"></div>`,
  init(el){
+  dmIA();
   const root=byId('md-root');let dia=mdHoje(),aba='hoje',abreRef=null,nota='',busca=null;
   const D=()=>MD.d,P=()=>D().perfil||null;
   const DD=k=>{const d=D();d.dias=d.dias||{};return d.dias[k||dia]=d.dias[k||dia]||{}};
@@ -177,9 +223,9 @@ T.meudia={html:`<div class="md" id="md-root"></div>`,
   function refeicoes(c){const dt=D().dieta,d=DD();
     if(!dt)return `<div class="pl-drop"><b>Anexe a dieta do seu nutricionista</b><span>PDF, Excel ou texto. As refeições aparecem aqui para marcar ao longo do dia, com as calorias.</span><button class="btn" type="button" data-m="dieta">Anexar dieta</button></div>${extras(d)}`;
     const prox=proxRef();
-    return `<div class="md-list">${dt.refeicoes.map(r=>{const ok=!!(d.ref||{})[r.id],oi=(d.op||{})[r.id]||0,op=r.ops[oi]||r.ops[0],s=mdSoma(op),kc=(oi?0:r.kcal)||s.k||r.kcal||0,ab=abreRef===r.id||(abreRef==null&&prox&&prox.id===r.id);
+    return `${dt.orient?`<p class="pl-nt">${esc(dt.orient)}</p>`:''}<div class="md-list">${dt.refeicoes.map(r=>{const ok=!!(d.ref||{})[r.id],oi=(d.op||{})[r.id]||0,op=r.ops[oi]||r.ops[0],s=mdSoma(op),kc=(oi?0:r.kcal)||s.k||r.kcal||0,ab=abreRef===r.id||(abreRef==null&&prox&&prox.id===r.id);
       return `<div class="pl-card c md-ref${ok?' done':''}${ab?' open':''}"><button type="button" class="pl-row" data-ref="${r.id}" aria-expanded="${ab}"><span class="pl-rn">${r.hora?`<small class="md-h">${esc(r.hora)}</small> `:''}${esc(r.nome)}</span><span class="pl-rs">${kc?mdK(kc)+' kcal':''}${s.p?` · P ${Math.round(s.p)} g`:''}${r.ops.length>1?` · opção ${oi+1} de ${r.ops.length}`:''}</span><span class="pl-rc">${ok?'✓':''}</span></button>
-        <div class="pl-body"${ab?'':' hidden'}>${r.ops.length>1?`<div class="md-ops">${r.ops.map((o,i)=>`<button type="button" class="chip" data-op="${r.id}:${i}" aria-pressed="${i===oi}">Opção ${i+1}</button>`).join('')}</div>`:''}
+        <div class="pl-body"${ab?'':' hidden'}>${r.ops.length>1?`<div class="md-ops">${r.ops.map((o,i)=>`<button type="button" class="chip" data-op="${r.id}:${i}" aria-pressed="${i===oi}">Opção ${i+1}${r.opn&&r.opn[i]?' · '+esc(r.opn[i]):''}</button>`).join('')}</div>`:''}
           <ul class="md-its">${op.map(it=>{const n=mdNut(it),t=it.tid&&MD_TACO_ID[it.tid];return `<li><span>${esc(it.txt)}${it.alt?`<small>ou ${esc(it.alt.map(a=>a.txt).join(' · ou '))}</small>`:''}${t?`<small class="md-tc">TACO: ${esc(t.n)}${it.g?` · ${mdK(it.g)} g`:''}</small>`:''}</span><b class="num">${n.k?mdK(n.k):'–'}</b></li>`}).join('')}</ul>
           ${r.obs?`<p class="pl-nt">${esc(r.obs)}</p>`:''}
           <button type="button" class="btn${ok?' ghost':''}" data-comi="${r.id}">${ok?'Desmarcar':'Comi esta refeição'}</button></div></div>`}).join('')}</div>
@@ -231,25 +277,35 @@ T.meudia={html:`<div class="md" id="md-root"></div>`,
       const novo=!D().perfil;D().perfil=v;if(novo&&!D().tarefas)D().tarefas=MD_TAREFAS.map(t=>({...t,id:mdId()}));salva();nota=novo?'Pronto. Anexe a sua dieta em Refeições, e ajuste as tarefas em Ajustes.':'Dados salvos.';render()}}
   function dietaTela(msg){const dt=D().dieta;
     root.innerHTML=`<div class="pl-top"><div><p class="eyebrow">Ajustes</p><h4 class="pl-name">Dieta</h4></div><div class="pl-acts"><button class="chip" type="button" id="md-back">← Voltar</button></div></div>
-      <div class="pl-drop"><b>${dt?'Trocar a dieta':'Anexe a dieta do seu nutricionista'}</b><span>PDF (gerado pelo programa do nutricionista, Word ou Google Docs), Excel ou texto. O app separa as refeições pelos nomes (café da manhã, almoço, lanche…) e calcula as calorias pela Tabela TACO quando a dieta não traz.</span>
-        <label class="btn" for="md-file">Escolher arquivo</label><input type="file" id="md-file" accept=".pdf,.xlsx,.xls,.ods,.csv,.txt,application/pdf" hidden>
+      <div class="pl-drop"><b>${dt?'Trocar a dieta':'Anexe a dieta do seu nutricionista'}</b><span>PDF (gerado pelo programa do nutricionista, Word ou Google Docs), Excel ou texto. Qualquer formato, inclusive PDF escaneado e foto: o Claude lê a dieta na sua conta e o app organiza as refeições, as opções e as substituições. As calorias vêm da dieta ou da Tabela TACO.</span>
+        <label class="btn" for="md-file">Escolher arquivo ou foto</label><input type="file" id="md-file" accept=".pdf,.xlsx,.xls,.ods,.csv,.txt,application/pdf,image/*" hidden>
         <button class="btn ghost" type="button" id="md-colar">Colar o texto da dieta</button></div>
       <div class="field" id="md-cbox" hidden><label for="md-txt">Cole a dieta (uma refeição com o nome, e embaixo os alimentos)</label><textarea id="md-txt" placeholder="Café da manhã 07:00&#10;2 ovos mexidos&#10;1 pão francês&#10;1 banana&#10;&#10;Almoço 12:30&#10;150 g de arroz branco&#10;100 g de feijão&#10;150 g de peito de frango grelhado"></textarea><button class="btn" type="button" id="md-cok">Montar refeições</button></div>
       <p class="hint" id="md-msg">${esc(msg||'')}</p>
+      ${dt&&!dt.ia&&mdUlt&&dmIAsim?`<div class="pl-iaofe"><span>A leitura não ficou certa?</span><button type="button" class="chip" id="md-reia">Ler de novo com IA</button></div>`:''}
       ${dt?editorDieta(dt):`<button class="btn ghost" type="button" id="md-mao">Montar as refeições à mão</button>`}
       <p class="note">O app só mostra a dieta que o nutricionista passou e soma as calorias. Ele não monta nem altera dieta.</p>`;
     byId('md-back').onclick=render;
-    const ler=async f=>{byId('md-msg').textContent='Lendo a dieta…';try{aceita(await mdLerDieta(f))}catch(e){byId('md-msg').textContent=e&&e.code==='scan'?'Este PDF é uma imagem (foto ou escaneado) e não tem texto para ler. Peça ao nutricionista o PDF original, cole o texto ou monte as refeições à mão.':'Não consegui ler este arquivo. Cole o texto da dieta ou monte as refeições à mão.'}};
+    const ler=async(f,soIA)=>{const m=t=>{const e=byId('md-msg');if(e)e.textContent=t};mdUlt=f;let aviso='';
+      const ia=await dmIA();
+      if(ia){m('Lendo a dieta com o Claude… pode levar até 1 minuto.');
+        try{const r=mdDeIA(await dmIAler(f,MD_IA_PROMPT),mdNomeArq(f));if(r.refeicoes.length)return aceita(r);aviso='O Claude não encontrou refeições neste arquivo.'}
+        catch(e){aviso=dmIAerro(e&&e.code)||'A leitura com IA falhou.';if(e&&e.code==='scan')aviso='Este PDF é uma imagem e a leitura de imagens não está disponível aqui.'}
+        if(soIA)return m(aviso)}
+      if(dmEhImg(f))return m((aviso?aviso+' ':'')+'Foto de dieta só é lida com IA. Use o PDF original, cole o texto ou monte as refeições à mão.');
+      m('Lendo a dieta…');try{const r=await mdLerDieta(f);if(aviso)r.aviso=aviso+' Li com o leitor simples: confira.';aceita(r)}
+      catch(e){m((aviso?aviso+' ':'')+(e&&e.code==='scan'?'Este PDF é uma imagem (foto ou escaneado) e não tem texto para ler. Peça ao nutricionista o PDF original, cole o texto ou monte as refeições à mão.':'Não consegui ler este arquivo. Cole o texto da dieta ou monte as refeições à mão.'))}};
+    const reIA=byId('md-reia');if(reIA)reIA.onclick=()=>{if(mdUlt)ler(mdUlt,true)};
     byId('md-file').onchange=e=>{const f=e.target.files[0];if(f)ler(f)};
     byId('md-colar').onclick=()=>{byId('md-cbox').hidden=false;byId('md-txt').focus()};
     byId('md-cok').onclick=()=>aceita(mdDietaLinhas(val('md-txt').split(/\r?\n/),'Minha dieta'));
     const mao=byId('md-mao');if(mao)mao.onclick=()=>{D().dieta={nome:'Minha dieta',refeicoes:[['Café da manhã','07:00'],['Almoço','12:30'],['Lanche da tarde','16:00'],['Jantar','20:00']].map(([n,h])=>({id:mdId(),nome:n,hora:h,ops:[[]],obs:''}))};salva();dietaTela('Refeições criadas. Adicione os alimentos de cada uma.')};
     if(dt)bindEditor(dt)}
   function aceita(r){if(!r.refeicoes.length){byId('md-msg').textContent='Não encontrei refeições. Confira se a dieta tem os nomes das refeições (Café da manhã, Almoço, Lanche, Jantar…) ou cole o texto.';return}
-    D().dieta=r;salva();const semK=r.refeicoes.flatMap(x=>x.ops.flat()).filter(it=>!mdNut(it).k).length;
-    dietaTela(`${r.refeicoes.length} refeições lidas. Confira abaixo${semK?`: ${semK} alimento${semK>1?'s':''} sem calorias (sem quantidade ou não achado na TACO) — toque para ajustar`:''}.`)}
+    const av=r.aviso;delete r.aviso;D().dieta=r;salva();const semK=r.refeicoes.flatMap(x=>x.ops.flat()).filter(it=>!mdNut(it).k).length;
+    dietaTela(`${av?av+' ':''}${r.refeicoes.length} refeições lidas${r.ia?' com IA (Claude)':''}. Confira abaixo${semK?`: ${semK} alimento${semK>1?'s':''} sem calorias (sem quantidade ou não achado na TACO), ajuste a quantidade em gramas`:''}.`)}
   function editorDieta(dt){return `<div class="md-ed">${dt.refeicoes.map((r,ri)=>`<div class="pl-card ed"><div class="md-rh"><label><span>Refeição</span><input data-rn="${ri}" value="${esc(r.nome)}"></label><label class="md-hr"><span>Horário</span><input type="time" data-rh="${ri}" value="${esc(r.hora||'')}"></label><button type="button" class="chip" data-rdel="${ri}" aria-label="Excluir refeição">✕</button></div>
-      ${r.ops.map((op,oi)=>`${r.ops.length>1?`<p class="pl-sub">Opção ${oi+1}</p>`:''}<ul class="md-its ed">${op.map((it,ii)=>{const n=mdNut(it),t=it.tid&&MD_TACO_ID[it.tid];return `<li><span><input data-it="${ri}:${oi}:${ii}" value="${esc(it.txt)}" aria-label="Alimento"><small class="md-tc${n.k?'':' md-sk'}">${t?`TACO: ${esc(t.n)}`:'sem alimento da TACO'}${it.g?` · ${mdK(it.g)} g`:''}${n.k?` · ${mdK(n.k)} kcal`:' · sem calorias'}</small></span><span class="md-ig"><input data-ig="${ri}:${oi}:${ii}" inputmode="decimal" value="${esc(it.g||'')}" placeholder="g" aria-label="Gramas"><button type="button" class="chip" data-idel="${ri}:${oi}:${ii}" aria-label="Excluir">✕</button></span></li>`}).join('')}</ul>`).join('')}
+      ${r.ops.map((op,oi)=>`${r.ops.length>1?`<p class="pl-sub">Opção ${oi+1}${r.opn&&r.opn[oi]?' · '+esc(r.opn[oi]):''}</p>`:''}<ul class="md-its ed">${op.map((it,ii)=>{const n=mdNut(it),t=it.tid&&MD_TACO_ID[it.tid];return `<li><span><input data-it="${ri}:${oi}:${ii}" value="${esc(it.txt)}" aria-label="Alimento"><small class="md-tc${n.k?'':' md-sk'}">${t?`TACO: ${esc(t.n)}`:'sem alimento da TACO'}${it.g?` · ${mdK(it.g)} g`:''}${n.k?` · ${mdK(n.k)} kcal`:' · sem calorias'}</small></span><span class="md-ig"><input data-ig="${ri}:${oi}:${ii}" inputmode="decimal" value="${esc(it.g||'')}" placeholder="g" aria-label="Gramas"><button type="button" class="chip" data-idel="${ri}:${oi}:${ii}" aria-label="Excluir">✕</button></span></li>`}).join('')}</ul>`).join('')}
       <div class="md-qr"><input data-inew="${ri}" placeholder="+ alimento (ex.: 120 g de batata doce)" aria-label="Novo alimento"><button type="button" class="chip" data-iok="${ri}">Adicionar</button></div></div>`).join('')}
       <button type="button" class="btn ghost" id="md-radd">+ Refeição</button>
       <button type="button" class="btn ghost pl-danger" id="md-ddel">Remover a dieta</button></div>`}
