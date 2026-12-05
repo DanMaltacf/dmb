@@ -3768,8 +3768,11 @@ T.meudia={html:`<div class="md" id="md-root"></div>`,
   const sonoH=s=>{if(!s||!s.d||!s.a)return null;let a=mdMin(s.a)-mdMin(s.d);if(a<=0)a+=1440;return a/60};
   const fmtD=k=>{const d=new Date(k+'T12:00:00');return d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'short'})};
 
+  let hojeVisto=mdHoje();
   function render(){
     if(!P())return perfil(true);
+    // virou o dia com o app aberto: vai para o dia novo
+    if(dia===hojeVisto&&mdHoje()!==hojeVisto){dia=mdHoje();abreRef=null}hojeVisto=mdHoje();
     const c=calc(dia),hoje=dia===mdHoje(),saldo=c.cons.k-c.gasto;
     root.innerHTML=`<div class="md-top"><button class="chip" type="button" data-dia="-1" aria-label="Dia anterior">‹</button>
         <div class="md-date"><b>${hoje?'Hoje':esc(fmtD(dia).split(',')[0])}</b><span>${esc(fmtD(dia))}</span></div>
@@ -3779,8 +3782,8 @@ T.meudia={html:`<div class="md" id="md-root"></div>`,
       <p class="pl-note" id="md-note" role="status"${nota?'':' hidden'}>${esc(nota)}</p>
       <div class="md-sum">
         <div><span>Consumido</span><b class="num">${mdK(c.cons.k)}</b><small>${c.meta?`dieta ${mdK(c.meta)} kcal`:'kcal'}</small></div>
-        <div><span>Gasto</span><b class="num">${mdK(c.gasto)}</b><small>${c.rel!=null?'com o relógio':'estimado'}</small></div>
-        <div><span>Saldo</span><b class="num">${saldo>0?'+':''}${mdK(saldo)}</b><small>${hoje?'até agora':saldo<0?'déficit':'superávit'}</small></div>
+        <div><span>Gasto</span><b class="num">${mdK(c.gasto)}</b><small>${c.rel!=null?'com o relógio':hoje?'previsto no dia':'estimado'}</small></div>
+        <div><span>Saldo</span><b class="num">${saldo>0?'+':''}${mdK(saldo)}</b><small>${hoje?'parcial':saldo<0?'déficit':'superávit'}</small></div>
       </div>
       <div class="md-mac">${[['Proteína',c.cons.p],['Carboidrato',c.cons.c],['Gordura',c.cons.g]].map(([n,v])=>`<span>${n} <b>${Math.round(v)} g</b></span>`).join('')}</div>
       <div class="pl-prog"><span>${c.ok} de ${c.tot} itens do dia feitos</span><div class="track"><i style="width:${c.tot?Math.round(c.ok/c.tot*100):0}%"></i></div></div>
@@ -3833,7 +3836,7 @@ T.meudia={html:`<div class="md" id="md-root"></div>`,
       <div class="md-box"><p class="pl-sub" style="margin:0">Outra atividade</p><div class="md-qr"><label><span>Qual</span><input id="md-an" placeholder="ex.: corrida, futebol"></label><label><span>Minutos</span><input id="md-am" inputmode="numeric" placeholder="30"></label><label><span>Intensidade</span><select id="md-ai">${MD_INT.map(([m,n])=>`<option value="${m}"${m===6?' selected':''}>${n}</option>`).join('')}</select></label></div><button type="button" class="chip" id="md-aok">Adicionar atividade</button></div>`:''}
       <p class="note">Estimativas: repouso pela fórmula de Mifflin-St Jeor; treino e atividades por equivalentes metabólicos (METs). Servem de referência, não de medida exata.</p>`}
   // ---- semana ----
-  function semana(){const ks=Array.from({length:7},(_,i)=>mdData(dia,i-6)),cs=ks.map(k=>({k,c:(D().dias||{})[k]||k===mdHoje()?calc(k):{cons:{k:0,p:0},gasto:0,tot:0,ok:0}})),mx=Math.max(1,...cs.map(x=>Math.max(x.c.cons.k,x.c.gasto)));
+  function semana(){const ks=Array.from({length:7},(_,i)=>mdData(dia,i-6)),cs=ks.map(k=>({k,c:Object.keys((D().dias||{})[k]||{}).length||k===mdHoje()?calc(k):{cons:{k:0,p:0},gasto:0,tot:0,ok:0}})),mx=Math.max(1,...cs.map(x=>Math.max(x.c.cons.k,x.c.gasto)));
     // sequência: dias completos seguidos até ontem (hoje conta se já estiver completo)
     let seq=0;for(let i=0;i<400;i++){const c=calc(mdData(mdHoje(),-i)),ok=c.tot&&c.ok===c.tot;if(ok)seq++;else if(i>0)break}
     const com=cs.filter(x=>x.c.cons.k);const media=f=>com.length?com.reduce((a,x)=>a+f(x.c),0)/com.length:0;
@@ -3939,6 +3942,8 @@ T.meudia={html:`<div class="md" id="md-root"></div>`,
     const x=byId('md-addx');if(x)x.onclick=()=>{busca=null;render()};
     const mo=byId('md-manok');if(mo)mo.onclick=()=>{const k=mdN(val('md-kman'));if(!k)return;d.extras=d.extras||[];d.extras.push({id:mdId(),txt:busca.q.trim(),kcal:k,p:mdN(val('md-pman'))});busca=null;salva();render()};
   }
+  const virou=()=>{if(mdHoje()!==hojeVisto&&root.querySelector('.md-top')&&!root.querySelector('input:focus'))render()};
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')virou()});setInterval(virou,30000);
   render();
   T.meudia.refresh=()=>{if(byId('md-root')&&!root.querySelector('#md-q:focus'))render()};
  }};
