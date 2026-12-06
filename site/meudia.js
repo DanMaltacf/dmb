@@ -1,6 +1,6 @@
 /* ================= MEU DIA: dieta, calorias e rotina do atleta ================= */
 const TACO=/*TACO_JSON*/{f:[],m:{}};
-const MD_TACO=TACO.f.map(r=>({id:r[0],n:r[1],k:r[2],p:r[3],c:r[4],g:r[5],fi:r[6],nn:PL_NORM(r[1])}));
+const MD_TACO=TACO.f.map(r=>({id:r[0],n:r[1],k:r[2],p:r[3],c:r[4],g:r[5],fi:r[6],cat:r[7]||'o',nn:PL_NORM(r[1])}));
 const MD_TACO_ID={};MD_TACO.forEach(t=>MD_TACO_ID[t.id]=t);
 const mdId=()=>Math.random().toString(36).slice(2,9);
 const mdHoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -18,7 +18,7 @@ const MD_SIN={frango:'frango',peito:'peito',ovo:'ovo',ovos:'ovo',claras:'clara',
 const MD_EXTRA=[[9001,'Tilápia, filé, grelhada (USDA)',128,26.2,0,2.7,0],[9002,'Whey protein concentrado (média de rótulos)',400,78,10,6,0],[9003,'Pasta de amendoim integral (USDA)',588,25,20,50,6],[9004,'Goma de tapioca, hidratada (média de rótulos)',240,0,60,0,0],[9005,'Creatina monohidratada',0,0,0,0,0],[9006,'Salmão, grelhado (USDA)',206,22,0,12,0],[9007,'Patinho moído, cozido (TACO patinho grelhado)',219,35.9,0,7.3,0],[9008,'Leite, de vaca, desnatado, UHT (média de rótulos)',34,3.1,4.8,0.2,0],[9009,'Leite, de vaca, integral, UHT (média de rótulos)',60,3,4.6,3.2,0],[9010,'Macarrão, trigo, cozido (USDA)',158,5.8,30.9,0.9,1.8],[9011,'Granola (média de rótulos)',420,10,65,13,7],[9012,'Queijo cottage (USDA)',98,11.1,3.4,4.3,0]];
 // quando o nome é genérico, o alimento mais comum na dieta
 const MD_PREF=[[/frango/,/coxa|asa|coracao|figado|moela|inteiro|caipira|cozid/,'frango, peito, sem pele, grelhado'],[/frango.*cozid/,/coxa|asa|sobrecoxa/,'frango, peito, sem pele, cozido'],[/tomate/,/extrato|molho|pure|seco/,'tomate, com semente, cru'],[/cottage/,null,'queijo cottage'],[/carne moida|patinho moido|moido/,null,'acem, moido, cozido'],[/mussarela|mucarela|mozarela/,null,'queijo, mozarela'],[/atum/,/fresco|cru/,'atum, conserva'],[/^cafe|\bcafe\b/,/po\b/,'cafe, infusao'],[/banana/,/nanica|maca|ouro|terra|pacova/,'banana, prata'],[/tapioca/,/manteiga/,'goma de tapioca'],[/cuscuz/,/paulista/,'cuscuz, de milho'],[/macarrao/,/cru|instantaneo/,'macarrao, trigo, cozido'],[/batata(?! doce)/,/doce|frita|crua|saute/,'batata, inglesa, cozida'],[/salmao/,/cru/,'salmao, sem pele, fresco, grelhado']];
-MD_EXTRA.forEach(r=>{const t={id:r[0],n:r[1],k:r[2],p:r[3],c:r[4],g:r[5],fi:r[6],nn:PL_NORM(r[1])};MD_TACO.push(t);MD_TACO_ID[t.id]=t});
+MD_EXTRA.forEach(r=>{const t={id:r[0],n:r[1],k:r[2],p:r[3],c:r[4],g:r[5],fi:r[6],cat:{9001:'c',9006:'c',9007:'c',9008:'l',9009:'l',9012:'l',9010:'g',9011:'g',9004:'g'}[r[0]]||'o',nn:PL_NORM(r[1])};MD_TACO.push(t);MD_TACO_ID[t.id]=t});
 // palavras do nome da TACO que não mudam o alimento (não penalizam quando faltam na busca)
 const MD_NEUTRO=new Set(['cozido','cozida','cozidos','grelhado','grelhada','cru','crua','inteiro','inteira','natural','tipo','sem','pele','gordura','vaca','galinha','trigo','bovina','carne','uht','fresco','fresca','com','casca','polpa','in','natura','miolo','file','medio','media','10minutos','cozida/10minutos','cozido/10minutos','branco','branca','comum','prata','nanica','carioca','preto','extra','virgem','oliva','flocos','flocos','miudo','graudo']);
 const MD_GEN=/^(frutas?|legumes?|verduras?|hortalicas?|proteinas?|carboidratos?|graos?|cereais?|lanche|refeicao|suplemento|vegetais?)$/;
@@ -149,8 +149,8 @@ const MD_DS=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 
 T.meudia={html:`<div class="md" id="md-root"></div>`,
  init(el){
-  dmIA();
-  const root=byId('md-root');let dia=mdHoje(),aba='hoje',abreRef=null,nota='',busca=null;
+  dmIA();if(typeof atConn==='function')setTimeout(atConn,0);
+  const root=byId('md-root');let dia=mdHoje(),aba='hoje',abreRef=null,nota='',busca=null,prAberto=false;
   const D=()=>MD.d,P=()=>D().perfil||null;
   const DD=k=>{const d=D();d.dias=d.dias||{};return d.dias[k||dia]=d.dias[k||dia]||{}};
   const salva=()=>MD.save();
@@ -166,7 +166,8 @@ T.meudia={html:`<div class="md" id="md-root"></div>`,
     const ex=mdSoma(d.extras||[]);['k','p','c','g'].forEach(x=>cons[x]+=ex[x]);
     const pl=treinosPl(k);const sets=pl.reduce((a,l)=>a+Object.values(l.sets||{}).reduce((b,v)=>b+v.filter(x=>x.ok).length,0),0);
     const wods=pl.reduce((a,l)=>a+Object.keys(l.wods||{}).length,0);
-    const treinoEst=Math.round(5*peso*Math.min(2,sets*2.5/60)+8*peso*(wods*15/60));
+    // com duração e esforço informados ao concluir: METs pelo esforço; sem isso, estimativa pelas séries
+    const treinoEst=Math.round(pl.reduce((a,l)=>{if(l.min){const met=l.rpe>=8?6:l.rpe>=5?5:l.rpe?3.5:5;return a+met*peso*l.min/60}const n=Object.values(l.sets||{}).reduce((b,v)=>b+v.filter(x=>x.ok).length,0),w=Object.keys(l.wods||{}).length;return a+5*peso*Math.min(2,n*2.5/60)+8*peso*(w*15/60)},0));
     const treino=d.treinoK!=null&&d.treinoK!==''?mdN(d.treinoK):treinoEst;
     const ativ=(d.ativ||[]).reduce((a,x)=>a+(x.k!=null?x.k:x.met*peso*x.min/60),0);
     const base=P()?tmb(p):0,rot=base*((mdN(p.rot)||1.2)-1);
@@ -196,7 +197,7 @@ T.meudia={html:`<div class="md" id="md-root"></div>`,
         <div class="md-date"><b>${hoje?'Hoje':esc(fmtD(dia).split(',')[0])}</b><span>${esc(hoje?fmtD(dia):fmtD(dia).split(', ').slice(1).join(', '))} · ${c.ok}/${c.tot} feitos</span></div>
         <button class="md-ic" type="button" data-dia="1" aria-label="Próximo dia"${hoje?' disabled':''}>›</button>
         <button class="md-ic" type="button" id="md-more" aria-haspopup="true" aria-label="Ajustes">⋯</button></div>
-      <div class="pl-menu" id="md-menu" hidden><button type="button" data-m="perfil">Meus dados (peso, altura…)</button><button type="button" data-m="dieta">${D().dieta?'Trocar ou editar a dieta':'Anexar a dieta'}</button><button type="button" data-m="tarefas">Tarefas da rotina</button><button type="button" data-m="apagar">Apagar meus dados do Meu dia</button></div>
+      <div class="pl-menu" id="md-menu" hidden><button type="button" data-m="perfil">Meus dados (peso, altura…)</button><button type="button" data-m="dieta">${D().dieta?'Trocar ou editar a dieta':'Anexar a dieta'}</button><button type="button" data-m="tarefas">Tarefas da rotina</button>${D().dieta?'<button type="button" data-m="compras">Lista de compras da dieta</button>':''}<button type="button" data-m="apagar">Apagar meus dados do Meu dia</button></div>
       <p class="pl-note" id="md-note" role="status"${nota?'':' hidden'}>${esc(nota)}</p>
       <div class="md-hero">
         <div class="md-ring" role="img" aria-label="${mdK(c.cons.k)} de ${mdK(alvo)} kcal"><svg viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r="46" class="bg"/><circle cx="52" cy="52" r="46" class="fg" style="stroke-dasharray:${C};stroke-dashoffset:${C*(1-pc)}"/></svg>
@@ -213,9 +214,10 @@ T.meudia={html:`<div class="md" id="md-root"></div>`,
   function rotina(c){const d=DD(),ts=c.ts;if(!ts.length&&!c.refs)return `<p class="hint">Nenhuma tarefa para este dia. Toque em ⋯ › Tarefas da rotina.</p>`;
     const prox=proxRef(),rs=prox&&mdSoma(prox.ops[(d.op||{})[prox.id]||0]||prox.ops[0]||[]);
     const chk=(attr,ok,lab)=>`<button type="button" class="md-ck${ok?' ok':''}" ${attr} aria-pressed="${ok}" aria-label="${esc(lab)}">${ok?'✓':''}</button>`;
-    return `${prox?`<button type="button" class="md-next" data-aba="refeicoes" data-abre="${prox.id}"><span>Próxima refeição</span><b>${esc(prox.hora?prox.hora+' · ':'')}${esc(prox.nome)}</b><em class="num">${(prox.kcal||rs.k)?mdK(prox.kcal||rs.k)+' kcal':''} ›</em></button>`:''}
-      <div class="md-grp">${ts.map(t=>{const ok=tarefaOk(t);
-      if(t.tipo==='agua'){const m=metaAgua(),a=d.agua||0;return `<div class="md-row md-agua${ok?' ok':''}"><div class="md-rt"><b>Água</b><span class="num">${(a/1000).toLocaleString('pt-BR')} de ${(m/1000).toLocaleString('pt-BR')} L</span><i class="md-bar"><u style="width:${Math.min(100,Math.round(a/m*100))}%"></u></i></div><div class="md-ag"><button type="button" class="md-pill" data-agua="-250" aria-label="Tirar 250 ml">−</button><button type="button" class="md-pill" data-agua="250">+250</button><button type="button" class="md-pill" data-agua="500">+500</button></div></div>`}
+    const pv=dia===mdHoje()&&typeof atProxProva==='function'?atProxProva():null,pvN=pv?atDias(mdHoje(),pv.data):0;
+    return `${pv&&pvN<=120?`<button type="button" class="md-next at-pvl" data-tool="prova"><span>${pvN?pvN+(pvN>1?' dias':' dia')+' para '+esc(pv.nome):'Hoje: '+esc(pv.nome)}</span><b>${esc(atFase(pvN)[0])}</b><em>›</em></button>`:''}${prox?`<button type="button" class="md-next" data-aba="refeicoes" data-abre="${prox.id}"><span>Próxima refeição</span><b>${esc(prox.hora?prox.hora+' · ':'')}${esc(prox.nome)}</b><em class="num">${(prox.kcal||rs.k)?mdK(prox.kcal||rs.k)+' kcal':''} ›</em></button>`:''}
+      <div class="md-grp">${dia>=mdData(mdHoje(),-1)?atCheckinHTML(dia,prAberto):''}${ts.map(t=>{const ok=tarefaOk(t);
+      if(t.tipo==='agua'){const m=metaAgua(),a=d.agua||0,tx=typeof atTaxaSuor==='function'?atTaxaSuor():null,tl=treinosPl(dia).find(l=>l.min),repo=tx&&tl?Math.round(tx*tl.min/60*.5*10)/10:0;return `<div class="md-row md-agua${ok?' ok':''}"><div class="md-rt"><b>Água</b><span class="num">${(a/1000).toLocaleString('pt-BR')} de ${(m/1000).toLocaleString('pt-BR')} L${repo>=.2?` · +${repo.toLocaleString('pt-BR')} L pelo treino`:''}</span><i class="md-bar"><u style="width:${Math.min(100,Math.round(a/m*100))}%"></u></i></div><div class="md-ag"><button type="button" class="md-pill" data-agua="-250" aria-label="Tirar 250 ml">−</button><button type="button" class="md-pill" data-agua="250">+250</button><button type="button" class="md-pill" data-agua="500">+500</button></div></div>`}
       if(t.tipo==='sono'){const s=d.sono||{},h=sonoH(s);return `<div class="md-row md-sonor${ok?' ok':''}"><div class="md-rt"><b>Sono</b><span class="num">${h!=null?h.toLocaleString('pt-BR',{maximumFractionDigits:1})+' h dormidas':'Quando dormiu e acordou'}</span></div><div class="md-sono"><input type="time" data-sono="d" value="${esc(s.d||'')}" aria-label="Dormiu"><span aria-hidden="true">→</span><input type="time" data-sono="a" value="${esc(s.a||'')}" aria-label="Acordou"></div></div>`}
       if(t.tipo==='treino'){const pl=treinosPl(dia);return `<div class="md-row${ok?' ok':''}">${chk(`data-tar="${t.id}"${pl.length?' disabled':''}`,ok,'Marcar treino')}<div class="md-rt"><b>${esc(t.nome)}</b><span>${pl.length?'Concluído na Minha planilha: '+esc(pl.map(l=>l.nome).join(', ')):`<a href="#f-planilha" data-abrepl>Abrir a Minha planilha</a>`}</span></div></div>`}
       return `<div class="md-row${ok?' ok':''}">${chk(`data-tar="${t.id}"`,ok,'Marcar '+t.nome)}<div class="md-rt"><b>${esc(t.nome)}</b>${t.hora?`<span>${esc(t.hora)}</span>`:''}</div></div>`}).join('')}</div>`}
@@ -231,6 +233,7 @@ T.meudia={html:`<div class="md" id="md-root"></div>`,
           <ul class="md-its">${op.map(it=>{const n=mdNut(it),t=it.tid&&MD_TACO_ID[it.tid];return `<li><span>${esc(it.txt)}${it.alt?`<small>ou ${esc(it.alt.map(a=>a.txt).join(' · ou '))}</small>`:''}${it.g&&!/\d\s*(g|grama)/i.test(it.txt)?`<small>${mdK(it.g)} g</small>`:''}</span><b class="num"${t?` title="TACO: ${esc(t.n)}"`:''}>${n.k?mdK(n.k)+' kcal':'–'}</b></li>`}).join('')}</ul>
           ${r.obs?`<p class="pl-nt">${esc(r.obs)}</p>`:''}
           ${ok?'':`<button type="button" class="md-comi" data-comi="${r.id}">Comi esta refeição</button>`}</div></div>`}).join('')}</div>
+      <button type="button" class="btn ghost" data-m="compras">Lista de compras da dieta</button>
       ${extras(d)}`}
   function extras(d){const ex=d.extras||[];
     return `<div class="md-ex"><p class="md-h3">Fora da dieta</p>${ex.length?`<div class="md-grp">${ex.map((it,i)=>{const n=mdNut(it);return `<div class="md-row"><div class="md-rt"><b>${esc(it.txt)}</b>${it.g?`<span>${mdK(it.g)} g</span>`:''}</div><b class="num md-kc">${mdK(n.k)} kcal</b><button type="button" class="md-x" data-exdel="${i}" aria-label="Remover ${esc(it.txt)}">✕</button></div>`}).join('')}</div>`:''}
@@ -245,7 +248,7 @@ T.meudia={html:`<div class="md" id="md-root"></div>`,
   function gasto(c){const d=DD(),p=P();
     return `<ul class="list md-gl"><li><span>Metabolismo em repouso</span><b class="num">${mdK(c.base)} kcal</b></li>
       ${c.rel!=null?`<li><span>Calorias ativas do relógio</span><b class="num">${mdK(c.rel)} kcal</b></li>`:`<li><span>Dia a dia (${esc((MD_ROT.find(r=>r[0]===mdN(p.rot))||MD_ROT[0])[1].toLowerCase())})</span><b class="num">${mdK(c.rot)} kcal</b></li>
-      <li><span>Treino${c.sets||c.wods?` <small>(${c.sets} séries${c.wods?` + ${c.wods} metcon`:''} na Minha planilha)</small>`:''}</span><b class="num">${mdK(c.treino)} kcal</b></li>
+      <li><span>Treino${(()=>{const L=treinosPl(dia),mi=L.reduce((a,l)=>a+(+l.min||0),0),rp=L.filter(l=>l.rpe).map(l=>l.rpe);return mi?` <small>(${mi} min${rp.length?', esforço '+rp.join('/'):''}, Minha planilha)</small>`:c.sets||c.wods?` <small>(${c.sets} séries${c.wods?` + ${c.wods} metcon`:''} na Minha planilha)</small>`:''})()}</span><b class="num">${mdK(c.treino)} kcal</b></li>
       ${(d.ativ||[]).map((a,i)=>`<li><span>${esc(a.nome)} <small>${a.min} min</small> <button type="button" class="chip" data-atdel="${i}" aria-label="Remover">✕</button></span><b class="num">${mdK(a.k!=null?a.k:a.met*(mdN(p.peso)||75)*a.min/60)} kcal</b></li>`).join('')}`}
       <li class="tot"><span>Total do dia</span><b class="num">${mdK(c.gasto)} kcal</b></li></ul>
       <div class="md-box"><label><span>Calorias ativas do relógio (Apple Watch, Garmin…)</span><input id="md-rel" inputmode="numeric" placeholder="ex.: 650" value="${esc(d.relogio??'')}"></label>
@@ -323,6 +326,26 @@ T.meudia={html:`<div class="md" id="md-root"></div>`,
     root.querySelectorAll('[data-inew]').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')root.querySelector(`[data-iok="${i.dataset.inew}"]`).click()});
     byId('md-radd').onclick=()=>{R.push({id:mdId(),nome:'Nova refeição',hora:'',ops:[[]],obs:''});ch()};
     byId('md-ddel').onclick=async()=>{if(await plAsk('Remover a dieta? As refeições já marcadas nos dias anteriores deixam de contar calorias.','Remover')){delete D().dieta;salva();dietaTela('Dieta removida.')}}}
+  // lista de compras: soma os alimentos da dieta (opção escolhida em cada refeição) pelos dias da semana
+  let cpDias=7,cpOk={};
+  function compras(){const dt=D().dieta;if(!dt)return dietaTela();const ag={},semG=[],opc=((D().dias||{})[mdHoje()]||{}).op||{};
+    dt.refeicoes.forEach(r=>{const op=r.ops[opc[r.id]||0]||r.ops[0]||[];op.forEach(it=>{const t=it.tid&&MD_TACO_ID[it.tid];
+      if(t&&it.g){const k='t'+t.id;ag[k]=ag[k]||{n:t.n.replace(/\s*\(.*?\)/,'').split(',').map(x=>x.trim()).filter((x,i)=>!i||!/^(cozid|grelhad|cru$|crua$|assad|frit|refogad|.*minutos|com sal|sem sal)/i.test(x)).join(', '),cat:t.cat||'o',g:0,ml:/^(leite|suco|bebida|agua|refrigerante|cha|cafe, infus)/.test(t.nn)||/\d\s*ml\b/i.test(it.txt)};ag[k].g+=it.g}else semG.push(it.txt)})});
+    const CAT=[['h','Hortifruti'],['c','Carnes, peixes e ovos'],['l','Laticínios'],['g','Grãos, cereais e oleaginosas'],['o','Outros']];
+    const fmtQ=(g,ml)=>{const x=g*cpDias;return x>=1000?(Math.round(x/100)/10).toLocaleString('pt-BR')+(ml?' L':' kg'):Math.round(x/10)*10+(ml?' ml':' g')};
+    const linhas=CAT.map(([c,n])=>[n,Object.entries(ag).filter(([k,v])=>v.cat===c).sort((a,b)=>a[1].n<b[1].n?-1:1)]).filter(x=>x[1].length);
+    const texto='Lista de compras ('+cpDias+' dias)\n'+linhas.map(([n,its])=>'\n'+n+':\n'+its.map(([k,v])=>'- '+v.n+': '+fmtQ(v.g,v.ml)).join('\n')).join('\n')+(semG.length?'\n\nConferir quantidade:\n'+[...new Set(semG)].map(x=>'- '+x).join('\n'):'');
+    root.innerHTML=`<div class="pl-top"><div><p class="eyebrow">Meu dia</p><h4 class="pl-name">Lista de compras</h4></div><div class="pl-acts"><button class="chip" type="button" id="md-back">← Voltar</button></div></div>
+      <div class="md-seg at-seg">${[3,5,7,14].map(n=>`<button type="button" data-cpd="${n}" aria-selected="${n===cpDias}">${n} dias</button>`).join('')}</div>
+      <p class="hint" style="margin:0">Quantidades da dieta (opção escolhida em cada refeição) multiplicadas pelos dias. Peso do alimento como está na dieta (cozido ou cru).</p>
+      ${linhas.map(([n,its])=>`<p class="md-h3">${n}</p><div class="md-grp">${its.map(([k,v])=>`<div class="md-row${cpOk[k]?' ok':''}"><button type="button" class="md-ck${cpOk[k]?' ok':''}" data-cpk="${k}" aria-pressed="${!!cpOk[k]}" aria-label="${esc(v.n)}">${cpOk[k]?'✓':''}</button><div class="md-rt"><b>${esc(v.n)}</b></div><b class="num md-kc">${fmtQ(v.g,v.ml)}</b></div>`).join('')}</div>`).join('')}
+      ${semG.length?`<p class="md-h3">Conferir a quantidade</p><div class="md-grp">${[...new Set(semG)].map(x=>`<div class="md-row"><div class="md-rt"><span>${esc(x)}</span></div></div>`).join('')}</div>`:''}
+      <div class="md-qr"><button type="button" class="md-comi" id="cp-cp">Copiar lista</button>${navigator.share?'<button type="button" class="chip" id="cp-sh">Compartilhar</button>':''}</div><p class="hint" id="cp-msg"></p>`;
+    byId('md-back').onclick=()=>{aba='refeicoes';render()};
+    root.querySelectorAll('[data-cpd]').forEach(b=>b.onclick=()=>{cpDias=+b.dataset.cpd;compras()});
+    root.querySelectorAll('[data-cpk]').forEach(b=>b.onclick=()=>{cpOk[b.dataset.cpk]=!cpOk[b.dataset.cpk];compras()});
+    byId('cp-cp').onclick=async()=>{try{await navigator.clipboard.writeText(texto);byId('cp-msg').textContent='Lista copiada. Cole no WhatsApp ou nas notas.'}catch(e){byId('cp-msg').textContent='Não foi possível copiar aqui. Use Compartilhar ou selecione o texto.'}};
+    const sh=byId('cp-sh');if(sh)sh.onclick=()=>navigator.share({title:'Lista de compras',text:texto}).catch(()=>{})}
   function tarefasTela(){const ts=D().tarefas||[];
     root.innerHTML=`<div class="pl-top"><div><p class="eyebrow">Ajustes</p><h4 class="pl-name">Tarefas da rotina</h4></div><div class="pl-acts"><button class="chip" type="button" id="md-back">← Voltar</button></div></div>
       <p class="hint">Água, sono e treino são preenchidos no dia. Suplementos e tarefas livres viram itens para marcar. Escolha os dias da semana (nenhum marcado = todo dia).</p>
@@ -343,9 +366,11 @@ T.meudia={html:`<div class="md" id="md-root"></div>`,
     const mn=byId('md-menu'),mb=byId('md-more');mb.onclick=e=>{e.stopPropagation();mn.hidden=!mn.hidden};
     if(!root._fecha){root._fecha=1;document.addEventListener('click',e=>{const m=byId('md-menu');if(m&&!m.hidden&&!e.target.closest('#md-menu,#md-more'))m.hidden=true})}
     root.querySelectorAll('[data-m]').forEach(b=>b.onclick=async()=>{const m=b.dataset.m;if(mn)mn.hidden=true;
-      if(m==='perfil')perfil(false);else if(m==='dieta')dietaTela();else if(m==='tarefas')tarefasTela();
+      if(m==='perfil')perfil(false);else if(m==='dieta')dietaTela();else if(m==='tarefas')tarefasTela();else if(m==='compras')compras();
       else if(m==='apagar'&&await plAsk('Apagar todos os dados do Meu dia (dados pessoais, dieta, tarefas e o histórico dos dias)? Isso não pode ser desfeito.','Apagar')){MD.d={};salva();nota='';render()}});
     const d=DD();
+    atCheckinBind(root,dia,a=>{prAberto=a;render()});
+    root.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>DMopenTool(b.dataset.tool));
     root.querySelectorAll('[data-agua]').forEach(b=>b.onclick=()=>{d.agua=Math.max(0,(d.agua||0)+(+b.dataset.agua));salva();render()});
     root.querySelectorAll('[data-sono]').forEach(i=>i.onchange=()=>{d.sono=d.sono||{};d.sono[i.dataset.sono]=i.value;salva();render()});
     root.querySelectorAll('[data-tar]').forEach(b=>b.onclick=()=>{d.tar=d.tar||{};d.tar[b.dataset.tar]=!d.tar[b.dataset.tar];salva();render()});
@@ -373,6 +398,6 @@ T.meudia={html:`<div class="md" id="md-root"></div>`,
   const virou=()=>{if(mdHoje()!==hojeVisto&&root.querySelector('.md-top')&&!root.querySelector('input:focus'))render()};
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')virou()});setInterval(virou,30000);
   render();
-  T.meudia.refresh=()=>{if(byId('md-root')&&!root.querySelector('#md-q:focus'))render()};
+  T.meudia.refresh=()=>{if(byId('md-root')&&!root.querySelector('#md-q:focus')){nota='';render()}};
  }};
 window.DMmd={busca:mdBusca,item:mdItem,dieta:mdDietaLinhas,nut:mdNut};

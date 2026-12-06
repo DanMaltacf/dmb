@@ -371,6 +371,19 @@ const PL={d:null,db:null,uid:null,t:null,
 PL.load();
 addEventListener('pagehide',()=>PL.flush());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')PL.flush()});
 
+// ao concluir: esforço da sessão (RPE) e duração, para a Carga de treino
+function plFimModal(est){return new Promise(res=>{const m=document.createElement('div');m.className='modal pl-ask';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','pl-fim-h');
+  const L=['','Muito leve','Leve','Moderado','Um pouco forte','Forte','Forte','Muito forte','Muito forte','Quase máximo','Máximo'];let rpe=0;
+  m.innerHTML=`<div class="modal-box pl-fimm"><p id="pl-fim-h"><b>Como foi o treino?</b></p><p class="hint" style="margin:0">Esforço geral da sessão, de 1 (muito leve) a 10 (máximo).</p>
+    <div class="pl-rpe">${[1,2,3,4,5,6,7,8,9,10].map(v=>`<button type="button" data-rpe="${v}" aria-pressed="false">${v}</button>`).join('')}</div><small id="pl-rpe-t" class="hint">&nbsp;</small>
+    <label class="field"><span>Duração (minutos)</span><input id="pl-min" inputmode="numeric" value="${est}"></label>
+    <div class="pl-ask-b"><button type="button" class="btn" data-a="1">Salvar treino</button><button type="button" class="btn ghost" data-a="0">Cancelar</button></div>
+    <button type="button" class="pl-skip" data-a="2">Salvar sem informar o esforço</button></div>`;
+  const done=v=>{m.remove();document.removeEventListener('keydown',kd);res(v)},kd=e=>{if(e.key==='Escape')done(null)};
+  m.addEventListener('click',e=>{const r=e.target.closest('[data-rpe]');if(r){rpe=+r.dataset.rpe;m.querySelectorAll('[data-rpe]').forEach(x=>x.setAttribute('aria-pressed',String(x===r)));m.querySelector('#pl-rpe-t').textContent=L[rpe];return}
+    const b=e.target.closest('[data-a]');const mi=Math.max(0,Math.min(600,parseInt(m.querySelector('#pl-min').value)||0));
+    if(b){if(b.dataset.a==='1'&&!rpe){m.querySelector('#pl-rpe-t').textContent='Escolha o esforço de 1 a 10, ou salve sem informar.';return}done(b.dataset.a==='0'?null:b.dataset.a==='1'?{rpe,min:mi}:{rpe:null,min:mi})}else if(e.target===m)done(null)});
+  document.addEventListener('keydown',kd);document.body.appendChild(m);m.querySelector('[data-rpe="6"]').focus()})}
 function plAsk(msg,ok='Confirmar',danger=true){return new Promise(res=>{const m=document.createElement('div');m.className='modal pl-ask';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');
   m.innerHTML=`<div class="modal-box"><p>${esc(msg)}</p><div class="pl-ask-b"><button type="button" class="btn${danger?' pl-danger':''}" data-a="1">${esc(ok)}</button><button type="button" class="btn ghost" data-a="0">Cancelar</button></div></div>`;
   const done=v=>{m.remove();document.removeEventListener('keydown',kd);res(v)},kd=e=>{if(e.key==='Escape')done(false)};
@@ -394,7 +407,7 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
   const repsN=r=>/[a-z]/i.test(String(r||'').replace(/m[aá]x/i,''))?0:String(r||'').split('+').reduce((a,x)=>a+nInt(x),0); // "2+2" = 4 reps
   const grupos=it=>{if(!it.grupos||!it.grupos.length)it.grupos=[{series:it.series||'',reps:it.reps||'',carga:it.carga||'',pct:it.pct||''}];return it.grupos};
   const nSeries=it=>Math.max(1,Math.min(30,grupos(it).reduce((a,g)=>a+(nInt(g.series)||1),0)));
-  const plano=it=>grupos(it).flatMap((g,gi)=>Array.from({length:Math.max(1,Math.min(12,nInt(g.series)||1))},()=>({gi,kg:kgOf(g.carga)})));
+  const plano=it=>grupos(it).flatMap((g,gi)=>Array.from({length:Math.max(1,Math.min(12,nInt(g.series)||1))},()=>({gi,kg:kgOf(g.carga),r:g.reps||''})));
   const num=v=>parseFloat(String(v||'').replace(',','.'))||0;
   const gLabel=g=>[g.series&&g.reps?`${g.series} × ${g.reps}`:g.series?g.series+' séries':g.reps?g.reps+(/[a-z]/i.test(g.reps)?'':' reps'):'',g.pct?g.pct+'%':'',g.carga?g.carga+(/\d$/.test(g.carga)?' kg':''):''].filter(Boolean).join(' · ');
   // 1RM: recalcula as cargas que estão em % (arredonda para 1 kg)
@@ -599,15 +612,20 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
     root.querySelectorAll('[data-wres]').forEach(inp=>{inp.oninput=()=>{const W=wres[t.id]=wres[t.id]||{};W[inp.dataset.wres]=inp.value.trim();guardaSessao()};inp.onchange=()=>{inp.oninput();render()}});
     root.querySelectorAll('[data-wt]').forEach(b=>b.onclick=()=>{const x=secoes(t).find(x=>x.key===b.dataset.wt);if(!x||typeof window.DMloadTimer!=='function')return;const [m,v]=wodTimer(x,t);
       window.DMloadTimer(x.nome||'WOD',wodLinhas(t,x).map(l=>l.h?'— '+l.h:l.n||l.e),m,v)});
-    const ensure=(i)=>{const it=t.itens[i];const s=S();if(!s[it.id])s[it.id]=plano(it).map(x=>({ok:false,kg:x.kg}));return s[it.id]};
+    const ensure=(i)=>{const it=t.itens[i];const s=S();if(!s[it.id])s[it.id]=plano(it).map(x=>({ok:false,kg:x.kg,r:x.r}));const W=wres[t.id]=wres[t.id]||{};if(!W._ini)W._ini=Date.now();return s[it.id]};
     root.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{const [i,j]=b.dataset.set.split(':').map(Number);const st=ensure(i);st[j].ok=!st[j].ok;
       if(st[j].ok){const r=plRest(t.itens[i].desc);if(r)rest(r);
         if(st.every(x=>x.ok)){const A=abertos(t),id=t.itens[i].id;A.delete(id);const nx=proxima(t,id);if(nx)A.add(nx);fechaFeito(i)}}guardaSessao();render()});
     root.querySelectorAll('[data-kg]').forEach(inp=>inp.oninput=inp.onchange=()=>{const [i,j]=inp.dataset.kg.split(':').map(Number);ensure(i)[j].kg=inp.value.trim();guardaSessao()});
-    const fim=byId('pl-fim');if(fim)fim.onclick=()=>{const s=S(),nomes={};Object.keys(s).forEach(id=>{const it=t.itens.find(x=>x.id===id);if(it)nomes[id]=it.nome});
+    const fim=byId('pl-fim');if(fim)fim.onclick=async()=>{const s=S(),nomes={};
+      const W=wres[t.id]||{},nSets=Object.values(s).reduce((a,v)=>a+v.filter(x=>x.ok).length,0),nW=secoes(t).filter(x=>x.kind==='wod'&&W[x.key]).length;
+      const est=W._ini?Math.round((Date.now()-W._ini)/60000):Math.round(nSets*2.5+nW*15);const fm=await plFimModal(Math.max(10,Math.min(240,est||45)));if(!fm)return;Object.keys(s).forEach(id=>{const it=t.itens.find(x=>x.id===id);if(it)nomes[id]=it.nome});
       const wods={};secoes(t).forEach(x=>{const r=(wres[t.id]||{})[x.key];if(x.kind==='wod'&&r)wods[x.nome||'WOD']=r});
-      P().log=(P().log||[]).concat([{id:plId(),treino:t.id,nome:t.nome,data:new Date().toISOString(),sets:JSON.parse(JSON.stringify(s)),nomes,...(Object.keys(wods).length?{wods}:{})}]).slice(-120);
-      delete sess[t.id];delete wres[t.id];delete aberto[t.id];delete fechado[t.id];P().sessao={ti,sess,wres,t:new Date().toISOString()};touch();stopRest();note='Treino concluído e salvo no histórico. '+PL.where();render()};
+      const reg={id:plId(),treino:t.id,nome:t.nome,data:new Date().toISOString(),sets:JSON.parse(JSON.stringify(s)),nomes,...(Object.keys(wods).length?{wods}:{}),...(fm.rpe?{rpe:fm.rpe,min:fm.min}:fm.min?{min:fm.min}:{})};
+      P().log=(P().log||[]).concat([reg]).slice(-120);
+      delete sess[t.id];delete wres[t.id];delete aberto[t.id];delete fechado[t.id];P().sessao={ti,sess,wres,t:new Date().toISOString()};touch();stopRest();
+      let prs=[];try{prs=atPRsDoLog(reg)}catch(e){}
+      note=(prs.length?'Recorde! '+prs.map(x=>`${x.ex}: 1RM estimado ${Math.round(x.e1)} kg (antes ${Math.round(x.antes)} kg)`).join(' · ')+'. ':'')+'Treino concluído e salvo no histórico'+(fm.rpe?' e na Carga de treino':'')+'. '+PL.where();render()};
     byId('pl-rest-x').onclick=stopRest;if(restT)byId('pl-rest').hidden=false;
   }
   // ---- descanso entre séries ----

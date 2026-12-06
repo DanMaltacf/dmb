@@ -35,9 +35,15 @@ Me.load();
 document.addEventListener('dm-db',()=>Me.connect());
 
 /* ================= catálogo ================= */
-const CATS=[['meutreino','Meu treino'],['forca','Força'],['tecnica','Técnica'],['crossfit','Crossfit'],['hyrox','Hyrox'],['cond','Condicionamento'],['retorno','Retorno ao treino'],['comunidade','Comunidade']];
+const CATS=[['meutreino','Meu treino'],['evolucao','Evolução e saúde'],['competicao','Competição'],['forca','Força'],['tecnica','Técnica'],['crossfit','Crossfit'],['hyrox','Hyrox'],['cond','Condicionamento'],['retorno','Retorno ao treino'],['comunidade','Comunidade']];
 const TOOLS=[
  {id:'meudia',c:'meutreino',n:'Meu dia: dieta, calorias e rotina',d:'A dieta do nutricionista, calorias consumidas e gastas, água, sono, suplementos e treino do dia.'},
+ {id:'evolucao',c:'evolucao',n:'Evolução das cargas',d:'Gráfico de cada exercício, 1RM estimado e recordes, direto do seu histórico de treinos.'},
+ {id:'carga',c:'evolucao',n:'Carga de treino',d:'Esforço × minutos de cada treino, carga da semana e alerta de risco de lesão.'},
+ {id:'prontidao',c:'evolucao',n:'Prontidão do dia',d:'Check-in de 15 segundos: sono, energia, dor e estresse viram a nota do dia.'},
+ {id:'corpo',c:'evolucao',n:'Evolução do corpo',d:'Peso, medidas e fotos de progresso, em gráfico.'},
+ {id:'suor',c:'evolucao',n:'Taxa de suor',d:'Quanto líquido você perde por hora de treino e quanto repor.'},
+ {id:'prova',c:'competicao',n:'Modo prova',d:'Contagem regressiva, fase da preparação, hidratação e checklist da mala.'},
  {id:'planilha',c:'meutreino',n:'Minha planilha de treino',d:'Anexe a sua planilha (Excel, CSV ou Google Sheets) e treine por ela: séries, cargas e descanso.'},
  {id:'1rm',c:'forca',n:'1RM e % de carga',d:'Estime o seu máximo e monte a tabela de cargas.',p:'p-rm'},
  {id:'anilhas',c:'forca',n:'Calculadora de anilhas',d:'Quais anilhas colocar de cada lado da barra.'},
@@ -848,6 +854,7 @@ byId('wd-share')?.addEventListener('click',()=>{const r=window.lastWod;if(!r)ret
 
 /*PLANILHA_JS*/
 /*MEUDIA_JS*/
+/*ATLETA_JS*/
 
 /* ================= início ================= */
 byId('tool-back').onclick=()=>closeTool();

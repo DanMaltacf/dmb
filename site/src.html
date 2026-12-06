@@ -277,6 +277,12 @@ body.app{min-height:100vh}
     <div class="app-grid">
       <button type="button" data-tool="meudia" class="app-feat"><b>Meu dia</b><span>Dieta, calorias consumidas e gastas, água, sono e rotina.</span></button>
       <button type="button" data-tool="planilha" class="app-feat"><b>Minha planilha</b><span>Anexe a sua planilha e treine por ela.</span></button>
+      <button type="button" data-tool="evolucao"><b>Evolução das cargas</b><span>Gráfico, 1RM estimado e recordes.</span></button>
+      <button type="button" data-tool="carga"><b>Carga de treino</b><span>Carga da semana e risco de lesão.</span></button>
+      <button type="button" data-tool="prontidao"><b>Prontidão</b><span>Check-in do dia em 15 segundos.</span></button>
+      <button type="button" data-tool="corpo"><b>Evolução do corpo</b><span>Peso, medidas e fotos.</span></button>
+      <button type="button" data-tool="prova"><b>Modo prova</b><span>Contagem, fase e mala.</span></button>
+      <button type="button" data-tool="suor"><b>Taxa de suor</b><span>Quanto beber no treino e na prova.</span></button>
       <button type="button" data-tool="timer"><b>Timer de WOD</b><span>EMOM, AMRAP, Tabata, For Time e estações.</span></button>
       <button type="button" data-go="wods"><b>Girls &amp; Heroes</b><span>Benchmarks com timer e ranking.</span></button>
       <button type="button" data-tool="gerador"><b>Gerador de WOD</b><span>Treino pronto com o seu equipamento.</span></button>
@@ -962,6 +968,7 @@ async function renderRank(){
     <p><b>Quem cuida dos dados.</b> Dan Malta<span data-c="on">, profissional de Educação Física (CREF {{CREF}})</span>, Maceió, AL. Contato: maltadaniel8@icloud.com ou WhatsApp (82) 99974-4016.</p>
     <p><b>O que coletamos.</b> Seu nome de usuário e os dados que você mesmo registra: resultados de WODs, box e cidade (opcionais), recordes, registros de prontidão e de carga de treino.</p>
     <p><b>Minha planilha de treino.</b> A planilha que você anexa e as séries e cargas que você registra ficam na sua área privada da conta (e no seu aparelho). Ninguém mais vê, nem o dono do site.</p>
+    <p><b>Evolução, carga de treino, prontidão, corpo, suor e provas.</b> Medidas, fotos, check-ins, esforço dos treinos e provas ficam só na sua área privada da conta (e no seu aparelho). Ninguém mais vê, nem o dono do site.</p>
     <p><b>Meu dia.</b> Seus dados (idade, peso, altura), a dieta que você anexa, as refeições, calorias, água, sono e tarefas ficam só na sua área privada da conta (e no seu aparelho). Ninguém mais vê, nem o dono do site. Os cálculos de calorias são estimativas e não substituem o acompanhamento do nutricionista.</p>
     <p><b>Leitura com IA.</b> Quando você anexa uma dieta, ou uma planilha que o leitor do app não entende (PDF escaneado, foto, formato diferente), o conteúdo do arquivo é enviado ao Claude, na sua própria conta do Claude, só para ser organizado. Na primeira vez, o Claude pede a sua autorização. O resultado fica só na sua área privada.</p>
     <p><b>Retorno do Gerador de WOD.</b> Quando você avalia um treino gerado, guardamos a nota, o resultado (opcional) e o treino, sem o seu nome, só para calibrar o gerador.</p>
