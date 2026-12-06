@@ -172,9 +172,9 @@ T.meudia={html:`<div class="md" id="md-root"></div>`,
     const base=P()?tmb(p):0,rot=base*((mdN(p.rot)||1.2)-1);
     const rel=d.relogio!=null&&d.relogio!==''?mdN(d.relogio):null;
     const gasto=base?(rel!=null?base+rel:base+rot+treino+ativ):0;
-    const meta=(D().dieta&&D().dieta.refeicoes||[]).reduce((a,r)=>{const s=mdSoma(r.ops[0]||[]);return a+(r.kcal||s.k||0)},0);
+    const metaM={p:0,c:0,g:0};const meta=(D().dieta&&D().dieta.refeicoes||[]).reduce((a,r)=>{const s=mdSoma(r.ops[0]||[]);metaM.p+=s.p;metaM.c+=s.c;metaM.g+=s.g;return a+(r.kcal||s.k||0)},0);
     const ts=tarefasDo(k),feitas=ts.filter(t=>tarefaOk(t,k)).length,refs=ref.length,rfeitas=ref.filter(r=>(d.ref||{})[r.id]).length;
-    return {cons,base,rot,treino,treinoEst,sets,wods,ativ,rel,gasto,meta,ts,feitas,refs,rfeitas,tot:ts.length+refs,ok:feitas+rfeitas}}
+    return {cons,base,rot,treino,treinoEst,sets,wods,ativ,rel,gasto,meta,metaM,ts,feitas,refs,rfeitas,tot:ts.length+refs,ok:feitas+rfeitas}}
   function tarefaOk(t,k){const d=(D().dias||{})[k||dia]||{},p=P()||{};
     if(t.tipo==='agua')return (d.agua||0)>=(mdN(p.agua)||Math.round((mdN(p.peso)||70)*35/250)*250);
     if(t.tipo==='sono')return !!(d.sono&&d.sono.d&&d.sono.a);
@@ -190,48 +190,50 @@ T.meudia={html:`<div class="md" id="md-root"></div>`,
     // virou o dia com o app aberto: vai para o dia novo
     if(dia===hojeVisto&&mdHoje()!==hojeVisto){dia=mdHoje();abreRef=null}hojeVisto=mdHoje();
     const c=calc(dia),hoje=dia===mdHoje(),saldo=c.cons.k-c.gasto;
-    root.innerHTML=`<div class="md-top"><button class="chip" type="button" data-dia="-1" aria-label="Dia anterior">‹</button>
-        <div class="md-date"><b>${hoje?'Hoje':esc(fmtD(dia).split(',')[0])}</b><span>${esc(fmtD(dia))}</span></div>
-        <button class="chip" type="button" data-dia="1" aria-label="Próximo dia"${hoje?' disabled':''}>›</button>
-        <button class="chip" type="button" id="md-more" aria-haspopup="true">Ajustes</button></div>
+    const alvo=c.meta||c.gasto,pc=alvo?Math.min(1,c.cons.k/alvo):0,falta=Math.round(alvo-c.cons.k),C=2*Math.PI*46;
+    const barra=(n,v,m,cor)=>`<div class="md-mb"><div><span>${n}</span><b class="num">${Math.round(v)}${m?`<small>/${Math.round(m)} g</small>`:' g'}</b></div><i><u style="width:${m?Math.min(100,Math.round(v/m*100)):0}%;background:${cor}"></u></i></div>`;
+    root.innerHTML=`<div class="md-top"><button class="md-ic" type="button" data-dia="-1" aria-label="Dia anterior">‹</button>
+        <div class="md-date"><b>${hoje?'Hoje':esc(fmtD(dia).split(',')[0])}</b><span>${esc(hoje?fmtD(dia):fmtD(dia).split(', ').slice(1).join(', '))} · ${c.ok}/${c.tot} feitos</span></div>
+        <button class="md-ic" type="button" data-dia="1" aria-label="Próximo dia"${hoje?' disabled':''}>›</button>
+        <button class="md-ic" type="button" id="md-more" aria-haspopup="true" aria-label="Ajustes">⋯</button></div>
       <div class="pl-menu" id="md-menu" hidden><button type="button" data-m="perfil">Meus dados (peso, altura…)</button><button type="button" data-m="dieta">${D().dieta?'Trocar ou editar a dieta':'Anexar a dieta'}</button><button type="button" data-m="tarefas">Tarefas da rotina</button><button type="button" data-m="apagar">Apagar meus dados do Meu dia</button></div>
       <p class="pl-note" id="md-note" role="status"${nota?'':' hidden'}>${esc(nota)}</p>
-      <div class="md-sum">
-        <div><span>Consumido</span><b class="num">${mdK(c.cons.k)}</b><small>${c.meta?`dieta ${mdK(c.meta)} kcal`:'kcal'}</small></div>
-        <div><span>Gasto</span><b class="num">${mdK(c.gasto)}</b><small>${c.rel!=null?'com o relógio':hoje?'previsto no dia':'estimado'}</small></div>
-        <div><span>Saldo</span><b class="num">${saldo>0?'+':''}${mdK(saldo)}</b><small>${hoje?'parcial':saldo<0?'déficit':'superávit'}</small></div>
+      <div class="md-hero">
+        <div class="md-ring" role="img" aria-label="${mdK(c.cons.k)} de ${mdK(alvo)} kcal"><svg viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r="46" class="bg"/><circle cx="52" cy="52" r="46" class="fg" style="stroke-dasharray:${C};stroke-dashoffset:${C*(1-pc)}"/></svg>
+          <div><b class="num">${mdK(Math.abs(falta))}</b><span>${falta>=0?(c.meta?'kcal para a meta':'kcal até o gasto'):(c.meta?'kcal acima da meta':'kcal acima do gasto')}</span></div></div>
+        <ul class="md-st"><li><span>Consumido</span><b class="num">${mdK(c.cons.k)}</b></li><li><span>${c.meta?'Meta da dieta':'Sem dieta'}</span><b class="num">${c.meta?mdK(c.meta):'–'}</b></li><li><span>Gasto ${c.rel!=null?'(relógio)':hoje?'previsto':'estimado'}</span><b class="num">${mdK(c.gasto)}</b></li><li><span>Saldo${hoje?' parcial':''}</span><b class="num">${saldo>0?'+':''}${mdK(saldo)}</b></li></ul>
       </div>
-      <div class="md-mac">${[['Proteína',c.cons.p],['Carboidrato',c.cons.c],['Gordura',c.cons.g]].map(([n,v])=>`<span>${n} <b>${Math.round(v)} g</b></span>`).join('')}</div>
-      <div class="pl-prog"><span>${c.ok} de ${c.tot} itens do dia feitos</span><div class="track"><i style="width:${c.tot?Math.round(c.ok/c.tot*100):0}%"></i></div></div>
-      <div class="pl-tabs" role="tablist">${[['hoje','Rotina'],['refeicoes','Refeições'],['gasto','Gasto'],['semana','Semana']].map(([k,n])=>`<button type="button" class="chip" role="tab" data-aba="${k}" aria-pressed="${aba===k}">${n}</button>`).join('')}</div>
+      <div class="md-macro">${barra('Proteína',c.cons.p,c.metaM.p,'var(--accent)')}${barra('Carboidrato',c.cons.c,c.metaM.c,'color-mix(in srgb,var(--fg) 55%,transparent)')}${barra('Gordura',c.cons.g,c.metaM.g,'color-mix(in srgb,var(--accent) 45%,var(--fg) 25%)')}</div>
+      <div class="md-seg" role="tablist">${[['hoje','Rotina'],['refeicoes','Refeições'],['gasto','Gasto'],['semana','Semana']].map(([k,n])=>`<button type="button" role="tab" data-aba="${k}" aria-selected="${aba===k}">${n}</button>`).join('')}</div>
       <div id="md-body">${aba==='hoje'?rotina(c):aba==='refeicoes'?refeicoes(c):aba==='gasto'?gasto(c):semana()}</div>
       <p class="hint">${esc(MD.where())}</p>`;
     bind();
   }
   // ---- rotina ----
-  function rotina(c){const d=DD(),ts=c.ts;if(!ts.length&&!c.refs)return `<p class="hint">Nenhuma tarefa para este dia. Toque em Ajustes › Tarefas da rotina.</p>`;
-    const prox=proxRef();
-    return `<div class="md-list">${prox?`<button type="button" class="md-next" data-aba="refeicoes" data-abre="${prox.id}"><span>Próxima refeição</span><b>${esc(prox.hora?prox.hora+' · ':'')}${esc(prox.nome)}</b></button>`:''}
-      ${ts.map(t=>{const ok=tarefaOk(t);
-      if(t.tipo==='agua'){const m=metaAgua(),a=d.agua||0;return `<div class="md-t${ok?' ok':''}"><div class="md-th"><b>Água</b><span class="num">${(a/1000).toLocaleString('pt-BR')} de ${(m/1000).toLocaleString('pt-BR')} L</span></div><div class="track"><i style="width:${Math.min(100,Math.round(a/m*100))}%"></i></div><div class="md-ag"><button type="button" class="chip" data-agua="250">+250 ml</button><button type="button" class="chip" data-agua="500">+500 ml</button><button type="button" class="chip" data-agua="-250" aria-label="Tirar 250 ml">−</button></div></div>`}
-      if(t.tipo==='sono'){const s=d.sono||{},h=sonoH(s);return `<div class="md-t${ok?' ok':''}"><div class="md-th"><b>Sono</b><span class="num">${h!=null?h.toLocaleString('pt-BR',{maximumFractionDigits:1})+' h':''}</span></div><div class="md-sono"><label><span>Dormiu</span><input type="time" data-sono="d" value="${esc(s.d||'')}"></label><label><span>Acordou</span><input type="time" data-sono="a" value="${esc(s.a||'')}"></label></div></div>`}
-      if(t.tipo==='treino'){const pl=treinosPl(dia);return `<div class="pl-line${ok?' ok':''}"><button type="button" class="pl-chk" data-tar="${t.id}" aria-pressed="${ok}" aria-label="Marcar treino"${pl.length?' disabled':''}>${ok?'✓':''}</button><span><b>${esc(t.nome)}</b>${pl.length?` <small>concluído na Minha planilha: ${esc(pl.map(l=>l.nome).join(', '))}</small>`:` <small><a href="#f-planilha" data-abrepl>abrir Minha planilha</a></small>`}</span></div>`}
-      return `<div class="pl-line${ok?' ok':''}"><button type="button" class="pl-chk" data-tar="${t.id}" aria-pressed="${ok}" aria-label="Marcar ${esc(t.nome)}">${ok?'✓':''}</button><span>${t.hora?`<b>${esc(t.hora)}</b> `:''}${esc(t.nome)}</span></div>`}).join('')}</div>`}
+  function rotina(c){const d=DD(),ts=c.ts;if(!ts.length&&!c.refs)return `<p class="hint">Nenhuma tarefa para este dia. Toque em ⋯ › Tarefas da rotina.</p>`;
+    const prox=proxRef(),rs=prox&&mdSoma(prox.ops[(d.op||{})[prox.id]||0]||prox.ops[0]||[]);
+    const chk=(attr,ok,lab)=>`<button type="button" class="md-ck${ok?' ok':''}" ${attr} aria-pressed="${ok}" aria-label="${esc(lab)}">${ok?'✓':''}</button>`;
+    return `${prox?`<button type="button" class="md-next" data-aba="refeicoes" data-abre="${prox.id}"><span>Próxima refeição</span><b>${esc(prox.hora?prox.hora+' · ':'')}${esc(prox.nome)}</b><em class="num">${(prox.kcal||rs.k)?mdK(prox.kcal||rs.k)+' kcal':''} ›</em></button>`:''}
+      <div class="md-grp">${ts.map(t=>{const ok=tarefaOk(t);
+      if(t.tipo==='agua'){const m=metaAgua(),a=d.agua||0;return `<div class="md-row md-agua${ok?' ok':''}"><div class="md-rt"><b>Água</b><span class="num">${(a/1000).toLocaleString('pt-BR')} de ${(m/1000).toLocaleString('pt-BR')} L</span><i class="md-bar"><u style="width:${Math.min(100,Math.round(a/m*100))}%"></u></i></div><div class="md-ag"><button type="button" class="md-pill" data-agua="-250" aria-label="Tirar 250 ml">−</button><button type="button" class="md-pill" data-agua="250">+250</button><button type="button" class="md-pill" data-agua="500">+500</button></div></div>`}
+      if(t.tipo==='sono'){const s=d.sono||{},h=sonoH(s);return `<div class="md-row md-sonor${ok?' ok':''}"><div class="md-rt"><b>Sono</b><span class="num">${h!=null?h.toLocaleString('pt-BR',{maximumFractionDigits:1})+' h dormidas':'Quando dormiu e acordou'}</span></div><div class="md-sono"><input type="time" data-sono="d" value="${esc(s.d||'')}" aria-label="Dormiu"><span aria-hidden="true">→</span><input type="time" data-sono="a" value="${esc(s.a||'')}" aria-label="Acordou"></div></div>`}
+      if(t.tipo==='treino'){const pl=treinosPl(dia);return `<div class="md-row${ok?' ok':''}">${chk(`data-tar="${t.id}"${pl.length?' disabled':''}`,ok,'Marcar treino')}<div class="md-rt"><b>${esc(t.nome)}</b><span>${pl.length?'Concluído na Minha planilha: '+esc(pl.map(l=>l.nome).join(', ')):`<a href="#f-planilha" data-abrepl>Abrir a Minha planilha</a>`}</span></div></div>`}
+      return `<div class="md-row${ok?' ok':''}">${chk(`data-tar="${t.id}"`,ok,'Marcar '+t.nome)}<div class="md-rt"><b>${esc(t.nome)}</b>${t.hora?`<span>${esc(t.hora)}</span>`:''}</div></div>`}).join('')}</div>`}
   function proxRef(){if(dia!==mdHoje()||!D().dieta)return null;const d=DD(),now=new Date().getHours()*60+new Date().getMinutes();
     const rs=D().dieta.refeicoes.filter(r=>!(d.ref||{})[r.id]);return rs.find(r=>{const m=mdMin(r.hora);return m==null||m>=now-60})||rs[0]||null}
   // ---- refeições ----
   function refeicoes(c){const dt=D().dieta,d=DD();
     if(!dt)return `<div class="pl-drop"><b>Anexe a dieta do seu nutricionista</b><span>PDF, Excel ou texto. As refeições aparecem aqui para marcar ao longo do dia, com as calorias.</span><button class="btn" type="button" data-m="dieta">Anexar dieta</button></div>${extras(d)}`;
     const prox=proxRef();
-    return `${dt.orient?`<p class="pl-nt">${esc(dt.orient)}</p>`:''}<div class="md-list">${dt.refeicoes.map(r=>{const ok=!!(d.ref||{})[r.id],oi=(d.op||{})[r.id]||0,op=r.ops[oi]||r.ops[0],s=mdSoma(op),kc=(oi?0:r.kcal)||s.k||r.kcal||0,ab=abreRef===r.id||(abreRef==null&&prox&&prox.id===r.id);
-      return `<div class="pl-card c md-ref${ok?' done':''}${ab?' open':''}"><button type="button" class="pl-row" data-ref="${r.id}" aria-expanded="${ab}"><span class="pl-rn">${r.hora?`<small class="md-h">${esc(r.hora)}</small> `:''}${esc(r.nome)}</span><span class="pl-rs">${kc?mdK(kc)+' kcal':''}${s.p?` · P ${Math.round(s.p)} g`:''}${r.ops.length>1?` · opção ${oi+1} de ${r.ops.length}`:''}</span><span class="pl-rc">${ok?'✓':''}</span></button>
-        <div class="pl-body"${ab?'':' hidden'}>${r.ops.length>1?`<div class="md-ops">${r.ops.map((o,i)=>`<button type="button" class="chip" data-op="${r.id}:${i}" aria-pressed="${i===oi}">Opção ${i+1}${r.opn&&r.opn[i]?' · '+esc(r.opn[i]):''}</button>`).join('')}</div>`:''}
-          <ul class="md-its">${op.map(it=>{const n=mdNut(it),t=it.tid&&MD_TACO_ID[it.tid];return `<li><span>${esc(it.txt)}${it.alt?`<small>ou ${esc(it.alt.map(a=>a.txt).join(' · ou '))}</small>`:''}${t?`<small class="md-tc">TACO: ${esc(t.n)}${it.g?` · ${mdK(it.g)} g`:''}</small>`:''}</span><b class="num">${n.k?mdK(n.k):'–'}</b></li>`}).join('')}</ul>
+    return `${dt.orient?`<p class="pl-nt">${esc(dt.orient)}</p>`:''}<div class="md-grp md-tl">${dt.refeicoes.map(r=>{const ok=!!(d.ref||{})[r.id],oi=(d.op||{})[r.id]||0,op=r.ops[oi]||r.ops[0],s=mdSoma(op),kc=(oi?0:r.kcal)||s.k||r.kcal||0,ab=abreRef===r.id||(abreRef==null&&prox&&prox.id===r.id);
+      return `<div class="md-ref${ok?' done':''}${ab?' open':''}"><div class="md-rh2"><span class="md-tm num">${esc(r.hora||'')}</span><button type="button" class="md-rb" data-ref="${r.id}" aria-expanded="${ab}"><b>${esc(r.nome)}</b><span>${kc?mdK(kc)+' kcal':''}${s.p?` · ${Math.round(s.p)} g proteína`:''}${r.ops.length>1?` · opção ${oi+1}/${r.ops.length}`:''}</span></button><button type="button" class="md-ck${ok?' ok':''}" data-comi="${r.id}" aria-pressed="${ok}" aria-label="${ok?'Desmarcar':'Comi'} ${esc(r.nome)}">${ok?'✓':''}</button></div>
+        <div class="md-rd"${ab?'':' hidden'}>${r.ops.length>1?`<div class="md-ops">${r.ops.map((o,i)=>`<button type="button" class="chip" data-op="${r.id}:${i}" aria-pressed="${i===oi}">Opção ${i+1}${r.opn&&r.opn[i]?' · '+esc(r.opn[i]):''}</button>`).join('')}</div>`:''}
+          <ul class="md-its">${op.map(it=>{const n=mdNut(it),t=it.tid&&MD_TACO_ID[it.tid];return `<li><span>${esc(it.txt)}${it.alt?`<small>ou ${esc(it.alt.map(a=>a.txt).join(' · ou '))}</small>`:''}${it.g&&!/\d\s*(g|grama)/i.test(it.txt)?`<small>${mdK(it.g)} g</small>`:''}</span><b class="num"${t?` title="TACO: ${esc(t.n)}"`:''}>${n.k?mdK(n.k)+' kcal':'–'}</b></li>`}).join('')}</ul>
           ${r.obs?`<p class="pl-nt">${esc(r.obs)}</p>`:''}
-          <button type="button" class="btn${ok?' ghost':''}" data-comi="${r.id}">${ok?'Desmarcar':'Comi esta refeição'}</button></div></div>`}).join('')}</div>
+          ${ok?'':`<button type="button" class="md-comi" data-comi="${r.id}">Comi esta refeição</button>`}</div></div>`}).join('')}</div>
       ${extras(d)}`}
   function extras(d){const ex=d.extras||[];
-    return `<div class="md-ex"><p class="pl-sub">Fora da dieta</p>${ex.map((it,i)=>{const n=mdNut(it);return `<div class="pl-line"><span>${esc(it.txt)}${it.g?` <small>${mdK(it.g)} g</small>`:''}</span><b class="num">${mdK(n.k)} kcal</b><button type="button" class="chip" data-exdel="${i}" aria-label="Remover ${esc(it.txt)}">✕</button></div>`}).join('')}
+    return `<div class="md-ex"><p class="md-h3">Fora da dieta</p>${ex.length?`<div class="md-grp">${ex.map((it,i)=>{const n=mdNut(it);return `<div class="md-row"><div class="md-rt"><b>${esc(it.txt)}</b>${it.g?`<span>${mdK(it.g)} g</span>`:''}</div><b class="num md-kc">${mdK(n.k)} kcal</b><button type="button" class="md-x" data-exdel="${i}" aria-label="Remover ${esc(it.txt)}">✕</button></div>`}).join('')}</div>`:''}
       <div class="md-add"><label class="md-q"><span>Adicionar alimento</span><input id="md-q" placeholder="ex.: banana, pão francês, whey" autocomplete="off" value="${esc(busca?busca.q:'')}"></label><div id="md-res">${busca?resBusca():''}</div></div></div>`}
   function resBusca(){const r=mdBusca(busca.q,6);const sel=busca.t&&MD_TACO_ID[busca.t];
     if(sel){const ms=TACO.m[sel.id]||[];return `<div class="md-pick"><b>${esc(sel.n)}</b><small>${mdK(sel.k)} kcal · P ${sel.p} · C ${sel.c} · G ${sel.g} (por 100 g)</small>
