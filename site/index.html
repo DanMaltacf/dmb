@@ -905,7 +905,7 @@ body.app .app-tabs.mt6{grid-template-columns:repeat(6,1fr)}
       <div id="mt-day"></div>
       <details class="mt-nums" id="mt-nums">
         <summary>Meus números (1RMs e corrida)</summary>
-        <p class="muted" style="margin-top:.6rem;font-size:.9rem">Atualize depois de cada reteste: as cargas e os ritmos de todo o bloco se recalculam.</p>
+        <p class="muted" style="margin-top:.6rem;font-size:.9rem">Atualize depois de cada reteste: as cargas e os ritmos de todo o bloco se recalculam. Puxadas de snatch e clean usam o maior entre o 1RM do squat e o do power; o power clean + push jerk usa o menor entre o clean &amp; jerk e o split jerk.</p>
         <div class="mt-grid" id="mt-maxes"></div>
         <button class="btn sm" type="button" id="mt-savemax" style="margin-top:1rem">Salvar números</button>
         <p class="mt-saved" id="mt-maxmsg"></p>
@@ -952,7 +952,9 @@ body.app .app-tabs.mt6{grid-template-columns:repeat(6,1fr)}
   }
   function fill(t){
     const mx=cfg?.maxes||{};
-    return E(String(t).replace(/\{(\w+)\*([\d.]+)\}/g,(m,k,p)=>'\u0001'+(mx[k]?Math.round(mx[k]*p):'?')+'\u0002'))
+    // {BS*0.8}: % de um 1RM · {SN|PSN*1.05}: % do maior entre os dois · {CJ~SJ*0.8}: % do menor entre os dois
+    return E(String(t).replace(/\{([\w|~]+)\*([\d.]+)\}/g,(m,k,p)=>{const ks=k.split(/[|~]/),vs=ks.map(x=>+mx[x]).filter(v=>v>0);
+      const v=k.includes('~')?(vs.length===ks.length?Math.min(...vs):null):(vs.length?Math.max(...vs):null);return '\u0001'+(v?Math.round(v*p):'?')+'\u0002'}))
       .replace(/\u0001/g,'<b>').replace(/\u0002/g,'</b>').replace(/\n/g,'<br>');
   }
   const dayDone=(w,d)=>logs[key(w,d)]?.status==='Feito';
@@ -1011,7 +1013,7 @@ body.app .app-tabs.mt6{grid-template-columns:repeat(6,1fr)}
 
   const to=setTimeout(()=>msg('Seu treino está demorando para carregar. Atualize a página em instantes.'),10000);
   try{
-    const [c,seed]=await Promise.all([db.doc('mtconfig/main').get(),fetch('/_blob/985e075681312c59d1c49ef794beefa2').then(r=>{if(!r.ok)throw new Error('plano');return r.json()})]);
+    const [c,seed]=await Promise.all([db.doc('mtconfig/main').get(),fetch('/_blob/4ba23917aa650de891f17c2f48fc8dfc').then(r=>{if(!r.ok)throw new Error('plano');return r.json()})]);
     clearTimeout(to);
     cfg=c.exists?c.data():seed.cfg;
     const lib=seed.lib;seed.weeks.forEach(x=>{x.dias={};for(const k in x.d)x.dias[k]=x.d[k].map(([b,t])=>({b:lib.B[b],t:lib.T[t]}));plan[x.sem]=x});

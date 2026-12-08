@@ -45,10 +45,10 @@ def mobile_css(html):
     return '\n'.join(out)
 
 # arquivo do plano do Meu treino: cada artifact tem o seu (asset enviado em cada um)
-site = s.replace('/*APP_MODE*/false', 'false').replace('/*MT_BLOB*/', '985e075681312c59d1c49ef794beefa2')
+site = s.replace('/*APP_MODE*/false', 'false').replace('/*MT_BLOB*/', '4ba23917aa650de891f17c2f48fc8dfc')
 (d / 'index.html').write_text(site)
 print('index.html', len(site) // 1024, 'KB')
-app = s.replace('/*APP_MODE*/false', 'true').replace('/*MT_BLOB*/', 'fc8335ed5e3048103677167e3f8d3da4').replace('<title>Dan Malta Tools</title>', '<title>Dan Malta Tools · App</title>')
+app = s.replace('/*APP_MODE*/false', 'true').replace('/*MT_BLOB*/', '10f21c78e6401f8e5ccf5888bec6fb59').replace('<title>Dan Malta Tools</title>', '<title>Dan Malta Tools · App</title>')
 app = app.replace('/*APP_MOBILE_CSS*/', mobile_css(app))
 (d / 'app.html').write_text(app)
 print('app.html', len(app) // 1024, 'KB')
