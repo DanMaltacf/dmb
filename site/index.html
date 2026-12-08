@@ -765,6 +765,7 @@ body.app{min-height:100vh}
     <nav class="menu" aria-label="Seções">
       <a href="#f-meudia">Meu dia</a>
       <a href="#f-planilha">Minha planilha</a>
+      <a href="#meutreino" class="mt-only" hidden>Meu treino</a>
       <a href="#semana">Treino da semana</a>
       <a href="#ferramentas">Ferramentas</a>
       <a href="#consultoria" data-c="on">Consultoria</a>
@@ -801,6 +802,7 @@ body.app{min-height:100vh}
 
 <div id="app-home" class="app-only">
   <div class="wrap">
+    <button class="app-today mt-only" type="button" data-go="meu" hidden style="margin-bottom:.8rem"><span>Área pessoal · só você vê</span><b>Meu treino</b><span>Periodização do bloco 1. Toque para abrir.</span></button>
     <button class="app-today" type="button" data-go="treino"><span>Programação gratuita</span><b>Treino de hoje</b><span>Warm up, skill e WOD do dia. Toque para abrir.</span></button>
     <p class="app-home-h">Atalhos</p>
     <div class="app-grid">
@@ -842,6 +844,186 @@ body.app{min-height:100vh}
   </div>
 </section>
 
+<style>
+#meutreino .mt-head{display:grid;gap:.5rem;margin-bottom:1.2rem}
+#meutreino .mt-phase{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+#meutreino .mt-event{font:800 italic .85rem var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--accent-ink);background:var(--accent);padding:.3rem .7rem;border-radius:4px}
+#meutreino .mt-focus{color:var(--muted)}
+#meutreino .mt-weeknav{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-bottom:.9rem}
+#meutreino .mt-weeknav b{font:800 italic 1.15rem var(--display);text-transform:uppercase;text-align:center}
+#meutreino .mt-weeknav small{display:block;font:500 .8rem var(--body);color:var(--muted);text-transform:none}
+#meutreino .mt-arrow{appearance:none;background:var(--surface-2);border:1px solid var(--line);color:var(--fg);border-radius:8px;width:44px;height:44px;font-size:1.2rem;cursor:pointer}
+#meutreino .mt-arrow:disabled{opacity:.35;cursor:default}
+#meutreino .wk-tab.mt-done span::after{content:" ✓";color:var(--ok)}
+#meutreino .wk-tab[aria-selected="true"].mt-done span::after{color:var(--accent-ink)}
+#meutreino .mt-list{display:grid;gap:.8rem}
+#meutreino .mt-block{background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:var(--r);padding:1rem 1.1rem;display:grid;gap:.45rem}
+#meutreino .mt-block[data-k="lpo"]{border-left-color:#4FA3E0}
+#meutreino .mt-block[data-k="forca"]{border-left-color:#A78BFA}
+#meutreino .mt-block[data-k="gin"]{border-left-color:#2DD4BF}
+#meutreino .mt-block[data-k="wod"]{border-left-color:var(--accent)}
+#meutreino .mt-block[data-k="eng"]{border-left-color:var(--ok)}
+#meutreino .mt-block.is-done{opacity:.55}
+#meutreino .mt-block .mt-bh{display:flex;justify-content:space-between;align-items:center;gap:.6rem}
+#meutreino .mt-txt{line-height:1.5}
+#meutreino .mt-txt b{color:var(--accent);font-variant-numeric:tabular-nums}
+#meutreino .mt-check{display:flex;align-items:center;gap:.4rem;font:600 .8rem var(--body);color:var(--muted);cursor:pointer;white-space:nowrap}
+#meutreino .mt-check input{width:20px;height:20px;accent-color:var(--accent);padding:0}
+#meutreino .mt-log{margin-top:1rem;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:1rem 1.1rem;display:grid;gap:.8rem}
+#meutreino .mt-log h3{font-size:1.05rem}
+#meutreino .mt-rpe{display:flex;flex-wrap:wrap;gap:.3rem}
+#meutreino .mt-rpe .chip{min-width:2.3rem;text-align:center}
+#meutreino textarea{width:100%;min-height:84px;font:500 1rem var(--body);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:.65rem .75rem;resize:vertical}
+#meutreino textarea:focus{outline:none;border-color:var(--accent)}
+#meutreino .mt-saved{font-size:.8rem;color:var(--muted);min-height:1.2em}
+#meutreino details.mt-nums{margin-top:1.4rem;background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:.9rem 1.1rem}
+#meutreino details.mt-nums summary{cursor:pointer;font:800 italic 1rem var(--display);text-transform:uppercase;letter-spacing:.05em}
+#meutreino .mt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.7rem;margin-top:1rem}
+#meutreino .mt-grid label{display:grid;gap:.25rem;font:600 .75rem var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+#meutreino .mt-paces{display:grid;gap:.35rem;margin-top:1rem}
+#meutreino .mt-paces div{display:flex;justify-content:space-between;gap:1rem;border-bottom:1px solid var(--line);padding-bottom:.3rem}
+#meutreino .mt-paces b{font-variant-numeric:tabular-nums}
+#meutreino .mt-prog{font-size:.85rem;color:var(--muted)}
+body.app .app-tabs.mt6{grid-template-columns:repeat(6,1fr)}
+</style>
+<section id="meutreino" class="alt mt-only" hidden>
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Área pessoal · só você vê</p>
+      <h2>Meu treino</h2>
+      <p class="muted" id="mt-sub">Periodização CrossFit · Bloco 1</p>
+    </div>
+    <p class="muted" id="mt-msg">Carregando o seu treino…</p>
+    <div id="mt-body" hidden>
+      <div class="mt-head" id="mt-head"></div>
+      <div class="mt-weeknav">
+        <button class="mt-arrow" type="button" id="mt-prev" aria-label="Semana anterior">‹</button>
+        <b id="mt-wlabel"></b>
+        <button class="mt-arrow" type="button" id="mt-next" aria-label="Próxima semana">›</button>
+      </div>
+      <div class="wk-tabs" role="tablist" aria-label="Dias" id="mt-days"></div>
+      <div id="mt-day"></div>
+      <details class="mt-nums" id="mt-nums">
+        <summary>Meus números (1RMs e corrida)</summary>
+        <p class="muted" style="margin-top:.6rem;font-size:.9rem">Atualize depois de cada reteste: as cargas e os ritmos de todo o bloco se recalculam.</p>
+        <div class="mt-grid" id="mt-maxes"></div>
+        <button class="btn sm" type="button" id="mt-savemax" style="margin-top:1rem">Salvar números</button>
+        <p class="mt-saved" id="mt-maxmsg"></p>
+        <div class="mt-paces" id="mt-paces"></div>
+      </details>
+    </div>
+  </div>
+</section>
+<script>
+(async()=>{
+  const $=id=>document.getElementById(id);
+  const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  if(!window.claude?.use)return;
+  let user=null;try{user=await claude.use('user')}catch(e){}
+  let own=false;try{own=!!(user&&await user.isOwner())}catch(e){}
+  if(!own)return;
+  if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true}));
+  document.querySelectorAll('.mt-only').forEach(e=>e.hidden=false);
+  $('app-tabs')?.classList.add('mt6');
+  const msg=t=>{$('mt-msg').textContent=t;$('mt-msg').hidden=!t};
+  let db=null;try{db=await claude.use('db')}catch(e){}
+  if(!db){msg('Entre na sua conta do Claude para ver o seu treino.');return}
+
+  const DIAS=['Seg','Ter','Qua','Qui','Sex','Sáb'];
+  const MAXES=[['SN','Squat snatch'],['PSN','Power snatch'],['CL','Squat clean'],['PCL','Power clean'],['CJ','Clean & jerk'],['SJ','Split jerk'],['BS','Back squat'],['FS','Front squat'],['OHS','Overhead squat'],['DL','Deadlift'],['SP','Strict press'],['PP','Push press']];
+  const ZONES=[['Fácil (Z2) — limite lento',1.454],['Fácil (Z2) — teto',1.224],['Limiar',1.069],['Intervalado',0.986],['Repetição',0.931]];
+  const KIND=b=>/LPO/.test(b)?'lpo':/Força|Potência/.test(b)?'forca':/Ginástica|Skill/.test(b)?'gin':/WOD|Metcon/.test(b)?'wod':/Engine/.test(b)?'eng':'';
+  let cfg=null,plan={},logs={},W=1,D=0,tw=1,td=0;
+  const pad=n=>String(n).padStart(2,'0');
+  const mmss=s=>{s=Math.round(s);return Math.floor(s/60)+':'+pad(s%60)};
+  const start=()=>{const p=(cfg?.inicio||'2026-12-14').split('-').map(Number);return new Date(p[0],p[1]-1,p[2])};
+  const dateOf=(w,d)=>{const x=start();x.setDate(x.getDate()+7*(w-1)+d);return x};
+  const ddmm=x=>pad(x.getDate())+'/'+pad(x.getMonth()+1);
+  const key=(w,d)=>'w'+pad(w)+'-'+d;
+
+  function today(){
+    const t=new Date();t.setHours(0,0,0,0);
+    const diff=Math.round((t-start())/864e5);
+    if(diff<0)return [1,0,'O bloco começa em '+ddmm(start())+'.'];
+    let w=Math.floor(diff/7)+1,d=diff%7,note='';
+    if(d===6){w+=1;d=0;note='Domingo é descanso. Abaixo, o treino de segunda.'}
+    if(w>26)return [26,5,'O bloco 1 terminou. Hora de montar o bloco 2!'];
+    return [w,d,note];
+  }
+  function fill(t){
+    const mx=cfg?.maxes||{};
+    return E(String(t).replace(/\{(\w+)\*([\d.]+)\}/g,(m,k,p)=>'\u0001'+(mx[k]?Math.round(mx[k]*p):'?')+'\u0002'))
+      .replace(/\u0001/g,'<b>').replace(/\u0002/g,'</b>').replace(/\n/g,'<br>');
+  }
+  const dayDone=(w,d)=>logs[key(w,d)]?.status==='Feito';
+
+  function render(){
+    const wk=plan[W];
+    if(!wk){msg('O plano ainda não foi carregado.');$('mt-body').hidden=true;return}
+    msg(W===tw&&D===td?today()[2]:'');$('mt-body').hidden=false;
+    $('mt-head').innerHTML=`<div class="mt-phase"><span class="wk-cycle" style="margin:0">${E(wk.fase)}</span>${wk.evento?`<span class="mt-event">${E(wk.evento)}</span>`:''}</div><p class="mt-focus">${E(wk.foco)}</p>`;
+    const days=Object.keys(wk.dias).map(Number).sort((a,b)=>a-b);
+    if(!wk.dias[D])D=days[0];
+    const done=days.filter(d=>dayDone(W,d)).length;
+    $('mt-wlabel').innerHTML=`Semana ${W} de 26<small>${ddmm(dateOf(W,0))} a ${ddmm(dateOf(W,5))} · ${done}/${days.length} treinos feitos</small>`;
+    $('mt-prev').disabled=W<=1;$('mt-next').disabled=W>=26;
+    $('mt-days').innerHTML=days.map(d=>`<button class="wk-tab${dayDone(W,d)?' mt-done':''}" role="tab" type="button" data-d="${d}" aria-selected="${d===D}"><b>${DIAS[d]}</b><span>${ddmm(dateOf(W,d))}${dateOf(W,d).toDateString()===new Date().toDateString()?' · hoje':''}</span></button>`).join('');
+    $('mt-days').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{D=+b.dataset.d;render()});
+    const bl=wk.dias[D]||[];const lg=logs[key(W,D)]||{};const fe=lg.feitos||[];
+    $('mt-day').innerHTML=`<div class="mt-list">${bl.map((x,i)=>`<div class="mt-block${fe[i]?' is-done':''}" data-k="${KIND(x.b)}"><div class="mt-bh"><span class="wk-label">${E(x.b)}</span><label class="mt-check"><input type="checkbox" data-i="${i}"${fe[i]?' checked':''}>feito</label></div><div class="mt-txt">${fill(x.t)}</div></div>`).join('')}</div>
+      <div class="mt-log"><h3>Registro do dia</h3>
+        <div class="chips" id="mt-status">${['Feito','Parcial','Não feito'].map(s=>`<button type="button" class="chip" data-s="${s}" aria-pressed="${lg.status===s}">${s}</button>`).join('')}</div>
+        <div><p class="muted" style="font-size:.85rem;margin-bottom:.35rem">RPE da sessão</p><div class="mt-rpe">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button type="button" class="chip" data-r="${n}" aria-pressed="${lg.rpe===n}">${n}</button>`).join('')}</div></div>
+        <textarea id="mt-notes" placeholder="Cargas usadas, tempos, como se sentiu…">${E(lg.notas||'')}</textarea>
+        <p class="mt-saved" id="mt-saved">${lg.at?'Salvo '+new Date(lg.at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}</p></div>`;
+    const k=key(W,D);
+    $('mt-day').querySelectorAll('input[type=checkbox]').forEach(c=>c.onchange=()=>{const f=[...(logs[k]?.feitos||[])];f[+c.dataset.i]=c.checked;save(k,{feitos:f});c.closest('.mt-block').classList.toggle('is-done',c.checked)});
+    $('mt-status').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const s=logs[k]?.status===b.dataset.s?null:b.dataset.s;save(k,{status:s});render()});
+    $('mt-day').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const r=logs[k]?.rpe===+b.dataset.r?null:+b.dataset.r;save(k,{rpe:r});render()});
+    let tmr;$('mt-notes').oninput=e=>{clearTimeout(tmr);$('mt-saved').textContent='Salvando…';tmr=setTimeout(()=>save(k,{notas:e.target.value}),900)};
+  }
+
+  let q=Promise.resolve();
+  function save(k,patch){
+    logs[k]={...(logs[k]||{}),...patch,at:Date.now()};
+    const data={...logs[k]};
+    q=q.then(()=>db.doc('mtlogs/'+k).set(data)).then(()=>{const s=$('mt-saved');if(s)s.textContent='Salvo agora'}).catch(()=>{const s=$('mt-saved');if(s)s.textContent='Não foi possível salvar. Tente de novo.'});
+  }
+
+  function renderNums(){
+    const mx=cfg?.maxes||{};
+    $('mt-maxes').innerHTML=MAXES.map(([k,n])=>`<label>${E(n)} (kg)<input type="number" inputmode="decimal" step="0.5" data-m="${k}" value="${mx[k]??''}"></label>`).join('')+
+      `<label>Teste 3 km (mm:ss)<input type="text" inputmode="numeric" id="mt-run" value="${cfg?.run3k?mmss(cfg.run3k):''}" placeholder="18:03"></label>`;
+    const pace=(cfg?.run3k||0)/3;
+    $('mt-paces').innerHTML=pace?`<p class="wk-label" style="margin-bottom:.3rem">Paces de corrida (/km)</p>`+ZONES.map(([z,f])=>`<div><span>${E(z)}</span><b>${mmss(pace*f)}</b></div>`).join(''):'';
+  }
+  $('mt-savemax').onclick=async()=>{
+    const mx={...(cfg?.maxes||{})};
+    $('mt-maxes').querySelectorAll('[data-m]').forEach(i=>{const v=parseFloat(String(i.value).replace(',','.'));if(v>0)mx[i.dataset.m]=v});
+    const r=$('mt-run').value.trim().match(/^(\d{1,2}):(\d{2})$/);
+    const next={...(cfg||{}),maxes:mx,run3k:r?(+r[1])*60+(+r[2]):cfg?.run3k||null,atualizado:Date.now()};
+    $('mt-maxmsg').textContent='Salvando…';
+    try{await db.doc('mtconfig/main').set(next);cfg=next;$('mt-maxmsg').textContent='Números salvos. Cargas recalculadas.';renderNums();render()}
+    catch(e){$('mt-maxmsg').textContent='Não foi possível salvar agora.'}
+  };
+  $('mt-prev').onclick=()=>{if(W>1){W--;D=0;render()}};
+  $('mt-next').onclick=()=>{if(W<26){W++;D=0;render()}};
+
+  const to=setTimeout(()=>msg('Seu treino está demorando para carregar. Atualize a página em instantes.'),10000);
+  try{
+    const [c,seed]=await Promise.all([db.doc('mtconfig/main').get(),fetch('/_blob/985e075681312c59d1c49ef794beefa2').then(r=>{if(!r.ok)throw new Error('plano');return r.json()})]);
+    clearTimeout(to);
+    cfg=c.exists?c.data():seed.cfg;
+    const lib=seed.lib;seed.weeks.forEach(x=>{x.dias={};for(const k in x.d)x.dias[k]=x.d[k].map(([b,t])=>({b:lib.B[b],t:lib.T[t]}));plan[x.sem]=x});
+    [tw,td]=today();W=tw;D=td;
+    renderNums();render();
+    db.collection('mtlogs').onSnapshot(s=>{const nl={};s.docs.forEach(x=>nl[x.id]=x.data());
+      const editing=document.activeElement&&document.activeElement.id==='mt-notes';
+      logs={...nl,...Object.fromEntries(Object.entries(logs).filter(([k,v])=>!nl[k]||(nl[k].at||0)<(v.at||0)))};
+      if(!editing)render()},()=>{});
+  }catch(e){clearTimeout(to);msg('Não foi possível carregar o seu treino agora.')}
+})();
+</script>
 <section id="ferramentas">
   <div class="wrap">
     <div class="sec-head">
@@ -4672,6 +4854,7 @@ const BC=(()=>{
 <nav class="app-tabs" id="app-tabs" aria-label="Navegação do app">
   <button type="button" data-tab="inicio" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>Início</button>
   <button type="button" data-tab="treino"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Treino</button>
+  <button type="button" data-tab="meu" class="mt-only" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Meu treino</button>
   <button type="button" data-tab="wods"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12M8 4v5a4 4 0 0 0 8 0V4"/><path d="M12 13v4M8 21h8M10 17h4"/></svg>WODs</button>
   <button type="button" data-tab="ferramentas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Ferramentas</button>
   <button type="button" data-tab="mais"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>Mais</button>
@@ -4681,8 +4864,8 @@ const BC=(()=>{
 (()=>{
   if(!APP_MODE)return;
   document.body.classList.add('app');
-  const SC={inicio:['inicio','app-home'],treino:['semana'],wods:['ferramentas'],ferramentas:['ferramentas'],mais:['sobre','duvidas','app-foot']};
-  const ALLS=['inicio','app-home','semana','ferramentas','consultoria','retorno','sobre','duvidas','app-foot'];
+  const SC={meu:['meutreino'],inicio:['inicio','app-home'],treino:['semana'],wods:['ferramentas'],ferramentas:['ferramentas'],mais:['sobre','duvidas','app-foot']};
+  const ALLS=['meutreino','inicio','app-home','semana','ferramentas','consultoria','retorno','sobre','duvidas','app-foot'];
   let tab='inicio',busy=false;
   const toolOpen=()=>!document.getElementById('tool-bar').hidden;
   const curTool=()=>(location.hash.match(/^#f-(.+)/)||[])[1];
@@ -4702,7 +4885,7 @@ const BC=(()=>{
   document.querySelectorAll('#app-home [data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
   document.querySelectorAll('#app-home [data-tool]').forEach(b=>b.onclick=()=>{go('ferramentas',{keep:1});busy=true;DMopenTool(b.dataset.tool);busy=false;window.scrollTo(0,0)});
   // links internos (#semana, #ferramentas, #sobre…) viram troca de aba
-  const MAP={inicio:'inicio',semana:'treino',ferramentas:'ferramentas',sobre:'mais',duvidas:'mais'};
+  const MAP={meutreino:'meu',inicio:'inicio',semana:'treino',ferramentas:'ferramentas',sobre:'mais',duvidas:'mais'};
   document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const id=a.getAttribute('href').slice(1);if(MAP[id]){e.preventDefault();go(MAP[id])}});
   // ferramenta aberta de outro lugar (ex.: "Abrir no timer" no treino da semana): mostra a aba certa
   new MutationObserver(()=>{if(busy)return;
