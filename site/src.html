@@ -335,7 +335,9 @@ body.app{min-height:100vh}
 #meutreino .mt-block[data-k="wod"]{border-left-color:var(--accent)}
 #meutreino .mt-block[data-k="eng"]{border-left-color:var(--ok)}
 #meutreino .mt-block.is-done{opacity:.55}
-#meutreino .mt-block .mt-bh{display:flex;justify-content:space-between;align-items:center;gap:.6rem}
+#meutreino .mt-block .mt-bh{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap}
+#meutreino .mt-tm{margin-left:auto;border-color:var(--accent);color:var(--fg);font-weight:700;padding:.35rem .7rem}
+#meutreino .mt-tm+.mt-check{margin-left:.2rem}
 #meutreino .mt-txt{line-height:1.5}
 #meutreino .mt-txt b{color:var(--accent);font-variant-numeric:tabular-nums}
 #meutreino .mt-check{display:flex;align-items:center;gap:.4rem;font:600 .8rem var(--body);color:var(--muted);cursor:pointer;white-space:nowrap}
@@ -429,6 +431,26 @@ body.app .app-tabs.mt6{grid-template-columns:repeat(6,1fr)}
       .replace(/\u0001/g,'<b>').replace(/\u0002/g,'</b>').replace(/\n/g,'<br>');
   }
   const dayDone=(w,d)=>logs[key(w,d)]?.status==='Feito';
+  // ---- timer: reconhece o formato do bloco e abre o Timer de WOD já configurado ----
+  const plain=t=>fill(t).replace(/<br>/g,'\n').replace(/<\/?b>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'");
+  function mtTimer(b,t){
+    if(/Mobilidade|Core|Força/.test(b))return null;
+    const n=x=>parseInt(x,10),sec=(v,u)=>{v=parseFloat(String(v).replace(',','.'));return /min|'/.test(u)?Math.round(v*60):Math.round(v)};let m;
+    if(!/Ginástica/.test(b)&&(m=t.match(/(\d+)\s*(?:rounds?|×|x)\s*\(?\s*(\d+(?:[.,]\d+)?)\s*(s|seg|min|')\b[^\/(\n]{0,30}?[(\/]\s*(\d+(?:[.,]\d+)?)\s*(s|seg|min|')/i)))
+      {// "5 rounds (40 s on / 20 s off): SkiErg, KB swings, box, bike, rest" = 5 estações por round
+       const dep=(t.slice(m.index+m[0].length).match(/^[^)]*\)\s*:\s*([^\n]*)/)||[])[1]||'',est=dep.split(',').map(x=>x.trim()).filter(Boolean).length,r=n(m[1])*(est>=3?est:1);
+       return ['tabata',{'tm-rounds':r,'tm-work':sec(m[2],m[3]),'tm-rest':sec(m[4],m[5])},`${m[1]} × ${m[2]} ${m[3]} / ${m[4]} ${m[5]}${est>=3?` · ${est} estações`:''}`]}
+    if(/tabata/i.test(t))return ['tabata',{'tm-rounds':8,'tm-work':20,'tm-rest':10},'Tabata'];
+    if((m=t.match(/E(\d)MOM\s*(\d+)/i)))return ['emom',{'tm-rounds':Math.max(1,Math.round(n(m[2])/n(m[1]))),'tm-int':60*n(m[1])},`E${m[1]}MOM ${m[2]}`];
+    if((m=t.match(/EMOM\s*(\d+)/i)))return ['emom',{'tm-rounds':n(m[1]),'tm-int':60},`EMOM ${m[1]}`];
+    if((m=t.match(/(?:every|a cada)\s*(\d+)\s*min\w*\s*[×x]\s*(\d+)/i)))return ['emom',{'tm-rounds':n(m[2]),'tm-int':60*n(m[1])},`A cada ${m[1]} min × ${m[2]}`];
+    if((m=t.match(/AMRAP\s*(\d+)/i)))return ['amrap',{'tm-min':n(m[1])},`AMRAP ${m[1]}`];
+    const cap=t.match(/cap\s*(\d+)/i);
+    if(/for time/i.test(t)||(/WOD|Metcon/.test(b)&&/\d+\s*rounds?\s*:/i.test(t)))return ['fortime',{'tm-cap':cap?n(cap[1]):30},cap?`For time · limite ${cap[1]} min`:'For time'];
+    return null}
+  function abreTimer(x){const tm=mtTimer(x.b,plain(x.t));if(!tm||typeof window.DMloadTimer!=='function')return;
+    const linhas=plain(x.t).split('\n').map(l=>l.trim()).filter(Boolean);
+    window.DMloadTimer(`${x.b} · ${DIAS[D]} ${ddmm(dateOf(W,D))}`,linhas,tm[0],tm[1],{txt:'← Voltar ao Meu treino',fn:()=>{const tb=document.querySelector('#app-tabs [data-tab="meu"]');if(document.body.classList.contains('app')&&tb)tb.click();else{if(typeof window.DMcloseTool==='function')window.DMcloseTool();$('meutreino').scrollIntoView({behavior:'smooth'})}}})}
 
   function render(){
     const wk=plan[W];
@@ -443,13 +465,14 @@ body.app .app-tabs.mt6{grid-template-columns:repeat(6,1fr)}
     $('mt-days').innerHTML=days.map(d=>`<button class="wk-tab${dayDone(W,d)?' mt-done':''}" role="tab" type="button" data-d="${d}" aria-selected="${d===D}"><b>${DIAS[d]}</b><span>${ddmm(dateOf(W,d))}${dateOf(W,d).toDateString()===new Date().toDateString()?' · hoje':''}</span></button>`).join('');
     $('mt-days').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{D=+b.dataset.d;render()});
     const bl=wk.dias[D]||[];const lg=logs[key(W,D)]||{};const fe=lg.feitos||[];
-    $('mt-day').innerHTML=`<div class="mt-list">${bl.map((x,i)=>`<div class="mt-block${fe[i]?' is-done':''}" data-k="${KIND(x.b)}"><div class="mt-bh"><span class="wk-label">${E(x.b)}</span><label class="mt-check"><input type="checkbox" data-i="${i}"${fe[i]?' checked':''}>feito</label></div><div class="mt-txt">${fill(x.t)}</div></div>`).join('')}</div>
+    $('mt-day').innerHTML=`<div class="mt-list">${bl.map((x,i)=>`<div class="mt-block${fe[i]?' is-done':''}" data-k="${KIND(x.b)}"><div class="mt-bh"><span class="wk-label">${E(x.b)}</span>${(()=>{const tm=mtTimer(x.b,plain(x.t));return tm?`<button type="button" class="chip mt-tm" data-tm="${i}" aria-label="Abrir no timer: ${E(tm[2])}">▶ ${E(tm[2])}</button>`:''})()}<label class="mt-check"><input type="checkbox" data-i="${i}"${fe[i]?' checked':''}>feito</label></div><div class="mt-txt">${fill(x.t)}</div></div>`).join('')}</div>
       <div class="mt-log"><h3>Registro do dia</h3>
         <div class="chips" id="mt-status">${['Feito','Parcial','Não feito'].map(s=>`<button type="button" class="chip" data-s="${s}" aria-pressed="${lg.status===s}">${s}</button>`).join('')}</div>
         <div><p class="muted" style="font-size:.85rem;margin-bottom:.35rem">RPE da sessão</p><div class="mt-rpe">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button type="button" class="chip" data-r="${n}" aria-pressed="${lg.rpe===n}">${n}</button>`).join('')}</div></div>
         <textarea id="mt-notes" placeholder="Cargas usadas, tempos, como se sentiu…">${E(lg.notas||'')}</textarea>
         <p class="mt-saved" id="mt-saved">${lg.at?'Salvo '+new Date(lg.at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}</p></div>`;
     const k=key(W,D);
+    $('mt-day').querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>abreTimer(bl[+b.dataset.tm]));
     $('mt-day').querySelectorAll('input[type=checkbox]').forEach(c=>c.onchange=()=>{const f=[...(logs[k]?.feitos||[])];f[+c.dataset.i]=c.checked;save(k,{feitos:f});c.closest('.mt-block').classList.toggle('is-done',c.checked)});
     $('mt-status').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const s=logs[k]?.status===b.dataset.s?null:b.dataset.s;save(k,{status:s});render()});
     $('mt-day').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const r=logs[k]?.rpe===+b.dataset.r?null:+b.dataset.r;save(k,{rpe:r});render()});

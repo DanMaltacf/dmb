@@ -864,7 +864,9 @@ body.app{min-height:100vh}
 #meutreino .mt-block[data-k="wod"]{border-left-color:var(--accent)}
 #meutreino .mt-block[data-k="eng"]{border-left-color:var(--ok)}
 #meutreino .mt-block.is-done{opacity:.55}
-#meutreino .mt-block .mt-bh{display:flex;justify-content:space-between;align-items:center;gap:.6rem}
+#meutreino .mt-block .mt-bh{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap}
+#meutreino .mt-tm{margin-left:auto;border-color:var(--accent);color:var(--fg);font-weight:700;padding:.35rem .7rem}
+#meutreino .mt-tm+.mt-check{margin-left:.2rem}
 #meutreino .mt-txt{line-height:1.5}
 #meutreino .mt-txt b{color:var(--accent);font-variant-numeric:tabular-nums}
 #meutreino .mt-check{display:flex;align-items:center;gap:.4rem;font:600 .8rem var(--body);color:var(--muted);cursor:pointer;white-space:nowrap}
@@ -958,6 +960,26 @@ body.app .app-tabs.mt6{grid-template-columns:repeat(6,1fr)}
       .replace(/\u0001/g,'<b>').replace(/\u0002/g,'</b>').replace(/\n/g,'<br>');
   }
   const dayDone=(w,d)=>logs[key(w,d)]?.status==='Feito';
+  // ---- timer: reconhece o formato do bloco e abre o Timer de WOD já configurado ----
+  const plain=t=>fill(t).replace(/<br>/g,'\n').replace(/<\/?b>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'");
+  function mtTimer(b,t){
+    if(/Mobilidade|Core|Força/.test(b))return null;
+    const n=x=>parseInt(x,10),sec=(v,u)=>{v=parseFloat(String(v).replace(',','.'));return /min|'/.test(u)?Math.round(v*60):Math.round(v)};let m;
+    if(!/Ginástica/.test(b)&&(m=t.match(/(\d+)\s*(?:rounds?|×|x)\s*\(?\s*(\d+(?:[.,]\d+)?)\s*(s|seg|min|')\b[^\/(\n]{0,30}?[(\/]\s*(\d+(?:[.,]\d+)?)\s*(s|seg|min|')/i)))
+      {// "5 rounds (40 s on / 20 s off): SkiErg, KB swings, box, bike, rest" = 5 estações por round
+       const dep=(t.slice(m.index+m[0].length).match(/^[^)]*\)\s*:\s*([^\n]*)/)||[])[1]||'',est=dep.split(',').map(x=>x.trim()).filter(Boolean).length,r=n(m[1])*(est>=3?est:1);
+       return ['tabata',{'tm-rounds':r,'tm-work':sec(m[2],m[3]),'tm-rest':sec(m[4],m[5])},`${m[1]} × ${m[2]} ${m[3]} / ${m[4]} ${m[5]}${est>=3?` · ${est} estações`:''}`]}
+    if(/tabata/i.test(t))return ['tabata',{'tm-rounds':8,'tm-work':20,'tm-rest':10},'Tabata'];
+    if((m=t.match(/E(\d)MOM\s*(\d+)/i)))return ['emom',{'tm-rounds':Math.max(1,Math.round(n(m[2])/n(m[1]))),'tm-int':60*n(m[1])},`E${m[1]}MOM ${m[2]}`];
+    if((m=t.match(/EMOM\s*(\d+)/i)))return ['emom',{'tm-rounds':n(m[1]),'tm-int':60},`EMOM ${m[1]}`];
+    if((m=t.match(/(?:every|a cada)\s*(\d+)\s*min\w*\s*[×x]\s*(\d+)/i)))return ['emom',{'tm-rounds':n(m[2]),'tm-int':60*n(m[1])},`A cada ${m[1]} min × ${m[2]}`];
+    if((m=t.match(/AMRAP\s*(\d+)/i)))return ['amrap',{'tm-min':n(m[1])},`AMRAP ${m[1]}`];
+    const cap=t.match(/cap\s*(\d+)/i);
+    if(/for time/i.test(t)||(/WOD|Metcon/.test(b)&&/\d+\s*rounds?\s*:/i.test(t)))return ['fortime',{'tm-cap':cap?n(cap[1]):30},cap?`For time · limite ${cap[1]} min`:'For time'];
+    return null}
+  function abreTimer(x){const tm=mtTimer(x.b,plain(x.t));if(!tm||typeof window.DMloadTimer!=='function')return;
+    const linhas=plain(x.t).split('\n').map(l=>l.trim()).filter(Boolean);
+    window.DMloadTimer(`${x.b} · ${DIAS[D]} ${ddmm(dateOf(W,D))}`,linhas,tm[0],tm[1],{txt:'← Voltar ao Meu treino',fn:()=>{const tb=document.querySelector('#app-tabs [data-tab="meu"]');if(document.body.classList.contains('app')&&tb)tb.click();else{if(typeof window.DMcloseTool==='function')window.DMcloseTool();$('meutreino').scrollIntoView({behavior:'smooth'})}}})}
 
   function render(){
     const wk=plan[W];
@@ -972,13 +994,14 @@ body.app .app-tabs.mt6{grid-template-columns:repeat(6,1fr)}
     $('mt-days').innerHTML=days.map(d=>`<button class="wk-tab${dayDone(W,d)?' mt-done':''}" role="tab" type="button" data-d="${d}" aria-selected="${d===D}"><b>${DIAS[d]}</b><span>${ddmm(dateOf(W,d))}${dateOf(W,d).toDateString()===new Date().toDateString()?' · hoje':''}</span></button>`).join('');
     $('mt-days').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{D=+b.dataset.d;render()});
     const bl=wk.dias[D]||[];const lg=logs[key(W,D)]||{};const fe=lg.feitos||[];
-    $('mt-day').innerHTML=`<div class="mt-list">${bl.map((x,i)=>`<div class="mt-block${fe[i]?' is-done':''}" data-k="${KIND(x.b)}"><div class="mt-bh"><span class="wk-label">${E(x.b)}</span><label class="mt-check"><input type="checkbox" data-i="${i}"${fe[i]?' checked':''}>feito</label></div><div class="mt-txt">${fill(x.t)}</div></div>`).join('')}</div>
+    $('mt-day').innerHTML=`<div class="mt-list">${bl.map((x,i)=>`<div class="mt-block${fe[i]?' is-done':''}" data-k="${KIND(x.b)}"><div class="mt-bh"><span class="wk-label">${E(x.b)}</span>${(()=>{const tm=mtTimer(x.b,plain(x.t));return tm?`<button type="button" class="chip mt-tm" data-tm="${i}" aria-label="Abrir no timer: ${E(tm[2])}">▶ ${E(tm[2])}</button>`:''})()}<label class="mt-check"><input type="checkbox" data-i="${i}"${fe[i]?' checked':''}>feito</label></div><div class="mt-txt">${fill(x.t)}</div></div>`).join('')}</div>
       <div class="mt-log"><h3>Registro do dia</h3>
         <div class="chips" id="mt-status">${['Feito','Parcial','Não feito'].map(s=>`<button type="button" class="chip" data-s="${s}" aria-pressed="${lg.status===s}">${s}</button>`).join('')}</div>
         <div><p class="muted" style="font-size:.85rem;margin-bottom:.35rem">RPE da sessão</p><div class="mt-rpe">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button type="button" class="chip" data-r="${n}" aria-pressed="${lg.rpe===n}">${n}</button>`).join('')}</div></div>
         <textarea id="mt-notes" placeholder="Cargas usadas, tempos, como se sentiu…">${E(lg.notas||'')}</textarea>
         <p class="mt-saved" id="mt-saved">${lg.at?'Salvo '+new Date(lg.at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}</p></div>`;
     const k=key(W,D);
+    $('mt-day').querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>abreTimer(bl[+b.dataset.tm]));
     $('mt-day').querySelectorAll('input[type=checkbox]').forEach(c=>c.onchange=()=>{const f=[...(logs[k]?.feitos||[])];f[+c.dataset.i]=c.checked;save(k,{feitos:f});c.closest('.mt-block').classList.toggle('is-done',c.checked)});
     $('mt-status').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const s=logs[k]?.status===b.dataset.s?null:b.dataset.s;save(k,{status:s});render()});
     $('mt-day').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const r=logs[k]?.rpe===+b.dataset.r?null:+b.dataset.r;save(k,{rpe:r});render()});
@@ -1786,7 +1809,7 @@ function closeTool(setHash=true){
 }
 function fromHash(){const h=location.hash.slice(1);if(h.startsWith('f-')){if(h.slice(2)!==cur)openTool(h.slice(2),false)}else if(cur)closeTool(false)}
 function refresh(){if(cur&&T[cur]?.refresh)T[cur].refresh()}
-window.DMopenTool=openTool;
+window.DMopenTool=openTool;window.DMcloseTool=()=>closeTool();
 
 /* ================= compartilhar resultado ================= */
 function fitText(x,txt,px,y,maxW,size,weight){let s=size;do{x.font=`${weight} ${s}px Saira, "Arial Narrow", sans-serif`;s-=4}while(x.measureText(txt).width>maxW&&s>30);x.fillText(txt,px,y)}
@@ -1825,15 +1848,16 @@ window.DMshare=shareCard;
 window.DMloadTimer=(...a)=>loadTimer(...a);
 
 /* ================= carregar treino no timer ================= */
-function loadTimer(title,lines,modeName,values){
+function loadTimer(title,lines,modeName,values,voltar){
   openTool('timer');
   document.querySelector(`[data-mode="${modeName}"]`)?.click();
   Object.entries(values||{}).forEach(([id,v])=>{const i=byId(id);if(i)i.value=v});
   document.dispatchEvent(new Event('input'));
   if(typeof reset==='function')reset();
   const box=byId('tm-wod');
-  box.innerHTML=`<div class="loaded-h"><b>${esc(title)}</b><button class="x" type="button" aria-label="Remover treino carregado" id="tm-wod-x">×</button></div><ul>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`;
+  box.innerHTML=`<div class="loaded-h"><b>${esc(title)}</b><button class="x" type="button" aria-label="Remover treino carregado" id="tm-wod-x">×</button></div><ul>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>${voltar?`<button type="button" class="chip" id="tm-volta" style="margin-top:.6rem">${esc(voltar.txt)}</button>`:''}`;
   box.hidden=false;byId('tm-wod-x').onclick=()=>{box.hidden=true};
+  const vb=byId('tm-volta');if(vb)vb.onclick=()=>voltar.fn();
 }
 
 /* ================= FORÇA ================= */
@@ -3960,7 +3984,7 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
     root.querySelectorAll('[data-all]').forEach(b=>b.onclick=()=>{const i=+b.dataset.all,st=ensure(i),v=!st.every(x=>x.ok);st.forEach(x=>x.ok=v);if(v)fechaFeito(i);guardaSessao();render()});
     root.querySelectorAll('[data-wres]').forEach(inp=>{inp.oninput=()=>{const W=wres[t.id]=wres[t.id]||{};W[inp.dataset.wres]=inp.value.trim();guardaSessao()};inp.onchange=()=>{inp.oninput();render()}});
     root.querySelectorAll('[data-wt]').forEach(b=>b.onclick=()=>{const x=secoes(t).find(x=>x.key===b.dataset.wt);if(!x||typeof window.DMloadTimer!=='function')return;const [m,v]=wodTimer(x,t);
-      window.DMloadTimer(x.nome||'WOD',wodLinhas(t,x).map(l=>l.h?'— '+l.h:l.n||l.e),m,v)});
+      window.DMloadTimer(x.nome||'WOD',wodLinhas(t,x).map(l=>l.h?'— '+l.h:l.n||l.e),m,v,{txt:'← Voltar à Minha planilha',fn:()=>DMopenTool('planilha')})});
     const ensure=(i)=>{const it=t.itens[i];const s=S();if(!s[it.id])s[it.id]=plano(it).map(x=>({ok:false,kg:x.kg,r:x.r}));const W=wres[t.id]=wres[t.id]||{};if(!W._ini)W._ini=Date.now();return s[it.id]};
     root.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{const [i,j]=b.dataset.set.split(':').map(Number);const st=ensure(i);st[j].ok=!st[j].ok;
       if(st[j].ok){const r=plRest(t.itens[i].desc);if(r)rest(r);
@@ -4779,7 +4803,7 @@ function render(){
     :head+`<div class="wk-grid">${block('Warm up',d.warmup)}${block('Skill',d.skill)}${block('WOD',d.wod,true)}</div>`;
   if(CONSULTORIA)g('wk-day').insertAdjacentHTML('beforeend','<p class="wk-cta">Treino geral, igual para todos. Quer cargas, volume e acessórios ajustados para você? <a href="#consultoria">Conheça a consultoria</a></p>');
   const t=g('wk-day').querySelector('[data-wk-timer]');
-  if(t)t.onclick=()=>{const w=d.wod,tm=w.timer||{};const vals={amrap:{'tm-min':tm.min},fortime:{'tm-cap':tm.min},emom:{'tm-rounds':tm.min,'tm-int':tm.intervalo||60},tabata:{'tm-rounds':tm.rounds||8,'tm-work':tm.trabalho||20,'tm-rest':tm.descanso||10}}[tm.modo]||{};window.DMloadTimer&&window.DMloadTimer(`${d.dia} · ${w.titulo||'WOD'}`,w.itens||[],tm.modo||'fortime',vals)};
+  if(t)t.onclick=()=>{const w=d.wod,tm=w.timer||{};const vals={amrap:{'tm-min':tm.min},fortime:{'tm-cap':tm.min},emom:{'tm-rounds':tm.min,'tm-int':tm.intervalo||60},tabata:{'tm-rounds':tm.rounds||8,'tm-work':tm.trabalho||20,'tm-rest':tm.descanso||10}}[tm.modo]||{};window.DMloadTimer&&window.DMloadTimer(`${d.dia} · ${w.titulo||'WOD'}`,w.itens||[],tm.modo||'fortime',vals,{txt:'← Voltar ao Treino da semana',fn:()=>{const tb=document.querySelector('#app-tabs [data-tab="treino"]');if(document.body.classList.contains('app')&&tb)tb.click();else{window.DMcloseTool&&window.DMcloseTool();document.getElementById('semana').scrollIntoView({behavior:'smooth'})}}})};
 }
 
 (async()=>{

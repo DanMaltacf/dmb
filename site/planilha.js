@@ -611,7 +611,7 @@ T.planilha={html:`<div class="pl" id="pl-root"></div>`,
     root.querySelectorAll('[data-all]').forEach(b=>b.onclick=()=>{const i=+b.dataset.all,st=ensure(i),v=!st.every(x=>x.ok);st.forEach(x=>x.ok=v);if(v)fechaFeito(i);guardaSessao();render()});
     root.querySelectorAll('[data-wres]').forEach(inp=>{inp.oninput=()=>{const W=wres[t.id]=wres[t.id]||{};W[inp.dataset.wres]=inp.value.trim();guardaSessao()};inp.onchange=()=>{inp.oninput();render()}});
     root.querySelectorAll('[data-wt]').forEach(b=>b.onclick=()=>{const x=secoes(t).find(x=>x.key===b.dataset.wt);if(!x||typeof window.DMloadTimer!=='function')return;const [m,v]=wodTimer(x,t);
-      window.DMloadTimer(x.nome||'WOD',wodLinhas(t,x).map(l=>l.h?'— '+l.h:l.n||l.e),m,v)});
+      window.DMloadTimer(x.nome||'WOD',wodLinhas(t,x).map(l=>l.h?'— '+l.h:l.n||l.e),m,v,{txt:'← Voltar à Minha planilha',fn:()=>DMopenTool('planilha')})});
     const ensure=(i)=>{const it=t.itens[i];const s=S();if(!s[it.id])s[it.id]=plano(it).map(x=>({ok:false,kg:x.kg,r:x.r}));const W=wres[t.id]=wres[t.id]||{};if(!W._ini)W._ini=Date.now();return s[it.id]};
     root.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{const [i,j]=b.dataset.set.split(':').map(Number);const st=ensure(i);st[j].ok=!st[j].ok;
       if(st[j].ok){const r=plRest(t.itens[i].desc);if(r)rest(r);

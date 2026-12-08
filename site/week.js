@@ -40,7 +40,7 @@ function render(){
     :head+`<div class="wk-grid">${block('Warm up',d.warmup)}${block('Skill',d.skill)}${block('WOD',d.wod,true)}</div>`;
   if(CONSULTORIA)g('wk-day').insertAdjacentHTML('beforeend','<p class="wk-cta">Treino geral, igual para todos. Quer cargas, volume e acessórios ajustados para você? <a href="#consultoria">Conheça a consultoria</a></p>');
   const t=g('wk-day').querySelector('[data-wk-timer]');
-  if(t)t.onclick=()=>{const w=d.wod,tm=w.timer||{};const vals={amrap:{'tm-min':tm.min},fortime:{'tm-cap':tm.min},emom:{'tm-rounds':tm.min,'tm-int':tm.intervalo||60},tabata:{'tm-rounds':tm.rounds||8,'tm-work':tm.trabalho||20,'tm-rest':tm.descanso||10}}[tm.modo]||{};window.DMloadTimer&&window.DMloadTimer(`${d.dia} · ${w.titulo||'WOD'}`,w.itens||[],tm.modo||'fortime',vals)};
+  if(t)t.onclick=()=>{const w=d.wod,tm=w.timer||{};const vals={amrap:{'tm-min':tm.min},fortime:{'tm-cap':tm.min},emom:{'tm-rounds':tm.min,'tm-int':tm.intervalo||60},tabata:{'tm-rounds':tm.rounds||8,'tm-work':tm.trabalho||20,'tm-rest':tm.descanso||10}}[tm.modo]||{};window.DMloadTimer&&window.DMloadTimer(`${d.dia} · ${w.titulo||'WOD'}`,w.itens||[],tm.modo||'fortime',vals,{txt:'← Voltar ao Treino da semana',fn:()=>{const tb=document.querySelector('#app-tabs [data-tab="treino"]');if(document.body.classList.contains('app')&&tb)tb.click();else{window.DMcloseTool&&window.DMcloseTool();document.getElementById('semana').scrollIntoView({behavior:'smooth'})}}})};
 }
 
 (async()=>{

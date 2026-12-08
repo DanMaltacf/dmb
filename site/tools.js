@@ -113,7 +113,7 @@ function closeTool(setHash=true){
 }
 function fromHash(){const h=location.hash.slice(1);if(h.startsWith('f-')){if(h.slice(2)!==cur)openTool(h.slice(2),false)}else if(cur)closeTool(false)}
 function refresh(){if(cur&&T[cur]?.refresh)T[cur].refresh()}
-window.DMopenTool=openTool;
+window.DMopenTool=openTool;window.DMcloseTool=()=>closeTool();
 
 /* ================= compartilhar resultado ================= */
 function fitText(x,txt,px,y,maxW,size,weight){let s=size;do{x.font=`${weight} ${s}px Saira, "Arial Narrow", sans-serif`;s-=4}while(x.measureText(txt).width>maxW&&s>30);x.fillText(txt,px,y)}
@@ -152,15 +152,16 @@ window.DMshare=shareCard;
 window.DMloadTimer=(...a)=>loadTimer(...a);
 
 /* ================= carregar treino no timer ================= */
-function loadTimer(title,lines,modeName,values){
+function loadTimer(title,lines,modeName,values,voltar){
   openTool('timer');
   document.querySelector(`[data-mode="${modeName}"]`)?.click();
   Object.entries(values||{}).forEach(([id,v])=>{const i=byId(id);if(i)i.value=v});
   document.dispatchEvent(new Event('input'));
   if(typeof reset==='function')reset();
   const box=byId('tm-wod');
-  box.innerHTML=`<div class="loaded-h"><b>${esc(title)}</b><button class="x" type="button" aria-label="Remover treino carregado" id="tm-wod-x">×</button></div><ul>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`;
+  box.innerHTML=`<div class="loaded-h"><b>${esc(title)}</b><button class="x" type="button" aria-label="Remover treino carregado" id="tm-wod-x">×</button></div><ul>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>${voltar?`<button type="button" class="chip" id="tm-volta" style="margin-top:.6rem">${esc(voltar.txt)}</button>`:''}`;
   box.hidden=false;byId('tm-wod-x').onclick=()=>{box.hidden=true};
+  const vb=byId('tm-volta');if(vb)vb.onclick=()=>voltar.fn();
 }
 
 /* ================= FORÇA ================= */
