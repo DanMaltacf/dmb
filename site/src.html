@@ -357,6 +357,10 @@ body.app{min-height:100vh}
 #meutreino .mt-paces div{display:flex;justify-content:space-between;gap:1rem;border-bottom:1px solid var(--line);padding-bottom:.3rem}
 #meutreino .mt-paces b{font-variant-numeric:tabular-nums}
 #meutreino .mt-prog{font-size:.85rem;color:var(--muted)}
+#meutreino .mt-res{margin:0 0 1rem}
+#meutreino .mt-rtx{margin-top:.7rem;font-size:.94rem;line-height:1.5;color:var(--fg);overflow-x:auto}
+#meutreino .mt-rtx table{margin:.4rem 0;font-size:.88rem}
+#meutreino .mt-rtx td,#meutreino .mt-rtx th{text-align:left!important}
 body.app .app-tabs.mt6{grid-template-columns:repeat(6,1fr)}
 </style>
 <section id="meutreino" class="alt mt-only" hidden>
@@ -369,6 +373,7 @@ body.app .app-tabs.mt6{grid-template-columns:repeat(6,1fr)}
     <p class="muted" id="mt-msg">Carregando o seu treino…</p>
     <div id="mt-body" hidden>
       <div class="mt-head" id="mt-head"></div>
+      <details class="mt-nums mt-res" id="mt-res" hidden></details>
       <div class="mt-weeknav">
         <button class="mt-arrow" type="button" id="mt-prev" aria-label="Semana anterior">‹</button>
         <b id="mt-wlabel"></b>
@@ -456,6 +461,7 @@ body.app .app-tabs.mt6{grid-template-columns:repeat(6,1fr)}
     const wk=plan[W];
     if(!wk){msg('O plano ainda não foi carregado.');$('mt-body').hidden=true;return}
     msg(W===tw&&D===td?today()[2]:'');$('mt-body').hidden=false;
+    resumo(W);
     $('mt-head').innerHTML=`<div class="mt-phase"><span class="wk-cycle" style="margin:0">${E(wk.fase)}</span>${wk.evento?`<span class="mt-event">${E(wk.evento)}</span>`:''}</div><p class="mt-focus">${E(wk.foco)}</p>`;
     const days=Object.keys(wk.dias).map(Number).sort((a,b)=>a-b);
     if(!wk.dias[D])D=days[0];
@@ -479,6 +485,18 @@ body.app .app-tabs.mt6{grid-template-columns:repeat(6,1fr)}
     let tmr;$('mt-notes').oninput=e=>{clearTimeout(tmr);$('mt-saved').textContent='Salvando…';tmr=setTimeout(()=>save(k,{notas:e.target.value}),900)};
   }
 
+  // resumo do sábado (feito pela tarefa agendada) guardado em mtplan/resumo-wNN
+  const resumos={};
+  // markdown simples do resumo: títulos, negrito, listas e tabelas
+  const md=t=>{const ls=String(t||'').split('\n'),out=[];let tb=null;const inl=x=>E(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+    const fecha=()=>{if(tb){out.push('<table class="splits">'+tb.map((r,i)=>'<tr>'+r.map(c=>i?`<td>${inl(c)}</td>`:`<th>${inl(c)}</th>`).join('')+'</tr>').join('')+'</table>');tb=null}};
+    ls.forEach(l=>{const x=l.trim();if(/^\|.*\|$/.test(x)){if(/^\|[\s:|-]+\|$/.test(x))return;(tb=tb||[]).push(x.slice(1,-1).split('|').map(c=>c.trim()));return}fecha();
+      if(!x)out.push('<br>');else if(/^#+\s/.test(x))out.push(`<p class="wk-label" style="margin:.6rem 0 .2rem">${inl(x.replace(/^#+\s*/,''))}</p>`);else if(/^[-*]\s/.test(x))out.push(`<p style="padding-left:1rem">• ${inl(x.replace(/^[-*]\s*/,''))}</p>`);else out.push(`<p>${inl(x)}</p>`)});
+    fecha();return out.join('')};
+  async function resumo(w){const el=$('mt-res');if(!el)return;const k='resumo-w'+pad(w);
+    if(!(k in resumos)){resumos[k]=null;try{const d=await db.doc('mtplan/'+k).get();resumos[k]=d.exists?d.data():null}catch(e){}}
+    if(W!==w)return;const r=resumos[k];el.hidden=!r;
+    if(r)el.innerHTML=`<summary>Resumo do sábado · semana ${w}</summary><div class="mt-rtx">${md(r.texto)}</div><p class="mt-saved">${r.gerado?'Gerado '+E(r.gerado):''}</p>`}
   let q=Promise.resolve();
   function save(k,patch){
     logs[k]={...(logs[k]||{}),...patch,at:Date.now()};
