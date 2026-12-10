@@ -46,3 +46,13 @@ O site é publicado como artifact do Claude. O ranking, os recordes, o Treino da
 1. Banco de dados e login próprios (Supabase) para tirar o site de dentro do Claude.
 2. Site no domínio próprio (ex.: danmalta.com.br).
 3. App com Expo (React Native), gerando iPhone, Android e web a partir do mesmo código.
+
+## Ao voltar da pausa (10/01/2027)
+
+Revisão combinada com o Dan antes da pausa da assinatura (dez/2026):
+- Conferir se site e app continuaram no ar e se os dados (registros, planilhas, Meu dia) estão íntegros.
+- Treino da semana: publicar a semana atual (o site ficou mostrando a última semana aprovada) e conferir se a tarefa de sábado voltou a rodar.
+- Meu treino: fazer os resumos das semanas 1 a 4 do bloco (14/12 a 09/01) a partir dos registros, e conferir a tarefa de sábado.
+- Gerador de WOD: rodar a revisão mensal que ficou para trás (02/01).
+- Revisar tudo: rodar os testes, abrir todas as ferramentas no site e no app, e ver o retorno dos amigos.
+- Pendências antigas: migração para domínio próprio (Supabase + Cloudflare), integrações da etapa 2 (Apple Health pelo Atalhos, Strava), reativar a consultoria quando o CREF chegar.
